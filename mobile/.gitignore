@@ -5,3 +5,4 @@ android/app/build/
 *.keystore
 google-services.json
 .env
+dist
