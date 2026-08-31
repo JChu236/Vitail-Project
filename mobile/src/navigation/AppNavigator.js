@@ -1,9 +1,6 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-<<<<<<< HEAD
-=======
 import { Text } from 'react-native';
->>>>>>> 54b0383 (update homepage)
 
 import MainScreen from '../screens/MainScreen';
 import MapScreen from '../screens/MapScreen';
@@ -15,12 +12,6 @@ const Tab = createBottomTabNavigator();
 export default function AppNavigator() {
   return (
     <NavigationContainer>
-<<<<<<< HEAD
-      <Tab.Navigator>
-        <Tab.Screen name="Main" component={MainScreen} />
-        <Tab.Screen name="Map" component={MapScreen} />
-        <Tab.Screen name="Dog Profile" component={DogProfileScreen} />
-=======
       <Tab.Navigator
         screenOptions={({ route }) => ({
           headerShown: false,
@@ -43,7 +34,6 @@ export default function AppNavigator() {
         <Tab.Screen name="Home" component={MainScreen} />
         <Tab.Screen name="Map" component={MapScreen} />
         <Tab.Screen name="Dog Profile" component={DogProfileScreen} options={{ tabBarLabel: 'Dog' }} />
->>>>>>> 54b0383 (update homepage)
         <Tab.Screen name="Settings" component={SettingsScreen} />
       </Tab.Navigator>
     </NavigationContainer>

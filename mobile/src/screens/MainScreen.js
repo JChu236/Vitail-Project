@@ -1,14 +1,3 @@
-<<<<<<< HEAD
-import { View, Text } from 'react-native';
-
-export default function MainScreen() {
-  return (
-    <View>
-      <Text>Main</Text>
-    </View>
-  );
-}
-=======
 import {
   Pressable,
   SafeAreaView,
@@ -240,4 +229,3 @@ const styles = StyleSheet.create({
   streakTitle: { color: '#7D3024', fontSize: 18, fontWeight: '800' },
   streakCaption: { color: '#8E574F', fontSize: 13, marginTop: 3 },
 });
->>>>>>> 54b0383 (update homepage)
