@@ -1,9 +1,141 @@
-import { View, Text } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View, Text, ScrollView, ImageBackground, Pressable } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle } from 'react-native-svg';
+
+const COLORS = {
+  parchment: '#F0EEE9', blue: '#0F4C81', copper: '#CD533B',
+  ink: '#263238', muted: '#687078', card: '#FFFCF7', white: '#FFFFFF', track: '#DDD9D0',
+};
+
+const mockWalk = { dogName: 'Milo', distanceKm: 3.2, goalKm: 5, minutes: 45, points: 25 };
+
+const RING_SIZE = 170;
+const STROKE = 13;
+const RADIUS = (RING_SIZE - STROKE) / 2;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export default function MapScreen() {
+  const [isWalking, setIsWalking] = useState(false);
+
+  const progress = Math.min(mockWalk.distanceKm / mockWalk.goalKm, 1);
+  const percent = Math.round(progress * 100);
+  const dashoffset = CIRCUMFERENCE * (1 - progress);
+  const remaining = Math.max(mockWalk.goalKm - mockWalk.distanceKm, 0);git 
+
   return (
-    <View>
-      <Text>Map</Text>
-    </View>
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+                <View style={styles.header}>
+                  <Text style={styles.title}>Tracking {mockWalk.dogName}'s walk</Text>
+                  <View style={styles.avatar} accessibilityLabel={`${mockWalk.dogName}'s avatar`}>
+                    <Text style={styles.avatarFace}>🐶</Text>
+                  </View>
+                </View>
+
+        <View style={styles.mapCard}>
+          <ImageBackground
+            source={require('../../assets/map-placeholder.png')}
+            style={styles.map}
+            imageStyle={styles.mapImage}
+            resizeMode="cover"
+          >
+            <View style={styles.pin} />
+          </ImageBackground>
+        </View>
+
+        <View style={styles.trackerCard}>
+          <View style={styles.ringWrap}>
+            <Svg width={RING_SIZE} height={RING_SIZE}>
+              <Circle
+                cx={RING_SIZE / 2} cy={RING_SIZE / 2} r={RADIUS}
+                stroke={COLORS.track} strokeWidth={STROKE} fill="none"
+              />
+              <Circle
+                cx={RING_SIZE / 2} cy={RING_SIZE / 2} r={RADIUS}
+                stroke={COLORS.blue} strokeWidth={STROKE} fill="none"
+                strokeDasharray={CIRCUMFERENCE}
+                strokeDashoffset={dashoffset}
+                strokeLinecap="round"
+                transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
+              />
+            </Svg>
+            <View style={styles.ringCenter}>
+              <Text style={styles.ringPercent}>{percent}%</Text>
+              <Text style={styles.ringLabel}>OF GOAL</Text>
+              <Text style={styles.ringSub}>{mockWalk.distanceKm.toFixed(1)} / {mockWalk.goalKm} km</Text>
+            </View>
+          </View>
+
+          <View style={styles.statsRow}>
+            <View style={styles.stat}>
+              <Text style={[styles.statValue, styles.statValueAccent]}>{mockWalk.distanceKm.toFixed(1)}</Text>
+              <Text style={styles.statLabel}>KM</Text>
+            </View>
+            <View style={styles.stat}>
+              <Text style={styles.statValue}>{mockWalk.minutes}</Text>
+              <Text style={styles.statLabel}>MIN</Text>
+            </View>
+            <View style={styles.stat}>
+              <Text style={styles.statValue}>{mockWalk.points}</Text>
+              <Text style={styles.statLabel}>PTS</Text>
+            </View>
+          </View>
+        </View>
+
+        <Text style={styles.caption}>{remaining.toFixed(1)} km to go to reach your {mockWalk.goalKm} km goal.</Text>
+
+        <Pressable
+          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+          onPress={() => setIsWalking((prev) => !prev)}
+        >
+          <Text style={styles.buttonIcon}>🐾</Text>
+          <Text style={styles.buttonText}>{isWalking ? 'Stop Walk' : 'Start Walk'}</Text>
+        </Pressable>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: COLORS.parchment },
+  content: { padding: 20, gap: 18 },
+  header: { flexDirection: 'row', alignItems: 'center' },
+  title: { flex: 1, color: COLORS.ink, fontSize: 26, fontWeight: '800' },
+  avatar: { width: 56, height: 56, borderRadius: 22, marginLeft: 12, backgroundColor: '#E6D6BE', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '3deg' }] },
+  avatarFace: { fontSize: 32 },
+  mapCard: {
+    height: 200, borderRadius: 22, overflow: 'hidden', backgroundColor: COLORS.track,
+    shadowColor: '#51483C', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
+  },
+  map: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  mapImage: { borderRadius: 22 },
+  pin: {
+    width: 22, height: 22, borderRadius: 11, backgroundColor: COLORS.blue,
+    borderWidth: 3, borderColor: COLORS.white,
+    shadowColor: COLORS.blue, shadowOpacity: 0.4, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4,
+  },
+  trackerCard: {
+    backgroundColor: COLORS.white, borderRadius: 22, paddingVertical: 28, paddingHorizontal: 20, alignItems: 'center',
+    shadowColor: '#51483C', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
+  },
+  ringWrap: { width: RING_SIZE, height: RING_SIZE, alignItems: 'center', justifyContent: 'center', marginBottom: 22 },
+  ringCenter: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  ringPercent: { color: COLORS.ink, fontSize: 38, fontWeight: '800' },
+  ringLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1.5, marginTop: 2 },
+  ringSub: { color: COLORS.blue, fontSize: 13, fontWeight: '700', marginTop: 6 },
+  statsRow: { flexDirection: 'row', justifyContent: 'space-around', alignSelf: 'stretch' },
+  stat: { alignItems: 'center' },
+  statValue: { color: COLORS.ink, fontSize: 26, fontWeight: '800' },
+  statValueAccent: { color: COLORS.blue },
+  statLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1.2, marginTop: 4 },
+  caption: { color: COLORS.muted, fontSize: 14, textAlign: 'center' },
+  button: {
+    minHeight: 58, borderRadius: 20, backgroundColor: COLORS.blue,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    shadowColor: COLORS.blue, shadowOpacity: 0.24, shadowRadius: 8, shadowOffset: { width: 0, height: 5 }, elevation: 4,
+  },
+  buttonPressed: { opacity: 0.86, transform: [{ scale: 0.99 }] },
+  buttonIcon: { fontSize: 20, marginRight: 9 },
+  buttonText: { color: COLORS.white, fontSize: 18, fontWeight: '800' },
+});
