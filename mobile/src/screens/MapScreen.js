@@ -21,7 +21,7 @@ export default function MapScreen() {
   const progress = Math.min(mockWalk.distanceKm / mockWalk.goalKm, 1);
   const percent = Math.round(progress * 100);
   const dashoffset = CIRCUMFERENCE * (1 - progress);
-  const remaining = Math.max(mockWalk.goalKm - mockWalk.distanceKm, 0);git 
+  const remaining = Math.max(mockWalk.goalKm - mockWalk.distanceKm, 0);
 
   return (
     <SafeAreaView style={styles.safeArea}>
