@@ -10,10 +10,14 @@ const COLORS = {
 
 const mockWalk = { dogName: 'Milo', distanceKm: 3.2, goalKm: 5, minutes: 45, points: 25 };
 
-const RING_SIZE = 170;
-const STROKE = 13;
-const RADIUS = (RING_SIZE - STROKE) / 2;
+const RING_SIZE = 184;
+const STROKE = 12;
+// Inset the radius so the stroke and its round end-cap stay fully inside the
+// SVG box — Android doesn't clip SVG overflow the way iOS/web do.
+const RADIUS = (RING_SIZE - STROKE) / 2 - 4;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+// Centred text box, kept well inside the ring's inner hole (~152px).
+const RING_INNER = 118;
 
 export default function MapScreen() {
   const [isWalking, setIsWalking] = useState(false);
@@ -46,7 +50,12 @@ export default function MapScreen() {
 
         <View style={styles.trackerCard}>
           <View style={styles.ringWrap}>
-            <Svg width={RING_SIZE} height={RING_SIZE}>
+            <Svg
+              style={StyleSheet.absoluteFill}
+              width={RING_SIZE}
+              height={RING_SIZE}
+              viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
+            >
               <Circle
                 cx={RING_SIZE / 2} cy={RING_SIZE / 2} r={RADIUS}
                 stroke={COLORS.track} strokeWidth={STROKE} fill="none"
@@ -61,11 +70,18 @@ export default function MapScreen() {
               />
             </Svg>
             <View style={styles.ringCenter}>
-              <Text style={styles.ringPercent}>{percent}%</Text>
-              <Text style={styles.ringLabel}>OF GOAL</Text>
-              <Text style={styles.ringSub}>{mockWalk.distanceKm.toFixed(1)} / {mockWalk.goalKm} km</Text>
+              <Text style={styles.ringPercent} allowFontScaling={false} numberOfLines={1}>
+                {percent}%
+              </Text>
+              <Text style={styles.ringLabel} allowFontScaling={false} numberOfLines={1}>
+                OF GOAL
+              </Text>
             </View>
           </View>
+
+          <Text style={styles.ringSub} allowFontScaling={false} numberOfLines={1}>
+            {mockWalk.distanceKm.toFixed(1)} / {mockWalk.goalKm} km
+          </Text>
 
           <View style={styles.statsRow}>
             <View style={styles.stat}>
@@ -119,11 +135,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white, borderRadius: 22, paddingVertical: 28, paddingHorizontal: 20, alignItems: 'center',
     shadowColor: '#51483C', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
   },
-  ringWrap: { width: RING_SIZE, height: RING_SIZE, alignItems: 'center', justifyContent: 'center', marginBottom: 22 },
-  ringCenter: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
-  ringPercent: { color: COLORS.ink, fontSize: 38, fontWeight: '800' },
-  ringLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1.5, marginTop: 2 },
-  ringSub: { color: COLORS.blue, fontSize: 13, fontWeight: '700', marginTop: 6 },
+  ringWrap: { width: RING_SIZE, height: RING_SIZE, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  ringCenter: { width: RING_INNER, height: RING_INNER, alignItems: 'center', justifyContent: 'center' },
+  ringPercent: { color: COLORS.ink, fontSize: 34, lineHeight: 40, fontWeight: '800', includeFontPadding: false, textAlign: 'center' },
+  ringLabel: { color: COLORS.muted, fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 1.5, marginTop: 4, includeFontPadding: false, textAlign: 'center' },
+  ringSub: { color: COLORS.blue, fontSize: 14, lineHeight: 18, fontWeight: '700', includeFontPadding: false, textAlign: 'center', marginBottom: 20 },
   statsRow: { flexDirection: 'row', justifyContent: 'space-around', alignSelf: 'stretch' },
   stat: { alignItems: 'center' },
   statValue: { color: COLORS.ink, fontSize: 26, fontWeight: '800' },
