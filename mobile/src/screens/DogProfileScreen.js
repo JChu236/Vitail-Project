@@ -3,13 +3,13 @@ import {
   Alert,
   Image,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 
 const COLORS = {
@@ -144,7 +144,7 @@ export default function DogProfileScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Header ---------------------------------------------------------- */}
         <View style={styles.header}>
@@ -365,7 +365,7 @@ function energyBadgeTextStyle(label) {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: COLORS.parchment },
-  content: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 32, gap: 16 },
+  content: { paddingHorizontal: 20, paddingTop: 32, paddingBottom: 32, gap: 16 },
 
   header: { alignItems: 'center', marginBottom: 2 },
   photoWrap: { width: 140, height: 140, marginBottom: 12 },
