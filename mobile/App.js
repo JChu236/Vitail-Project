@@ -26,7 +26,7 @@ export default function App() {
       <AuthProvider>
         <RewardProvider>
           <Gate />
-        <RewardProvider>
+        </RewardProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );
