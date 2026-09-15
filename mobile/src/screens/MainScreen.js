@@ -1,3 +1,4 @@
+import { useWalk } from '../context/WalkContext';
 import {
   Pressable,
   SafeAreaView,
@@ -19,14 +20,10 @@ const COLORS = {
   white: '#FFFFFF',
 };
 
-const mockUser = { name: 'Alex', totalPoints: 1240 };
+const mockUser = { name: 'Alex' };
 const mockDog = { name: 'Milo', avatar: null };
-const mockWalk = {
-  distance: 3.2,
-  rewardDistanceCap: 5,
-  dailyGoal: 4,
-  walkingPoints: 25,
-};
+// Personal goal remains a display-only mock; it does not award walking points.
+const mockGoal = { distance: 3.2, dailyGoal: 4 };
 const mockStreak = { days: 6 };
 
 function ProgressBar({ value, color = COLORS.blue }) {
@@ -36,19 +33,19 @@ function ProgressBar({ value, color = COLORS.blue }) {
     <View
       style={styles.progressTrack}
       accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(Math.min(Math.max(value, 0), 1) * 100) }}
     >
       <View style={[styles.progressFill, { width: percentage, backgroundColor: color }]} />
     </View>
   );
 }
 
-export default function MainScreen() {
-  const walkingProgress = mockWalk.distance / mockWalk.rewardDistanceCap;
-  const goalProgress = mockWalk.distance / mockWalk.dailyGoal;
-  const distanceRemaining = Math.max(mockWalk.dailyGoal - mockWalk.distance, 0);
+export default function MainScreen({ navigation }) {
+  const { dailyMeters, dailyPoints, totalPoints, startWalk, isWalking, ready, error } = useWalk();
+  const walkingProgress = dailyMeters / 5000;
+  const goalProgress = mockGoal.distance / mockGoal.dailyGoal;
+  const distanceRemaining = Math.max(mockGoal.dailyGoal - mockGoal.distance, 0);
   const goalComplete = distanceRemaining === 0;
-  const pointsToday = mockWalk.walkingPoints + (goalComplete ? 20 : 0);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -71,28 +68,30 @@ export default function MainScreen() {
           <View style={styles.cardDecorBottom} />
           <Text style={styles.cardLabel}>TODAY'S WALK</Text>
           <View style={styles.distanceRow}>
-            <Text style={styles.distance}>{mockWalk.distance.toFixed(1)}</Text>
-            <Text style={styles.distanceUnit}> km</Text>
+            <Text style={styles.distance}>{Math.floor(dailyMeters).toLocaleString()}</Text>
+            <Text style={styles.distanceUnit}> m</Text>
           </View>
           <ProgressBar value={walkingProgress} />
           <View style={styles.progressMeta}>
             <Text style={styles.walkMeta}>
-              {mockWalk.distance.toFixed(1)} / {mockWalk.rewardDistanceCap} km earning cap
+              {Math.floor(dailyMeters).toLocaleString()} / 5,000 m earning cap
             </Text>
             <View style={styles.pointsPill}>
-              <Text style={styles.pointsPillText}>+{mockWalk.walkingPoints} pts</Text>
+              <Text style={styles.pointsPillText}>+{dailyPoints} pts</Text>
             </View>
           </View>
 
           <Pressable
             style={({ pressed }) => [styles.startButton, pressed && styles.startButtonPressed]}
-            onPress={() => console.log('Start Walk')}
+            disabled={!ready}
+            onPress={() => { navigation.navigate('Map'); startWalk(); }}
             accessibilityRole="button"
             accessibilityLabel="Start Walk"
           >
             <Text style={styles.startIcon}>🐾</Text>
-            <Text style={styles.startButtonText}>Start Walk</Text>
+            <Text style={styles.startButtonText}>{isWalking ? 'View Walk' : ready ? 'Start Walk' : 'Loading Walks…'}</Text>
           </Pressable>
+          {error ? <Text accessibilityRole="alert" style={styles.helperText}>{error}</Text> : null}
         </View>
 
         <View style={styles.sectionCard}>
@@ -100,7 +99,7 @@ export default function MainScreen() {
             <View>
               <Text style={styles.sectionTitle}>Daily Goal</Text>
               <Text style={styles.goalValue}>
-                {mockWalk.distance.toFixed(1)} <Text style={styles.goalTotal}>/ {mockWalk.dailyGoal} km</Text>
+                {mockGoal.distance.toFixed(1)} <Text style={styles.goalTotal}>/ {mockGoal.dailyGoal} km</Text>
               </Text>
             </View>
             <View style={[styles.goalBadge, goalComplete && styles.goalBadgeComplete]}>
@@ -115,11 +114,11 @@ export default function MainScreen() {
 
         <View style={styles.pointsCard}>
           <View>
-            <Text style={styles.pointsLabel}>YOUR POINTS</Text>
-            <Text style={styles.totalPoints}>{mockUser.totalPoints.toLocaleString()} pts</Text>
+            <Text style={styles.pointsLabel}>WALKING POINTS</Text>
+            <Text style={styles.totalPoints}>{totalPoints.toLocaleString()} pts</Text>
           </View>
           <View style={styles.todayPoints}>
-            <Text style={styles.todayPointsValue}>+{pointsToday}</Text>
+            <Text style={styles.todayPointsValue}>+{dailyPoints}</Text>
             <Text style={styles.todayPointsLabel}>today</Text>
           </View>
         </View>
@@ -132,9 +131,9 @@ export default function MainScreen() {
             </View>
             <View style={styles.activityCopy}>
               <Text style={styles.activityTitle}>Walking</Text>
-              <Text style={styles.activityCaption}>{mockWalk.distance.toFixed(1)} km recorded</Text>
+              <Text style={styles.activityCaption}>{Math.floor(dailyMeters).toLocaleString()} m recorded</Text>
             </View>
-            <Text style={styles.activityPoints}>{mockWalk.walkingPoints} / 40 pts</Text>
+            <Text style={styles.activityPoints}>{dailyPoints} / 40 pts</Text>
           </View>
           <View style={styles.divider} />
           <View style={styles.activityRow}>

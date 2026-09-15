@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useWalk } from '../context/WalkContext';
 import { StyleSheet, View, Text, ScrollView, ImageBackground, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
@@ -8,7 +8,6 @@ const COLORS = {
   ink: '#263238', muted: '#687078', card: '#FFFCF7', white: '#FFFFFF', track: '#DDD9D0',
 };
 
-const mockWalk = { dogName: 'Milo', distanceKm: 3.2, goalKm: 5, minutes: 45, points: 25 };
 
 const RING_SIZE = 184;
 const STROKE = 12;
@@ -20,19 +19,18 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const RING_INNER = 118;
 
 export default function MapScreen() {
-  const [isWalking, setIsWalking] = useState(false);
+  const { ready, error, session, dailyMeters, dailyPoints, isWalking, startWalk, stopWalk } = useWalk();
 
-  const progress = Math.min(mockWalk.distanceKm / mockWalk.goalKm, 1);
+  const progress = Math.min(dailyMeters / 5000, 1);
   const percent = Math.round(progress * 100);
   const dashoffset = CIRCUMFERENCE * (1 - progress);
-  const remaining = Math.max(mockWalk.goalKm - mockWalk.distanceKm, 0);
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
                 <View style={styles.header}>
-                  <Text style={styles.title}>Tracking {mockWalk.dogName}'s walk</Text>
-                  <View style={styles.avatar} accessibilityLabel={`${mockWalk.dogName}'s avatar`}>
+                  <Text style={styles.title}>Track your walk</Text>
+                  <View style={styles.avatar} accessibilityLabel="Dog avatar">
                     <Text style={styles.avatarFace}>🐶</Text>
                   </View>
                 </View>
@@ -80,33 +78,34 @@ export default function MapScreen() {
           </View>
 
           <Text style={styles.ringSub} allowFontScaling={false} numberOfLines={1}>
-            {mockWalk.distanceKm.toFixed(1)} / {mockWalk.goalKm} km
+            {(dailyMeters / 1000).toFixed(2)} / 5.00 km today
           </Text>
 
           <View style={styles.statsRow}>
             <View style={styles.stat}>
-              <Text style={[styles.statValue, styles.statValueAccent]}>{mockWalk.distanceKm.toFixed(1)}</Text>
-              <Text style={styles.statLabel}>KM</Text>
+              <Text style={[styles.statValue, styles.statValueAccent]}>{(session.meters / 1000).toFixed(2)}</Text>
+              <Text style={styles.statLabel}>Kilometers</Text>
             </View>
             <View style={styles.stat}>
-              <Text style={styles.statValue}>{mockWalk.minutes}</Text>
-              <Text style={styles.statLabel}>MIN</Text>
+              <Text style={styles.statValue}>{Math.floor(session.seconds / 60)}:{String(session.seconds % 60).padStart(2, '0')}</Text>
+              <Text style={styles.statLabel}>MIN:SEC</Text>
             </View>
             <View style={styles.stat}>
-              <Text style={styles.statValue}>{mockWalk.points}</Text>
-              <Text style={styles.statLabel}>PTS</Text>
+              <Text style={styles.statValue}>{dailyPoints}</Text>
+              <Text style={styles.statLabel}>PTS TODAY</Text>
             </View>
           </View>
         </View>
 
-        <Text style={styles.caption}>{remaining.toFixed(1)} km to go to reach your {mockWalk.goalKm} km goal.</Text>
+        {error ? <Text accessibilityRole="alert" style={styles.caption}>{error}</Text> : null}
 
         <Pressable
           style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-          onPress={() => setIsWalking((prev) => !prev)}
+          disabled={!ready}
+          onPress={isWalking ? stopWalk : startWalk}
         >
           <Text style={styles.buttonIcon}>🐾</Text>
-          <Text style={styles.buttonText}>{isWalking ? 'Stop Walk' : 'Start Walk'}</Text>
+          <Text style={styles.buttonText}>{isWalking ? 'Stop Walk' : ready ? 'Start Walk' : 'Loading Walks…'}</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>
