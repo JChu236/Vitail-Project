@@ -6,6 +6,7 @@ import MainScreen from '../screens/MainScreen';
 import MapScreen from '../screens/MapScreen';
 import DogProfileScreen from '../screens/DogProfileScreen';
 import SettingsScreen from '../screens/SettingsScreen';
+import RewardClaimScreen from '../screens/RewardClaimScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -35,6 +36,7 @@ export default function AppNavigator() {
         <Tab.Screen name="Map" component={MapScreen} />
         <Tab.Screen name="Dog Profile" component={DogProfileScreen} options={{ tabBarLabel: 'Dog' }} />
         <Tab.Screen name="Settings" component={SettingsScreen} />
+        <Tab.Screen name="Rewards" component={RewardClaimScreen} options={{ tabBarButton: () => null, }} />
       </Tab.Navigator>
     </NavigationContainer>
   );

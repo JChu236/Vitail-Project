@@ -1,4 +1,5 @@
 import { useWalk } from '../context/WalkContext';
+import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View, Text, ScrollView, ImageBackground, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
@@ -21,6 +22,7 @@ const RING_INNER = 118;
 export default function MapScreen() {
   const { ready, error, session, dailyMeters, dailyPoints, isWalking, startWalk, stopWalk } = useWalk();
 
+  const navigation = useNavigation();
   const progress = Math.min(dailyMeters / 5000, 1);
   const percent = Math.round(progress * 100);
   const dashoffset = CIRCUMFERENCE * (1 - progress);
@@ -102,7 +104,12 @@ export default function MapScreen() {
         <Pressable
           style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
           disabled={!ready}
-          onPress={isWalking ? stopWalk : startWalk}
+          onPress={() => { if (isWalking) { 
+                              stopWalk(); navigation.navigate('Rewards');
+                            } else {
+                              startWalk();
+                            }
+}}
         >
           <Text style={styles.buttonIcon}>🐾</Text>
           <Text style={styles.buttonText}>{isWalking ? 'Stop Walk' : ready ? 'Start Walk' : 'Loading Walks…'}</Text>
