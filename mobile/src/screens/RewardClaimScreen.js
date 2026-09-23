@@ -196,8 +196,12 @@ export default function RewardClaimScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
     backgroundColor: "#F0EEE9",
+  },
+  contentContainer: {
+    paddingTop: 20,
+    paddingHorizontal: 20,
+    paddingBottom: 120,
   },
   title: {
     marginTop: 40,
@@ -273,6 +277,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginTop: 8,
+    marginBottom: 20,
   },
 
   confirmButtonText: {
@@ -312,13 +317,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#CD533B",
     textAlign: "center",
-  },
-
-  claimedCard: {
-    backgroundColor: "#E8F1EA",
-    borderRadius: 18,
-    padding: 18,
-    marginTop: 12,
   },
 
   claimedTitle: {
