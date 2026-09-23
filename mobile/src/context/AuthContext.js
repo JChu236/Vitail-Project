@@ -6,7 +6,7 @@ import {
   signOut as firebaseSignOut,
   updateProfile,
 } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../services/firebase';
 
 const AuthContext = createContext(undefined);
@@ -30,6 +30,8 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [initializing, setInitializing] = useState(true);
   const [error, setError] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
@@ -38,6 +40,28 @@ export function AuthProvider({ children }) {
     });
     return unsubscribe;
   }, []);
+
+  // Track the Firestore profile doc live, so finishing dog setup elsewhere
+  // (e.g. DogSetupScreen) flips `needsDogSetup` here without a manual refetch.
+  useEffect(() => {
+    if (!user) {
+      setProfile(null);
+      setProfileLoading(false);
+      return;
+    }
+    setProfileLoading(true);
+    const unsubscribe = onSnapshot(
+      doc(db, 'users', user.uid),
+      (snap) => {
+        setProfile(snap.exists() ? snap.data() : null);
+        setProfileLoading(false);
+      },
+      () => setProfileLoading(false),
+    );
+    return unsubscribe;
+  }, [user]);
+
+  const needsDogSetup = !!user && !profileLoading && !profile?.dogProfileComplete;
 
   const signIn = async (email, password) => {
     setError(null);
@@ -81,8 +105,8 @@ export function AuthProvider({ children }) {
   };
 
   const value = useMemo(
-    () => ({ user, initializing, error, signIn, signUp, signOut }),
-    [user, initializing, error],
+    () => ({ user, initializing, error, signIn, signUp, signOut, profile, profileLoading, needsDogSetup }),
+    [user, initializing, error, profile, profileLoading, needsDogSetup],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
