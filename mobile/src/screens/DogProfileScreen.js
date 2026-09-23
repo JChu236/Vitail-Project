@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Image,
   Pressable,
@@ -11,6 +12,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { db } from '../services/firebase';
+import { useAuth } from '../context/AuthContext';
 
 const COLORS = {
   parchment: '#F0EEE9',
@@ -25,7 +29,6 @@ const COLORS = {
 };
 
 const SIZE_OPTIONS = ['Small', 'Medium', 'Large'];
-
 
 const BRACHYCEPHALIC_BREEDS = [
   'french bulldog',
@@ -64,6 +67,22 @@ function isBrachycephalic(breed) {
   return BRACHYCEPHALIC_BREEDS.includes(breed.trim().toLowerCase());
 }
 
+// Letters, spaces, apostrophes and hyphens only — no digits or other symbols.
+function sanitizeAlpha(text) {
+  return text.replace(/[^a-zA-Z\s'-]/g, '');
+}
+// Whole numbers only.
+function sanitizeInteger(text) {
+  return text.replace(/[^0-9]/g, '');
+}
+// Digits with at most one decimal point.
+function sanitizeDecimal(text) {
+  const cleaned = text.replace(/[^0-9.]/g, '');
+  const firstDot = cleaned.indexOf('.');
+  if (firstDot === -1) return cleaned;
+  return cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+}
+
 function calculateEnergyLevel({ breed, ageYears, size }) {
   const base = BREED_ENERGY[breed.trim().toLowerCase()] ?? 0.55;
 
@@ -90,13 +109,46 @@ const INITIAL_DOG = {
   ageYears: 3,
   weightKg: 18.5,
   size: 'Medium',
-  photoUri: null,
 };
 
 export default function DogProfileScreen() {
+  const { user } = useAuth();
   const [dog, setDog] = useState(INITIAL_DOG);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(INITIAL_DOG);
+  const [loadingProfile, setLoadingProfile] = useState(!!user);
+  const [saving, setSaving] = useState(false);
+  // The photo stays on-device only for now (no Firebase Storage yet) — separate
+  // from `dog`, which is the part that syncs to Firestore.
+  const [photoUri, setPhotoUri] = useState(null);
+
+  // Load the saved profile for whoever is signed in; guests just see local defaults.
+  useEffect(() => {
+    if (!user) {
+      setDog(INITIAL_DOG);
+      setLoadingProfile(false);
+      return;
+    }
+    let cancelled = false;
+    setLoadingProfile(true);
+    getDoc(doc(db, 'users', user.uid))
+      .then((snap) => {
+        if (cancelled) return;
+        const saved = snap.exists() ? snap.data().dog : null;
+        setDog(saved ? { ...INITIAL_DOG, ...saved } : INITIAL_DOG);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          Alert.alert('Could not load profile', 'Showing defaults instead. Check your connection.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingProfile(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const energy = useMemo(
     () => calculateEnergyLevel({ breed: dog.breed, ageYears: dog.ageYears, size: dog.size }),
@@ -113,13 +165,28 @@ export default function DogProfileScreen() {
     setEditing(false);
   }
 
-  function saveEditing() {
-    setDog({
+  async function saveEditing() {
+    const next = {
       ...draft,
       ageYears: Number(draft.ageYears) || 0,
       weightKg: Number(draft.weightKg) || 0,
-    });
+    };
+    setDog(next);
     setEditing(false);
+
+    if (!user) return; // guest: local only, nothing to sync
+
+    setSaving(true);
+    try {
+      await setDoc(doc(db, 'users', user.uid), { dog: next }, { merge: true });
+    } catch (err) {
+      Alert.alert(
+        'Could not save',
+        'Your changes are shown here but were not saved to your account. Check your connection and try again.',
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function changePhoto() {
@@ -135,12 +202,19 @@ export default function DogProfileScreen() {
         aspect: [1, 1],
         quality: 0.8,
       });
-      if (!result.canceled) {
-        setDog((prev) => ({ ...prev, photoUri: result.assets[0].uri }));
-      }
+      if (result.canceled) return;
+      setPhotoUri(result.assets[0].uri);
     } catch (err) {
       Alert.alert('Could not open photos', 'Something went wrong picking an image.');
     }
+  }
+
+  if (loadingProfile) {
+    return (
+      <SafeAreaView style={[styles.safeArea, styles.centerFill]} edges={['top', 'left', 'right']}>
+        <ActivityIndicator size="large" color={COLORS.blue} />
+      </SafeAreaView>
+    );
   }
 
   return (
@@ -154,8 +228,8 @@ export default function DogProfileScreen() {
             accessibilityRole="button"
             accessibilityLabel="Change dog photo"
           >
-            {dog.photoUri ? (
-              <Image source={{ uri: dog.photoUri }} style={styles.photo} />
+            {photoUri ? (
+              <Image source={{ uri: photoUri }} style={styles.photo} />
             ) : (
               <View style={[styles.photo, styles.photoPlaceholder]}>
                 <Text style={styles.photoFace}>🐶</Text>
@@ -168,7 +242,10 @@ export default function DogProfileScreen() {
 
           <Text style={styles.name}>{dog.name}</Text>
           <Text style={styles.breed}>{dog.breed}</Text>
-          <Text style={styles.photoHint}>Tap the photo to change it</Text>
+          <Text style={styles.photoHint}>Tap the photo to change it (stays on this device)</Text>
+          {!user ? (
+            <Text style={styles.photoHint}>Sign in to save these details to your account</Text>
+          ) : null}
         </View>
 
         {/* Details card -------------------------------------------------- */}
@@ -186,10 +263,15 @@ export default function DogProfileScreen() {
                 </Pressable>
                 <Pressable
                   onPress={saveEditing}
-                  style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
+                  disabled={saving}
+                  style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed, saving && styles.pressed]}
                   accessibilityRole="button"
                 >
-                  <Text style={styles.primaryBtnText}>Save</Text>
+                  {saving ? (
+                    <ActivityIndicator size="small" color={COLORS.white} />
+                  ) : (
+                    <Text style={styles.primaryBtnText}>Save</Text>
+                  )}
                 </Pressable>
               </View>
             ) : (
@@ -210,26 +292,28 @@ export default function DogProfileScreen() {
                 <TextInput
                   style={styles.input}
                   value={draft.name}
-                  onChangeText={(v) => setDraft((d) => ({ ...d, name: v }))}
+                  onChangeText={(v) => setDraft((d) => ({ ...d, name: sanitizeAlpha(v) }))}
                   placeholder="Dog's name"
                   placeholderTextColor={COLORS.muted}
+                  autoCapitalize="words"
                 />
               </Field>
               <Field label="Breed">
                 <TextInput
                   style={styles.input}
                   value={draft.breed}
-                  onChangeText={(v) => setDraft((d) => ({ ...d, breed: v }))}
+                  onChangeText={(v) => setDraft((d) => ({ ...d, breed: sanitizeAlpha(v) }))}
                   placeholder="e.g. Border Collie"
                   placeholderTextColor={COLORS.muted}
+                  autoCapitalize="words"
                 />
               </Field>
               <Field label="Age (years)">
                 <TextInput
                   style={styles.input}
                   value={String(draft.ageYears)}
-                  onChangeText={(v) => setDraft((d) => ({ ...d, ageYears: v.replace(/[^0-9.]/g, '') }))}
-                  keyboardType="decimal-pad"
+                  onChangeText={(v) => setDraft((d) => ({ ...d, ageYears: sanitizeInteger(v) }))}
+                  keyboardType="number-pad"
                   placeholder="0"
                   placeholderTextColor={COLORS.muted}
                 />
@@ -238,7 +322,7 @@ export default function DogProfileScreen() {
                 <TextInput
                   style={styles.input}
                   value={String(draft.weightKg)}
-                  onChangeText={(v) => setDraft((d) => ({ ...d, weightKg: v.replace(/[^0-9.]/g, '') }))}
+                  onChangeText={(v) => setDraft((d) => ({ ...d, weightKg: sanitizeDecimal(v) }))}
                   keyboardType="decimal-pad"
                   placeholder="0"
                   placeholderTextColor={COLORS.muted}
@@ -365,6 +449,7 @@ function energyBadgeTextStyle(label) {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: COLORS.parchment },
+  centerFill: { alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 20, paddingTop: 32, paddingBottom: 32, gap: 16 },
 
   header: { alignItems: 'center', marginBottom: 2 },
@@ -388,7 +473,7 @@ const styles = StyleSheet.create({
   cameraGlyph: { color: COLORS.white, fontSize: 22, fontWeight: '800', lineHeight: 24 },
   name: { color: COLORS.ink, fontSize: 26, fontWeight: '800' },
   breed: { color: COLORS.blue, fontSize: 16, fontWeight: '700', marginTop: 2 },
-  photoHint: { color: COLORS.muted, fontSize: 12, marginTop: 6 },
+  photoHint: { color: COLORS.muted, fontSize: 12, marginTop: 6, textAlign: 'center', paddingHorizontal: 24 },
 
   card: {
     backgroundColor: COLORS.card,
@@ -408,7 +493,7 @@ const styles = StyleSheet.create({
   editActions: { flexDirection: 'row', gap: 8 },
   ghostBtn: { borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7, backgroundColor: '#EFE9DF' },
   ghostBtnText: { color: COLORS.muted, fontSize: 13, fontWeight: '800' },
-  primaryBtn: { borderRadius: 16, paddingHorizontal: 15, paddingVertical: 7, backgroundColor: COLORS.blue },
+  primaryBtn: { borderRadius: 16, paddingHorizontal: 15, paddingVertical: 7, backgroundColor: COLORS.blue, minWidth: 56, alignItems: 'center' },
   primaryBtnText: { color: COLORS.white, fontSize: 13, fontWeight: '800' },
   lockPill: { backgroundColor: '#EFE9DF', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7 },
   lockPillText: { color: COLORS.muted, fontSize: 12, fontWeight: '800' },
