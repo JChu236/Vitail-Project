@@ -112,7 +112,12 @@ export default function MainScreen({ navigation }) {
           <Text style={styles.helperText}>Complete your personal goal for +20 pts</Text>
         </View>
 
-        <View style={styles.pointsCard}>
+        <Pressable
+          style={styles.pointsCard}
+          onPress={() => navigation.navigate('Rewards')}
+          accessibilityRole="button"
+          accessibilityLabel={`Walking points: ${totalPoints} points, ${dailyPoints} earned today. Open rewards`}
+        >
           <View>
             <Text style={styles.pointsLabel}>WALKING POINTS</Text>
             <Text style={styles.totalPoints}>{totalPoints.toLocaleString()} pts</Text>
@@ -121,7 +126,7 @@ export default function MainScreen({ navigation }) {
             <Text style={styles.todayPointsValue}>+{dailyPoints}</Text>
             <Text style={styles.todayPointsLabel}>today</Text>
           </View>
-        </View>
+        </Pressable>
 
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>Today's Progress</Text>
