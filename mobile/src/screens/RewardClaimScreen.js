@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { View, Text, StyleSheet, Pressable } from "react-native";
+import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
+import { useWalk } from "../context/WalkContext";
+import { useRewards } from "../context/RewardContext";
+import { useNavigation } from "@react-navigation/native";
 
 const CAFES = [
   {
@@ -56,13 +59,61 @@ const CAFES = [
 ];
 
 export default function RewardClaimScreen() {
+  const navigation = useNavigation();
+
+  const { totalPoints } = useWalk();
+
+  const { availablePoints, claimReward, claimedRewards, addClaimedReward } =
+    useRewards();
+
   const [selectedCafe, setSelectedCafe] = useState(null);
   const [selectedReward, setSelectedReward] = useState(null);
 
+  const canClaim =
+    selectedReward !== null && availablePoints >= selectedReward.points;
+
+  const handleExit = () => {
+    setSelectedCafe(null);
+    setSelectedReward(null);
+    navigation.navigate("Map");
+  };
+
   return (
-    <View style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.contentContainer}
+      showsVerticalScrollIndicator={false}
+    >
+      <Pressable
+        style={({ pressed }) => [styles.exitButton, pressed && styles.pressed]}
+        onPress={handleExit}
+      >
+        <Text style={styles.exitButtonText}>← Exit</Text>
+      </Pressable>
+
       <Text style={styles.title}>Walk Complete</Text>
       <Text style={styles.subtitle}>Choose a cafe</Text>
+      <View style={styles.pointsCard}>
+        <Text style={styles.pointsLabel}>YOUR POINTS</Text>
+        <Text style={styles.pointsValue}>{availablePoints} pts</Text>
+      </View>
+      {claimedRewards.length > 0 && (
+        <View style={styles.claimedSection}>
+          <Text style={styles.sectionTitle}>My Claimed Rewards</Text>
+
+          {claimedRewards.map((reward, index) => (
+            <View key={`${reward.id}-${index}`} style={styles.claimedCard}>
+              <Text style={styles.claimedTitle}>✓ {reward.name}</Text>
+
+              <Text style={styles.claimedCafe}>{reward.cafeName}</Text>
+
+              <Text style={styles.claimedPoints}>
+                {reward.points} pts spent
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
 
       <Text style={styles.sectionTitle}>Nearby Cafes</Text>
 
@@ -107,18 +158,38 @@ export default function RewardClaimScreen() {
           ))}
         </View>
       )}
+
+      {selectedReward && !canClaim && (
+        <Text style={styles.insufficientText}>
+          Not enough points for this reward.
+        </Text>
+      )}
+
       {selectedReward && (
         <Pressable
+          disabled={!canClaim}
           style={({ pressed }) => [
             styles.confirmButton,
-            pressed && styles.pressed,
+            !canClaim && styles.confirmButtonDisabled,
+            pressed && canClaim && styles.pressed,
           ]}
-          onPress={() => {}}
+          onPress={() => {
+            if (!selectedReward || !canClaim) {
+              return;
+            }
+
+            const success = claimReward(selectedReward.points);
+
+            if (success) {
+              addClaimedReward(selectedReward, selectedCafe.name);
+              setSelectedReward(null);
+            }
+          }}
         >
           <Text style={styles.confirmButtonText}>Confirm Reward</Text>
         </Pressable>
       )}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -208,5 +279,106 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 17,
     fontWeight: "800",
+  },
+
+  pointsCard: {
+    backgroundColor: "#FFFCF7",
+    borderRadius: 18,
+    padding: 18,
+    marginTop: 20,
+  },
+
+  pointsLabel: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#687078",
+    letterSpacing: 1.2,
+  },
+
+  pointsValue: {
+    marginTop: 6,
+    fontSize: 28,
+    fontWeight: "800",
+    color: "#0F4C81",
+  },
+
+  confirmButtonDisabled: {
+    backgroundColor: "#B8B5AE",
+  },
+
+  insufficientText: {
+    marginTop: 8,
+    marginBottom: 8,
+    fontSize: 14,
+    color: "#CD533B",
+    textAlign: "center",
+  },
+
+  claimedCard: {
+    backgroundColor: "#E8F1EA",
+    borderRadius: 18,
+    padding: 18,
+    marginTop: 12,
+  },
+
+  claimedTitle: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: "#2E6B42",
+  },
+
+  claimedRewardName: {
+    marginTop: 8,
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#263238",
+  },
+
+  claimedPoints: {
+    marginTop: 4,
+    fontSize: 14,
+    color: "#687078",
+  },
+
+  claimedSection: {
+    marginTop: 20,
+  },
+
+  claimedCard: {
+    backgroundColor: "#E8F1EA",
+    borderRadius: 18,
+    padding: 18,
+    marginBottom: 12,
+  },
+
+  claimedTitle: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: "#2E6B42",
+  },
+
+  claimedCafe: {
+    marginTop: 6,
+    fontSize: 14,
+    color: "#263238",
+  },
+
+  claimedPoints: {
+    marginTop: 4,
+    fontSize: 13,
+    color: "#687078",
+  },
+
+  exitButton: {
+    alignSelf: "flex-start",
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    marginBottom: 4,
+  },
+
+  exitButtonText: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#0F4C81",
   },
 });
