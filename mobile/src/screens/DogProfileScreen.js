@@ -15,6 +15,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { useAuth } from '../context/AuthContext';
+import { useDogPhoto } from '../context/DogPhotoContext';
 
 const COLORS = {
   parchment: '#F0EEE9',
@@ -111,16 +112,17 @@ const INITIAL_DOG = {
   size: 'Medium',
 };
 
-export default function DogProfileScreen() {
+export default function DogProfileScreen({ navigation }) {
   const { user } = useAuth();
   const [dog, setDog] = useState(INITIAL_DOG);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(INITIAL_DOG);
   const [loadingProfile, setLoadingProfile] = useState(!!user);
   const [saving, setSaving] = useState(false);
-  // The photo stays on-device only for now (no Firebase Storage yet) — separate
-  // from `dog`, which is the part that syncs to Firestore.
-  const [photoUri, setPhotoUri] = useState(null);
+  // The photo stays on-device only for now (no Firebase Storage yet) — shared
+  // with the Home screen avatar via DogPhotoContext, separate from `dog` (which
+  // is the part that syncs to Firestore).
+  const { photoUri, setPhotoUri } = useDogPhoto();
 
   // Load the saved profile for whoever is signed in; guests just see local defaults.
   useEffect(() => {
@@ -220,6 +222,19 @@ export default function DogProfileScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {navigation?.canGoBack() ? (
+          <View style={styles.closeRow}>
+            <Pressable
+              onPress={() => navigation.goBack()}
+              style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel="Close dog profile"
+            >
+              <Text style={styles.closeBtnText}>✕</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         {/* Header ---------------------------------------------------------- */}
         <View style={styles.header}>
           <Pressable
@@ -451,6 +466,22 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: COLORS.parchment },
   centerFill: { alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 20, paddingTop: 32, paddingBottom: 32, gap: 16 },
+
+  closeRow: { alignItems: 'flex-end', marginTop: -16 },
+  closeBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: COLORS.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#51483C',
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+  },
+  closeBtnText: { color: COLORS.muted, fontSize: 16, fontWeight: '800' },
 
   header: { alignItems: 'center', marginBottom: 2 },
   photoWrap: { width: 140, height: 140, marginBottom: 12 },

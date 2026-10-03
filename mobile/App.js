@@ -5,6 +5,7 @@ import LoadingScreen from './src/screens/LoadingScreen';
 import DogSetupScreen from './src/screens/DogSetupScreen';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { WalkProvider } from './src/context/WalkContext';
+import { DogPhotoProvider } from './src/context/DogPhotoContext';
 
 // Flip to true once the team wants sign-in required before using the app.
 const REQUIRE_AUTH = false;
@@ -28,7 +29,14 @@ function Gate() {
       return <DogSetupScreen />;
     }
   }
-  return <WalkProvider key={user?.uid || 'guest'} storageId={user?.uid || 'guest'}><AppNavigator /></WalkProvider>;
+  const storageId = user?.uid || 'guest';
+  return (
+    <WalkProvider key={storageId} storageId={storageId}>
+      <DogPhotoProvider key={storageId} storageId={storageId}>
+        <AppNavigator />
+      </DogPhotoProvider>
+    </WalkProvider>
+  );
 }
 
 export default function App() {
