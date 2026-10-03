@@ -5,7 +5,7 @@ import LoadingScreen from './src/screens/LoadingScreen';
 import DogSetupScreen from './src/screens/DogSetupScreen';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { WalkProvider } from './src/context/WalkContext';
-import { DogPhotoProvider } from './src/context/DogPhotoContext';
+import { DogProfileProvider } from './src/context/DogProfileContext';
 
 // Flip to true once the team wants sign-in required before using the app.
 const REQUIRE_AUTH = false;
@@ -19,23 +19,26 @@ function Gate() {
   if (REQUIRE_AUTH && !user) {
     return <LoginScreen />;
   }
-  if (user) {
-    if (profileLoading) {
-      return <LoadingScreen />;
-    }
-    if (needsDogSetup) {
-      // Locked onboarding step: no tab bar, no way to skip until the
-      // required dog details are saved (see DogSetupScreen).
-      return <DogSetupScreen />;
-    }
+  if (user && profileLoading) {
+    return <LoadingScreen />;
   }
+
   const storageId = user?.uid || 'guest';
+
+  // DogProfileProvider wraps both branches below — DogSetupScreen needs it
+  // for the photo picker, and AppNavigator needs it for Home/Dog Profile.
   return (
-    <WalkProvider key={storageId} storageId={storageId}>
-      <DogPhotoProvider key={storageId} storageId={storageId}>
-        <AppNavigator />
-      </DogPhotoProvider>
-    </WalkProvider>
+    <DogProfileProvider key={storageId} user={user}>
+      {user && needsDogSetup ? (
+        // Locked onboarding step: no tab bar, no way to skip until the
+        // required dog details are saved (see DogSetupScreen).
+        <DogSetupScreen />
+      ) : (
+        <WalkProvider key={storageId} storageId={storageId}>
+          <AppNavigator />
+        </WalkProvider>
+      )}
+    </DogProfileProvider>
   );
 }
 

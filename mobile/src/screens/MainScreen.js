@@ -1,5 +1,6 @@
 import { useWalk } from '../context/WalkContext';
-import { useDogPhoto } from '../context/DogPhotoContext';
+import { useDogProfile } from '../context/DogProfileContext';
+import { useAuth } from '../context/AuthContext';
 import {
   Image,
   Pressable,
@@ -23,8 +24,6 @@ const COLORS = {
   white: '#FFFFFF',
 };
 
-const mockUser = { name: 'Alex' };
-const mockDog = { name: 'Milo' };
 // Personal goal remains a display-only mock; it does not award walking points.
 const mockGoal = { distance: 3.2, dailyGoal: 4 };
 const mockStreak = { days: 6 };
@@ -56,11 +55,13 @@ function ProgressBar({ value, color = COLORS.blue }) {
 
 export default function MainScreen({ navigation }) {
   const { dailyMeters, dailyPoints, totalPoints, startWalk, isWalking, ready, error } = useWalk();
-  const { photoUri } = useDogPhoto();
+  const { dog, photoUri } = useDogProfile();
+  const { user } = useAuth();
   const walkingProgress = dailyMeters / 5000;
   const goalProgress = mockGoal.distance / mockGoal.dailyGoal;
   const distanceRemaining = Math.max(mockGoal.dailyGoal - mockGoal.distance, 0);
   const goalComplete = distanceRemaining === 0;
+  const greetingName = user?.displayName;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -68,9 +69,9 @@ export default function MainScreen({ navigation }) {
         <View style={styles.greetingRow}>
           <View style={styles.greetingCopy}>
             <Text style={styles.eyebrow}>GOOD MORNING</Text>
-            <Text style={styles.greeting}>Hello, {mockUser.name}!</Text>
+            <Text style={styles.greeting}>Hello{greetingName ? `, ${greetingName}` : ''}!</Text>
             <Text style={styles.subGreeting}>
-              Ready for a walk with <Text style={styles.dogName}>{mockDog.name}</Text>?
+              Ready for a walk with <Text style={styles.dogName}>{dog.name}</Text>?
             </Text>
           </View>
           <Pressable

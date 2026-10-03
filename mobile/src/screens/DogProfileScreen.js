@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -12,10 +12,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { db } from '../services/firebase';
 import { useAuth } from '../context/AuthContext';
-import { useDogPhoto } from '../context/DogPhotoContext';
+import { useDogProfile } from '../context/DogProfileContext';
 
 const COLORS = {
   parchment: '#F0EEE9',
@@ -104,53 +102,12 @@ function calculateEnergyLevel({ breed, ageYears, size }) {
 
 // --- Screen ---
 
-const INITIAL_DOG = {
-  name: 'Milo',
-  breed: 'Border Collie',
-  ageYears: 3,
-  weightKg: 18.5,
-  size: 'Medium',
-};
-
 export default function DogProfileScreen({ navigation }) {
   const { user } = useAuth();
-  const [dog, setDog] = useState(INITIAL_DOG);
+  const { dog, saveDog, photoUri, setPhotoUri, loading: loadingProfile } = useDogProfile();
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(INITIAL_DOG);
-  const [loadingProfile, setLoadingProfile] = useState(!!user);
+  const [draft, setDraft] = useState(dog);
   const [saving, setSaving] = useState(false);
-  // The photo stays on-device only for now (no Firebase Storage yet) — shared
-  // with the Home screen avatar via DogPhotoContext, separate from `dog` (which
-  // is the part that syncs to Firestore).
-  const { photoUri, setPhotoUri } = useDogPhoto();
-
-  // Load the saved profile for whoever is signed in; guests just see local defaults.
-  useEffect(() => {
-    if (!user) {
-      setDog(INITIAL_DOG);
-      setLoadingProfile(false);
-      return;
-    }
-    let cancelled = false;
-    setLoadingProfile(true);
-    getDoc(doc(db, 'users', user.uid))
-      .then((snap) => {
-        if (cancelled) return;
-        const saved = snap.exists() ? snap.data().dog : null;
-        setDog(saved ? { ...INITIAL_DOG, ...saved } : INITIAL_DOG);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          Alert.alert('Could not load profile', 'Showing defaults instead. Check your connection.');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingProfile(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [user]);
 
   const energy = useMemo(
     () => calculateEnergyLevel({ breed: dog.breed, ageYears: dog.ageYears, size: dog.size }),
@@ -173,14 +130,10 @@ export default function DogProfileScreen({ navigation }) {
       ageYears: Number(draft.ageYears) || 0,
       weightKg: Number(draft.weightKg) || 0,
     };
-    setDog(next);
     setEditing(false);
-
-    if (!user) return; // guest: local only, nothing to sync
-
     setSaving(true);
     try {
-      await setDoc(doc(db, 'users', user.uid), { dog: next }, { merge: true });
+      await saveDog(next);
     } catch (err) {
       Alert.alert(
         'Could not save',

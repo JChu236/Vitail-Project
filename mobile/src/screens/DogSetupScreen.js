@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -11,9 +13,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { doc, setDoc } from 'firebase/firestore';
-import { db } from '../services/firebase';
-import { useAuth } from '../context/AuthContext';
+import * as ImagePicker from 'expo-image-picker';
+import { useDogProfile } from '../context/DogProfileContext';
 
 const COLORS = {
   parchment: '#F0EEE9',
@@ -62,7 +63,7 @@ function validate(form) {
 // Shown once, right after sign-up, in place of the tab navigator — no way to
 // skip it (no back button, no tab bar) until a complete profile is saved.
 export default function DogSetupScreen() {
-  const { user } = useAuth();
+  const { photoUri, setPhotoUri, saveDog } = useDogProfile();
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -71,6 +72,26 @@ export default function DogSetupScreen() {
   function setField(key, value) {
     setForm((f) => ({ ...f, [key]: value }));
     setErrors((e) => ({ ...e, [key]: false }));
+  }
+
+  async function changePhoto() {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Permission needed', 'Allow photo access to set a picture for your dog.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (result.canceled) return;
+      setPhotoUri(result.assets[0].uri);
+    } catch (err) {
+      Alert.alert('Could not open photos', 'Something went wrong picking an image.');
+    }
   }
 
   async function handleSubmit() {
@@ -84,19 +105,15 @@ export default function DogSetupScreen() {
     setFormError(null);
     setSaving(true);
     try {
-      await setDoc(
-        doc(db, 'users', user.uid),
+      await saveDog(
         {
-          dog: {
-            name: form.name.trim(),
-            breed: form.breed.trim(),
-            ageYears: Number(form.ageYears),
-            weightKg: Number(form.weightKg),
-            size: form.size,
-          },
-          dogProfileComplete: true,
+          name: form.name.trim(),
+          breed: form.breed.trim(),
+          ageYears: Number(form.ageYears),
+          weightKg: Number(form.weightKg),
+          size: form.size,
         },
-        { merge: true },
+        { dogProfileComplete: true },
       );
       // No manual navigation: AuthContext's live profile listener sees
       // dogProfileComplete flip to true and App.js's Gate swaps to the main app.
@@ -112,6 +129,25 @@ export default function DogSetupScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
+            <Pressable
+              style={styles.photoWrap}
+              onPress={changePhoto}
+              accessibilityRole="button"
+              accessibilityLabel="Add a dog photo"
+            >
+              {photoUri ? (
+                <Image source={{ uri: photoUri }} style={styles.photo} />
+              ) : (
+                <View style={[styles.photo, styles.photoPlaceholder]}>
+                  <Text style={styles.photoFace}>🐶</Text>
+                </View>
+              )}
+              <View style={styles.cameraBadge}>
+                <Text style={styles.cameraGlyph}>＋</Text>
+              </View>
+            </Pressable>
+            <Text style={styles.photoHint}>Add a photo (optional)</Text>
+
             <Text style={styles.eyebrow}>ONE LAST STEP</Text>
             <Text style={styles.title}>Tell us about your dog</Text>
             <Text style={styles.subtitle}>
@@ -226,6 +262,25 @@ const styles = StyleSheet.create({
   scrollContent: { flexGrow: 1, justifyContent: 'center', padding: 24 },
 
   header: { marginBottom: 20 },
+  photoWrap: { width: 100, height: 100, alignSelf: 'center', marginBottom: 8 },
+  photo: { width: 100, height: 100, borderRadius: 50, borderWidth: 3, borderColor: COLORS.card },
+  photoPlaceholder: { backgroundColor: '#E6D6BE', alignItems: 'center', justifyContent: 'center' },
+  photoFace: { fontSize: 44 },
+  cameraBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: COLORS.blue,
+    borderWidth: 2,
+    borderColor: COLORS.parchment,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cameraGlyph: { color: COLORS.white, fontSize: 16, fontWeight: '800', lineHeight: 18 },
+  photoHint: { color: COLORS.muted, fontSize: 12, alignSelf: 'center', marginBottom: 14 },
   eyebrow: { color: COLORS.copper, fontSize: 12, fontWeight: '800', letterSpacing: 1.4 },
   title: { color: COLORS.ink, fontSize: 26, fontWeight: '800', marginTop: 6 },
   subtitle: { color: COLORS.muted, fontSize: 14, marginTop: 6, lineHeight: 20 },
