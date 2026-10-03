@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -12,9 +12,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { db } from '../services/firebase';
 import { useAuth } from '../context/AuthContext';
+import { useDogProfile } from '../context/DogProfileContext';
 
 const COLORS = {
   parchment: '#F0EEE9',
@@ -103,52 +102,12 @@ function calculateEnergyLevel({ breed, ageYears, size }) {
 
 // --- Screen ---
 
-const INITIAL_DOG = {
-  name: 'Milo',
-  breed: 'Border Collie',
-  ageYears: 3,
-  weightKg: 18.5,
-  size: 'Medium',
-};
-
-export default function DogProfileScreen() {
+export default function DogProfileScreen({ navigation }) {
   const { user } = useAuth();
-  const [dog, setDog] = useState(INITIAL_DOG);
+  const { dog, saveDog, photoUri, setPhotoUri, loading: loadingProfile } = useDogProfile();
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(INITIAL_DOG);
-  const [loadingProfile, setLoadingProfile] = useState(!!user);
+  const [draft, setDraft] = useState(dog);
   const [saving, setSaving] = useState(false);
-  // The photo stays on-device only for now (no Firebase Storage yet) — separate
-  // from `dog`, which is the part that syncs to Firestore.
-  const [photoUri, setPhotoUri] = useState(null);
-
-  // Load the saved profile for whoever is signed in; guests just see local defaults.
-  useEffect(() => {
-    if (!user) {
-      setDog(INITIAL_DOG);
-      setLoadingProfile(false);
-      return;
-    }
-    let cancelled = false;
-    setLoadingProfile(true);
-    getDoc(doc(db, 'users', user.uid))
-      .then((snap) => {
-        if (cancelled) return;
-        const saved = snap.exists() ? snap.data().dog : null;
-        setDog(saved ? { ...INITIAL_DOG, ...saved } : INITIAL_DOG);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          Alert.alert('Could not load profile', 'Showing defaults instead. Check your connection.');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingProfile(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [user]);
 
   const energy = useMemo(
     () => calculateEnergyLevel({ breed: dog.breed, ageYears: dog.ageYears, size: dog.size }),
@@ -171,14 +130,10 @@ export default function DogProfileScreen() {
       ageYears: Number(draft.ageYears) || 0,
       weightKg: Number(draft.weightKg) || 0,
     };
-    setDog(next);
     setEditing(false);
-
-    if (!user) return; // guest: local only, nothing to sync
-
     setSaving(true);
     try {
-      await setDoc(doc(db, 'users', user.uid), { dog: next }, { merge: true });
+      await saveDog(next);
     } catch (err) {
       Alert.alert(
         'Could not save',
@@ -220,6 +175,19 @@ export default function DogProfileScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {navigation?.canGoBack() ? (
+          <View style={styles.closeRow}>
+            <Pressable
+              onPress={() => navigation.goBack()}
+              style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel="Close dog profile"
+            >
+              <Text style={styles.closeBtnText}>✕</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         {/* Header ---------------------------------------------------------- */}
         <View style={styles.header}>
           <Pressable
@@ -451,6 +419,22 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: COLORS.parchment },
   centerFill: { alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 20, paddingTop: 32, paddingBottom: 32, gap: 16 },
+
+  closeRow: { alignItems: 'flex-end', marginTop: -16 },
+  closeBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: COLORS.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#51483C',
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+  },
+  closeBtnText: { color: COLORS.muted, fontSize: 16, fontWeight: '800' },
 
   header: { alignItems: 'center', marginBottom: 2 },
   photoWrap: { width: 140, height: 140, marginBottom: 12 },

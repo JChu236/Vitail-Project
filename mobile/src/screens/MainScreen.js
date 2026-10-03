@@ -1,5 +1,8 @@
 import { useWalk } from '../context/WalkContext';
+import { useDogProfile } from '../context/DogProfileContext';
+import { useAuth } from '../context/AuthContext';
 import {
+  Image,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -7,6 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 const COLORS = {
   parchment: '#F0EEE9',
@@ -20,11 +24,20 @@ const COLORS = {
   white: '#FFFFFF',
 };
 
-const mockUser = { name: 'Alex' };
-const mockDog = { name: 'Milo', avatar: null };
 // Personal goal remains a display-only mock; it does not award walking points.
 const mockGoal = { distance: 3.2, dailyGoal: 4 };
 const mockStreak = { days: 6 };
+
+// The classic "no profile picture" placeholder — a grey circle with a generic
+// head-and-shoulders silhouette, shown until the dog's photo is set.
+function DefaultAvatarIcon({ size = 34 }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Circle cx={12} cy={9} r={4.2} fill="#9AA0A6" />
+      <Path d="M4 21c0-4.418 3.582-8 8-8s8 3.582 8 8" fill="#9AA0A6" />
+    </Svg>
+  );
+}
 
 function ProgressBar({ value, color = COLORS.blue }) {
   const percentage = `${Math.min(Math.max(value, 0), 1) * 100}%`;
@@ -42,10 +55,13 @@ function ProgressBar({ value, color = COLORS.blue }) {
 
 export default function MainScreen({ navigation }) {
   const { dailyMeters, dailyPoints, totalPoints, startWalk, isWalking, ready, error } = useWalk();
+  const { dog, photoUri } = useDogProfile();
+  const { user } = useAuth();
   const walkingProgress = dailyMeters / 5000;
   const goalProgress = mockGoal.distance / mockGoal.dailyGoal;
   const distanceRemaining = Math.max(mockGoal.dailyGoal - mockGoal.distance, 0);
   const goalComplete = distanceRemaining === 0;
+  const greetingName = user?.displayName;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -53,14 +69,23 @@ export default function MainScreen({ navigation }) {
         <View style={styles.greetingRow}>
           <View style={styles.greetingCopy}>
             <Text style={styles.eyebrow}>GOOD MORNING</Text>
-            <Text style={styles.greeting}>Hello, {mockUser.name}!</Text>
+            <Text style={styles.greeting}>Hello{greetingName ? `, ${greetingName}` : ''}!</Text>
             <Text style={styles.subGreeting}>
-              Ready for a walk with <Text style={styles.dogName}>{mockDog.name}</Text>?
+              Ready for a walk with <Text style={styles.dogName}>{dog.name}</Text>?
             </Text>
           </View>
-          <View style={styles.avatar} accessibilityLabel={`${mockDog.name}'s avatar`}>
-            <Text style={styles.avatarFace}>🐶</Text>
-          </View>
+          <Pressable
+            style={[styles.avatar, !photoUri && styles.avatarPlaceholder]}
+            onPress={() => navigation.navigate('DogProfile')}
+            accessibilityRole="button"
+            accessibilityLabel="Open dog profile"
+          >
+            {photoUri ? (
+              <Image source={{ uri: photoUri }} style={styles.avatarImage} />
+            ) : (
+              <DefaultAvatarIcon />
+            )}
+          </Pressable>
         </View>
 
         <View style={styles.walkCard}>
@@ -175,8 +200,9 @@ const styles = StyleSheet.create({
   greeting: { color: COLORS.ink, fontSize: 28, fontWeight: '800', marginTop: 4 },
   subGreeting: { color: COLORS.muted, fontSize: 16, marginTop: 5 },
   dogName: { color: COLORS.blue, fontWeight: '800' },
-  avatar: { width: 64, height: 64, borderRadius: 24, marginLeft: 12, backgroundColor: '#E6D6BE', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '3deg' }] },
-  avatarFace: { fontSize: 38 },
+  avatar: { width: 64, height: 64, borderRadius: 24, marginLeft: 12, backgroundColor: '#E6D6BE', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '3deg' }], overflow: 'hidden' },
+  avatarPlaceholder: { backgroundColor: '#E1E1E1' },
+  avatarImage: { width: '100%', height: '100%' },
   walkCard: { overflow: 'hidden', backgroundColor: COLORS.card, borderRadius: 28, padding: 22, paddingTop: 24, shadowColor: '#51483C', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
   cardDecorTop: { position: 'absolute', width: 110, height: 110, borderRadius: 55, backgroundColor: '#E8EFEA', right: -38, top: -50 },
   cardDecorBottom: { position: 'absolute', width: 70, height: 70, borderRadius: 28, backgroundColor: '#F6E2DA', left: -40, bottom: 26, transform: [{ rotate: '18deg' }] },
