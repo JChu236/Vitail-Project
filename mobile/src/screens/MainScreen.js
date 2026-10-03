@@ -28,6 +28,14 @@ const COLORS = {
 const mockGoal = { distance: 3.2, dailyGoal: 4 };
 const mockStreak = { days: 6 };
 
+// 5am-12pm -> morning, 12pm-7pm -> afternoon, 7pm-5am -> night.
+function getGreeting() {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) return 'GOOD MORNING';
+  if (hour >= 12 && hour < 19) return 'GOOD AFTERNOON';
+  return 'GOOD NIGHT';
+}
+
 // The classic "no profile picture" placeholder — a grey circle with a generic
 // head-and-shoulders silhouette, shown until the dog's photo is set.
 function DefaultAvatarIcon({ size = 34 }) {
@@ -62,13 +70,14 @@ export default function MainScreen({ navigation }) {
   const distanceRemaining = Math.max(mockGoal.dailyGoal - mockGoal.distance, 0);
   const goalComplete = distanceRemaining === 0;
   const greetingName = user?.displayName;
+  const greeting = getGreeting();
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.greetingRow}>
           <View style={styles.greetingCopy}>
-            <Text style={styles.eyebrow}>GOOD MORNING</Text>
+            <Text style={styles.eyebrow}>{greeting}</Text>
             <Text style={styles.greeting}>Hello{greetingName ? `, ${greetingName}` : ''}!</Text>
             <Text style={styles.subGreeting}>
               Ready for a walk with <Text style={styles.dogName}>{dog.name}</Text>?
