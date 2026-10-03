@@ -6,6 +6,7 @@ import { Text } from 'react-native';
 import MainScreen from '../screens/MainScreen';
 import MapScreen from '../screens/MapScreen';
 import DogProfileScreen from '../screens/DogProfileScreen';
+import PointsHistoryScreen from '../screens/PointsHistoryScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import RewardClaimScreen from '../screens/RewardClaimScreen';
 
@@ -28,13 +29,14 @@ function Tabs() {
         },
         tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
         tabBarIcon: ({ color }) => {
-          const icons = { Home: '⌂', Map: '◇', Settings: '⚙' };
+          const icons = { Home: '⌂', Map: '◇', 'Points History': '▤', Settings: '⚙' };
           return <Text style={{ color, fontSize: 21, lineHeight: 23 }}>{icons[route.name]}</Text>;
         },
       })}
     >
       <Tab.Screen name="Home" component={MainScreen} />
       <Tab.Screen name="Map" component={MapScreen} />
+      <Tab.Screen name="Points History" component={PointsHistoryScreen} options={{ tabBarLabel: 'History' }} />
       <Tab.Screen name="Settings" component={SettingsScreen} />
       <Tab.Screen name="Rewards" component={RewardClaimScreen} options={{ tabBarButton: () => null }} />
     </Tab.Navigator>
