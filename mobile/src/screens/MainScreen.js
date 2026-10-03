@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { useWalk } from '../context/WalkContext';
 import { useDogProfile } from '../context/DogProfileContext';
 import { useAuth } from '../context/AuthContext';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Image,
   Pressable,
@@ -8,6 +10,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -25,8 +28,25 @@ const COLORS = {
 };
 
 // Personal goal remains a display-only mock; it does not award walking points.
-const mockGoal = { distance: 3.2, dailyGoal: 4 };
+const mockGoal = { distance: 3.2 };
+const DEFAULT_DAILY_GOAL_KM = 4;
 const mockStreak = { days: 6 };
+
+// Digits with at most one decimal point.
+function sanitizeDecimal(text) {
+  const cleaned = text.replace(/[^0-9.]/g, '');
+  const firstDot = cleaned.indexOf('.');
+  if (firstDot === -1) return cleaned;
+  return cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+}
+
+// 5am-12pm -> morning, 12pm-7pm -> afternoon, 7pm-5am -> night.
+function getGreeting() {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) return 'GOOD MORNING';
+  if (hour >= 12 && hour < 19) return 'GOOD AFTERNOON';
+  return 'GOOD NIGHT';
+}
 
 // The classic "no profile picture" placeholder — a grey circle with a generic
 // head-and-shoulders silhouette, shown until the dog's photo is set.
@@ -57,18 +77,58 @@ export default function MainScreen({ navigation }) {
   const { dailyMeters, dailyPoints, totalPoints, startWalk, isWalking, ready, error } = useWalk();
   const { dog, photoUri } = useDogProfile();
   const { user } = useAuth();
+  const storageId = user?.uid || 'guest';
+  const goalKey = `vitail:dailyGoalKm:v1:${storageId}`;
+
+  const [dailyGoal, setDailyGoal] = useState(DEFAULT_DAILY_GOAL_KM);
+  const [editingGoal, setEditingGoal] = useState(false);
+  const [goalDraft, setGoalDraft] = useState(String(DEFAULT_DAILY_GOAL_KM));
+
+  useEffect(() => {
+    let cancelled = false;
+    AsyncStorage.getItem(goalKey).then((value) => {
+      if (cancelled) return;
+      const parsed = value ? Number(value) : DEFAULT_DAILY_GOAL_KM;
+      setDailyGoal(Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_DAILY_GOAL_KM);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [goalKey]);
+
+  function startEditingGoal() {
+    setGoalDraft(String(dailyGoal));
+    setEditingGoal(true);
+  }
+
+  function cancelEditingGoal() {
+    setEditingGoal(false);
+  }
+
+  function saveGoal() {
+    const value = Number(goalDraft);
+    if (!goalDraft || !Number.isFinite(value) || value <= 0) {
+      setEditingGoal(false);
+      return;
+    }
+    setDailyGoal(value);
+    setEditingGoal(false);
+    AsyncStorage.setItem(goalKey, String(value)).catch(() => {});
+  }
+
   const walkingProgress = dailyMeters / 5000;
-  const goalProgress = mockGoal.distance / mockGoal.dailyGoal;
-  const distanceRemaining = Math.max(mockGoal.dailyGoal - mockGoal.distance, 0);
+  const goalProgress = mockGoal.distance / dailyGoal;
+  const distanceRemaining = Math.max(dailyGoal - mockGoal.distance, 0);
   const goalComplete = distanceRemaining === 0;
   const greetingName = user?.displayName;
+  const greeting = getGreeting();
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.greetingRow}>
           <View style={styles.greetingCopy}>
-            <Text style={styles.eyebrow}>GOOD MORNING</Text>
+            <Text style={styles.eyebrow}>{greeting}</Text>
             <Text style={styles.greeting}>Hello{greetingName ? `, ${greetingName}` : ''}!</Text>
             <Text style={styles.subGreeting}>
               Ready for a walk with <Text style={styles.dogName}>{dog.name}</Text>?
@@ -121,17 +181,61 @@ export default function MainScreen({ navigation }) {
 
         <View style={styles.sectionCard}>
           <View style={styles.sectionHeader}>
-            <View>
+            <View style={styles.goalInfo}>
               <Text style={styles.sectionTitle}>Daily Goal</Text>
-              <Text style={styles.goalValue}>
-                {mockGoal.distance.toFixed(1)} <Text style={styles.goalTotal}>/ {mockGoal.dailyGoal} km</Text>
-              </Text>
+              {editingGoal ? (
+                <View style={styles.goalEditRow}>
+                  <TextInput
+                    style={styles.goalInput}
+                    value={goalDraft}
+                    onChangeText={(v) => setGoalDraft(sanitizeDecimal(v))}
+                    keyboardType="decimal-pad"
+                    placeholder="4"
+                    placeholderTextColor={COLORS.muted}
+                    autoFocus
+                  />
+                  <Text style={styles.goalInputUnit}>km</Text>
+                </View>
+              ) : (
+                <Text style={styles.goalValue}>
+                  {mockGoal.distance.toFixed(1)} <Text style={styles.goalTotal}>/ {dailyGoal} km</Text>
+                </Text>
+              )}
             </View>
-            <View style={[styles.goalBadge, goalComplete && styles.goalBadgeComplete]}>
-              <Text style={[styles.goalBadgeText, goalComplete && styles.goalBadgeTextComplete]}>
-                {goalComplete ? '✓ Complete' : `${Math.round(distanceRemaining * 1000)} m to go`}
-              </Text>
-            </View>
+            {editingGoal ? (
+              <View style={styles.editActions}>
+                <Pressable
+                  onPress={cancelEditingGoal}
+                  style={({ pressed }) => [styles.ghostBtn, pressed && styles.pressed]}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.ghostBtnText}>Cancel</Text>
+                </Pressable>
+                <Pressable
+                  onPress={saveGoal}
+                  style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.primaryBtnText}>Save</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <View style={styles.goalHeaderActions}>
+                <Pressable
+                  onPress={startEditingGoal}
+                  style={({ pressed }) => [styles.editPill, pressed && styles.pressed]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Edit daily goal"
+                >
+                  <Text style={styles.editPillText}>✎</Text>
+                </Pressable>
+                <View style={[styles.goalBadge, goalComplete && styles.goalBadgeComplete]}>
+                  <Text style={[styles.goalBadgeText, goalComplete && styles.goalBadgeTextComplete]}>
+                    {goalComplete ? '✓ Complete' : `${Math.round(distanceRemaining * 1000)} m to go`}
+                  </Text>
+                </View>
+              </View>
+            )}
           </View>
           <ProgressBar value={goalProgress} color={goalComplete ? COLORS.moss : COLORS.copper} />
           <Text style={styles.helperText}>Complete your personal goal for +20 pts</Text>
@@ -223,12 +327,35 @@ const styles = StyleSheet.create({
   sectionCard: { backgroundColor: COLORS.card, borderRadius: 22, padding: 19 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 13 },
   sectionTitle: { color: COLORS.ink, fontSize: 18, fontWeight: '800' },
+  goalInfo: { flex: 1 },
   goalValue: { color: COLORS.ink, fontSize: 24, fontWeight: '800', marginTop: 3 },
   goalTotal: { color: COLORS.muted, fontSize: 15, fontWeight: '600' },
-  goalBadge: { marginLeft: 'auto', backgroundColor: '#F7E4DE', borderRadius: 16, paddingHorizontal: 11, paddingVertical: 7 },
+  goalHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  goalBadge: { backgroundColor: '#F7E4DE', borderRadius: 16, paddingHorizontal: 11, paddingVertical: 7 },
   goalBadgeComplete: { backgroundColor: '#E6EBCB' },
   goalBadgeText: { color: COLORS.copper, fontSize: 12, fontWeight: '800' },
   goalBadgeTextComplete: { color: '#617005' },
+  goalEditRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  goalInput: {
+    backgroundColor: COLORS.parchment,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.track,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 16,
+    color: COLORS.ink,
+    width: 80,
+  },
+  goalInputUnit: { color: COLORS.muted, fontSize: 14, fontWeight: '700' },
+  editPill: { backgroundColor: '#DDEAF3', borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  editPillText: { color: COLORS.blue, fontSize: 13, fontWeight: '800' },
+  editActions: { flexDirection: 'row', gap: 8 },
+  ghostBtn: { borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7, backgroundColor: '#EFE9DF' },
+  ghostBtnText: { color: COLORS.muted, fontSize: 13, fontWeight: '800' },
+  primaryBtn: { borderRadius: 16, paddingHorizontal: 15, paddingVertical: 7, backgroundColor: COLORS.blue },
+  primaryBtnText: { color: COLORS.white, fontSize: 13, fontWeight: '800' },
+  pressed: { opacity: 0.75 },
   helperText: { color: COLORS.muted, fontSize: 12, marginTop: 9 },
   pointsCard: { backgroundColor: COLORS.blue, borderRadius: 22, paddingHorizontal: 20, paddingVertical: 18, flexDirection: 'row', alignItems: 'center' },
   pointsLabel: { color: '#BDD0E1', fontSize: 12, fontWeight: '800', letterSpacing: 1.1 },
