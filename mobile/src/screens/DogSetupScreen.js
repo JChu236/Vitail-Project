@@ -14,7 +14,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useDogProfile } from '../context/DogProfileContext';
+import { useAuth } from '../context/AuthContext';
+import BreedPicker from '../components/BreedPicker';
+import DailyGoalSlider from '../components/DailyGoalSlider';
+import { suggestWalkGoal, suggestWalkGoalRange } from '../services/walkGoal';
 
 const COLORS = {
   parchment: '#F0EEE9',
@@ -28,9 +33,16 @@ const COLORS = {
   white: '#FFFFFF',
 };
 
-const SIZE_OPTIONS = ['Small', 'Medium', 'Large'];
-
-const EMPTY_FORM = { name: '', breed: '', ageYears: '', weightKg: '', size: null };
+const EMPTY_FORM = {
+  name: '',
+  breedId: null,
+  breedName: '',
+  customBreedName: '',
+  isBrachycephalic: false,
+  ageMonths: '',
+  weightKg: '',
+  exerciseLevel: 'moderate',
+};
 
 // Letters, spaces, apostrophes and hyphens only — no digits or other symbols.
 function sanitizeAlpha(text) {
@@ -51,23 +63,29 @@ function sanitizeDecimal(text) {
 function validate(form) {
   const errors = {};
   if (!form.name.trim()) errors.name = true;
-  if (!form.breed.trim()) errors.breed = true;
-  const age = Number(form.ageYears);
-  if (!form.ageYears || !Number.isInteger(age) || age <= 0) errors.ageYears = true;
+  if (!form.breedId) errors.breedId = true;
+  const age = Number(form.ageMonths);
+  if (!form.ageMonths || !Number.isInteger(age) || age < 0) errors.ageMonths = true;
   const weight = Number(form.weightKg);
   if (!form.weightKg || !Number.isFinite(weight) || weight <= 0) errors.weightKg = true;
-  if (!form.size) errors.size = true;
   return errors;
 }
 
 // Shown once, right after sign-up, in place of the tab navigator — no way to
 // skip it (no back button, no tab bar) until a complete profile is saved.
+// Two internal steps: dog details, then a suggested daily-goal slider.
 export default function DogSetupScreen() {
   const { photoUri, setPhotoUri, saveDog } = useDogProfile();
+  const { user } = useAuth();
+  const [step, setStep] = useState(1);
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState(null);
+  const [pickerVisible, setPickerVisible] = useState(false);
+  const [goalSuggestion, setGoalSuggestion] = useState(null);
+  const [goalRange, setGoalRange] = useState(null);
+  const [goalKm, setGoalKm] = useState(null);
 
   function setField(key, value) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -94,156 +112,251 @@ export default function DogSetupScreen() {
     }
   }
 
-  async function handleSubmit() {
+  function removePhoto() {
+    setPhotoUri(null);
+  }
+
+  function goToGoalStep() {
     const nextErrors = validate(form);
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       setFormError('Please fill out every field before continuing.');
       return;
     }
-
     setFormError(null);
+    const traits = {
+      breedId: form.breedId,
+      isBrachycephalic: form.breedId === 'other' ? form.isBrachycephalic : undefined,
+      ageMonths: Number(form.ageMonths),
+      weightKg: Number(form.weightKg),
+      exerciseLevel: form.exerciseLevel,
+    };
+    const suggestion = suggestWalkGoal(traits);
+    const range = suggestWalkGoalRange(traits);
+    setGoalSuggestion(suggestion);
+    setGoalRange(range);
+    setGoalKm(suggestion.km);
+    setStep(2);
+  }
+
+  function backToDetails() {
+    setStep(1);
+  }
+
+  async function handleFinish() {
     setSaving(true);
     try {
+      const storageId = user?.uid || 'guest';
       await saveDog(
         {
           name: form.name.trim(),
-          breed: form.breed.trim(),
-          ageYears: Number(form.ageYears),
+          breedId: form.breedId,
+          breedName: form.breedName,
+          customBreedName: form.breedId === 'other' ? form.customBreedName.trim() : '',
+          isBrachycephalic: form.breedId === 'other' ? !!form.isBrachycephalic : null,
+          ageMonths: Number(form.ageMonths),
           weightKg: Number(form.weightKg),
-          size: form.size,
+          exerciseLevel: form.exerciseLevel,
         },
         { dogProfileComplete: true },
       );
+      await AsyncStorage.setItem(`vitail:dailyGoalKm:v1:${storageId}`, String(goalKm));
       // No manual navigation: AuthContext's live profile listener sees
       // dogProfileComplete flip to true and App.js's Gate swaps to the main app.
     } catch (err) {
-      setFormError('Could not save your dog’s profile. Check your connection and try again.');
+      setFormError("Could not save your dog's profile. Check your connection and try again.");
     } finally {
       setSaving(false);
     }
   }
 
+  const breedFieldLabel =
+    form.breedId === 'other' ? (form.customBreedName || 'Other / not listed') : (form.breedName || 'Select a breed');
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-          <View style={styles.header}>
-            <Pressable
-              style={styles.photoWrap}
-              onPress={changePhoto}
-              accessibilityRole="button"
-              accessibilityLabel="Add a dog photo"
-            >
-              {photoUri ? (
-                <Image source={{ uri: photoUri }} style={styles.photo} />
-              ) : (
-                <View style={[styles.photo, styles.photoPlaceholder]}>
-                  <Text style={styles.photoFace}>🐶</Text>
+          {step === 1 ? (
+            <>
+              <View style={styles.header}>
+                <Pressable
+                  style={styles.photoWrap}
+                  onPress={changePhoto}
+                  accessibilityRole="button"
+                  accessibilityLabel="Add a dog photo"
+                >
+                  {photoUri ? (
+                    <Image source={{ uri: photoUri }} style={styles.photo} />
+                  ) : (
+                    <View style={[styles.photo, styles.photoPlaceholder]}>
+                      <Text style={styles.photoFace}>🐶</Text>
+                    </View>
+                  )}
+                  <View style={styles.cameraBadge}>
+                    <Text style={styles.cameraGlyph}>＋</Text>
+                  </View>
+                </Pressable>
+                <Text style={styles.photoHint}>Add a photo (optional)</Text>
+                {photoUri ? (
+                  <Pressable onPress={removePhoto} accessibilityRole="button" accessibilityLabel="Remove dog photo">
+                    <Text style={styles.removePhotoText}>Remove photo</Text>
+                  </Pressable>
+                ) : null}
+
+                <Text style={styles.eyebrow}>ONE LAST STEP</Text>
+                <Text style={styles.title}>Tell us about your dog</Text>
+                <Text style={styles.subtitle}>
+                  We use these details to personalize goals and rewards. You can update them anytime later.
+                </Text>
+              </View>
+
+              <View style={styles.card}>
+                {formError ? (
+                  <View style={styles.errorBanner}>
+                    <Text style={styles.errorBannerText}>{formError}</Text>
+                  </View>
+                ) : null}
+
+                <Field label="Name" error={errors.name}>
+                  <TextInput
+                    style={[styles.input, errors.name && styles.inputError]}
+                    value={form.name}
+                    onChangeText={(v) => setField('name', sanitizeAlpha(v))}
+                    placeholder="Dog's name"
+                    placeholderTextColor={COLORS.muted}
+                    autoCapitalize="words"
+                  />
+                </Field>
+
+                <Field label="Breed" error={errors.breedId}>
+                  <Pressable
+                    style={[styles.input, errors.breedId && styles.inputError]}
+                    onPress={() => setPickerVisible(true)}
+                    accessibilityRole="button"
+                  >
+                    <Text style={{ color: form.breedId ? COLORS.ink : COLORS.muted, fontSize: 15 }}>
+                      {breedFieldLabel}
+                    </Text>
+                  </Pressable>
+                </Field>
+
+                <Field label="Age (months)" error={errors.ageMonths}>
+                  <TextInput
+                    style={[styles.input, errors.ageMonths && styles.inputError]}
+                    value={form.ageMonths}
+                    onChangeText={(v) => setField('ageMonths', sanitizeInteger(v))}
+                    keyboardType="number-pad"
+                    placeholder="e.g. 36"
+                    placeholderTextColor={COLORS.muted}
+                  />
+                </Field>
+
+                <Field label="Weight (kg)" error={errors.weightKg}>
+                  <TextInput
+                    style={[styles.input, errors.weightKg && styles.inputError]}
+                    value={form.weightKg}
+                    onChangeText={(v) => setField('weightKg', sanitizeDecimal(v))}
+                    keyboardType="decimal-pad"
+                    placeholder="e.g. 18.5"
+                    placeholderTextColor={COLORS.muted}
+                  />
+                </Field>
+
+                <Pressable
+                  style={({ pressed }) => [styles.submitButton, pressed && styles.submitButtonPressed]}
+                  onPress={goToGoalStep}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.submitButtonText}>Continue</Text>
+                </Pressable>
+              </View>
+            </>
+          ) : (
+            <>
+              <View style={styles.header}>
+                <Text style={styles.eyebrow}>LAST STEP</Text>
+                <Text style={styles.title}>Here's a suggested daily goal</Text>
+                <Text style={styles.subtitle}>
+                  Based on your dog's breed, age and weight. {goalSuggestion?.isUpperLimit
+                    ? 'This is a daily maximum — walk up to this much.'
+                    : 'Aim for about this much each day.'} You can adjust it with the slider below.
+                </Text>
+              </View>
+
+              <View style={styles.card}>
+                {formError ? (
+                  <View style={styles.errorBanner}>
+                    <Text style={styles.errorBannerText}>{formError}</Text>
+                  </View>
+                ) : null}
+
+                {goalRange && goalSuggestion ? (
+                  <DailyGoalSlider
+                    minKm={goalRange.min}
+                    maxKm={goalRange.max}
+                    suggestedKm={goalSuggestion.km}
+                    valueKm={goalKm}
+                    onChange={setGoalKm}
+                    step={0.125}
+                  />
+                ) : null}
+
+                {goalSuggestion?.notes?.length ? (
+                  <View style={styles.notesBlock}>
+                    {goalSuggestion.notes.map((note) => (
+                      <Text key={note} style={styles.noteText}>• {note}</Text>
+                    ))}
+                  </View>
+                ) : null}
+
+                <Text style={styles.helperText}>
+                  This is a guideline, not veterinary advice. Check with a vet for puppies, seniors, or dogs
+                  with health conditions.
+                </Text>
+
+                <View style={styles.editActions}>
+                  <Pressable
+                    onPress={backToDetails}
+                    style={({ pressed }) => [styles.ghostBtn, pressed && styles.pressed]}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.ghostBtnText}>Back</Text>
+                  </Pressable>
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.submitButton,
+                      styles.submitButtonFlex,
+                      pressed && styles.submitButtonPressed,
+                      saving && styles.submitButtonDisabled,
+                    ]}
+                    onPress={handleFinish}
+                    disabled={saving}
+                    accessibilityRole="button"
+                  >
+                    {saving ? (
+                      <ActivityIndicator color={COLORS.white} />
+                    ) : (
+                      <Text style={styles.submitButtonText}>Save &amp; Continue</Text>
+                    )}
+                  </Pressable>
                 </View>
-              )}
-              <View style={styles.cameraBadge}>
-                <Text style={styles.cameraGlyph}>＋</Text>
               </View>
-            </Pressable>
-            <Text style={styles.photoHint}>Add a photo (optional)</Text>
-
-            <Text style={styles.eyebrow}>ONE LAST STEP</Text>
-            <Text style={styles.title}>Tell us about your dog</Text>
-            <Text style={styles.subtitle}>
-              We use these details to personalize goals and rewards. You can update them anytime later.
-            </Text>
-          </View>
-
-          <View style={styles.card}>
-            {formError ? (
-              <View style={styles.errorBanner}>
-                <Text style={styles.errorBannerText}>{formError}</Text>
-              </View>
-            ) : null}
-
-            <Field label="Name" error={errors.name}>
-              <TextInput
-                style={[styles.input, errors.name && styles.inputError]}
-                value={form.name}
-                onChangeText={(v) => setField('name', sanitizeAlpha(v))}
-                placeholder="Dog's name"
-                placeholderTextColor={COLORS.muted}
-                autoCapitalize="words"
-              />
-            </Field>
-
-            <Field label="Breed" error={errors.breed}>
-              <TextInput
-                style={[styles.input, errors.breed && styles.inputError]}
-                value={form.breed}
-                onChangeText={(v) => setField('breed', sanitizeAlpha(v))}
-                placeholder="e.g. Border Collie"
-                placeholderTextColor={COLORS.muted}
-                autoCapitalize="words"
-              />
-            </Field>
-
-            <Field label="Age (years)" error={errors.ageYears}>
-              <TextInput
-                style={[styles.input, errors.ageYears && styles.inputError]}
-                value={form.ageYears}
-                onChangeText={(v) => setField('ageYears', sanitizeInteger(v))}
-                keyboardType="number-pad"
-                placeholder="e.g. 3"
-                placeholderTextColor={COLORS.muted}
-              />
-            </Field>
-
-            <Field label="Weight (kg)" error={errors.weightKg}>
-              <TextInput
-                style={[styles.input, errors.weightKg && styles.inputError]}
-                value={form.weightKg}
-                onChangeText={(v) => setField('weightKg', sanitizeDecimal(v))}
-                keyboardType="decimal-pad"
-                placeholder="e.g. 18.5"
-                placeholderTextColor={COLORS.muted}
-              />
-            </Field>
-
-            <Field label="Size" error={errors.size}>
-              <View style={styles.chipRow}>
-                {SIZE_OPTIONS.map((option) => {
-                  const active = form.size === option;
-                  return (
-                    <Pressable
-                      key={option}
-                      onPress={() => setField('size', option)}
-                      style={[styles.chip, active && styles.chipActive, errors.size && !active && styles.chipError]}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                    >
-                      <Text style={[styles.chipText, active && styles.chipTextActive]}>{option}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </Field>
-
-            <Pressable
-              style={({ pressed }) => [
-                styles.submitButton,
-                pressed && styles.submitButtonPressed,
-                saving && styles.submitButtonDisabled,
-              ]}
-              onPress={handleSubmit}
-              disabled={saving}
-              accessibilityRole="button"
-            >
-              {saving ? (
-                <ActivityIndicator color={COLORS.white} />
-              ) : (
-                <Text style={styles.submitButtonText}>Save &amp; Continue</Text>
-              )}
-            </Pressable>
-          </View>
+            </>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <BreedPicker
+        visible={pickerVisible}
+        initialValue={form}
+        onClose={() => setPickerVisible(false)}
+        onSelect={(result) => {
+          setForm((f) => ({ ...f, ...result }));
+          setErrors((e) => ({ ...e, breedId: false }));
+          setPickerVisible(false);
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -281,6 +394,7 @@ const styles = StyleSheet.create({
   },
   cameraGlyph: { color: COLORS.white, fontSize: 16, fontWeight: '800', lineHeight: 18 },
   photoHint: { color: COLORS.muted, fontSize: 12, alignSelf: 'center', marginBottom: 14 },
+  removePhotoText: { color: COLORS.copper, fontSize: 12, fontWeight: '700', alignSelf: 'center', marginTop: -8, marginBottom: 14 },
   eyebrow: { color: COLORS.copper, fontSize: 12, fontWeight: '800', letterSpacing: 1.4 },
   title: { color: COLORS.ink, fontSize: 26, fontWeight: '800', marginTop: 6 },
   subtitle: { color: COLORS.muted, fontSize: 14, marginTop: 6, lineHeight: 20 },
@@ -322,20 +436,14 @@ const styles = StyleSheet.create({
   },
   inputError: { borderColor: COLORS.copper },
 
-  chipRow: { flexDirection: 'row', gap: 8 },
-  chip: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.track,
-    backgroundColor: COLORS.parchment,
-  },
-  chipActive: { backgroundColor: COLORS.blue, borderColor: COLORS.blue },
-  chipError: { borderColor: COLORS.copper },
-  chipText: { color: COLORS.muted, fontSize: 14, fontWeight: '700' },
-  chipTextActive: { color: COLORS.white },
+  notesBlock: { gap: 4 },
+  noteText: { color: COLORS.muted, fontSize: 12, lineHeight: 17 },
+  helperText: { color: COLORS.muted, fontSize: 11, lineHeight: 16 },
+
+  editActions: { flexDirection: 'row', gap: 8, alignItems: 'stretch' },
+  ghostBtn: { borderRadius: 16, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EFE9DF' },
+  ghostBtnText: { color: COLORS.muted, fontWeight: '800' },
+  pressed: { opacity: 0.75 },
 
   submitButton: {
     minHeight: 58,
@@ -350,6 +458,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 5 },
     elevation: 4,
   },
+  submitButtonFlex: { flex: 1, marginTop: 0 },
   submitButtonPressed: { opacity: 0.86, transform: [{ scale: 0.99 }] },
   submitButtonDisabled: { opacity: 0.7 },
   submitButtonText: { color: COLORS.white, fontSize: 16, fontWeight: '800' },

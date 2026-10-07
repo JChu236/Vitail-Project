@@ -7,11 +7,31 @@ const DogProfileContext = createContext(null);
 
 const DEFAULT_DOG = {
   name: 'Milo',
-  breed: 'Border Collie',
-  ageYears: 3,
+  breedId: null,
+  breedName: 'Mixed breed',
+  customBreedName: '',
+  isBrachycephalic: null,
+  ageMonths: 36,
   weightKg: 18.5,
-  size: 'Medium',
+  exerciseLevel: 'moderate',
 };
+
+// Backfills fields the old schema didn't have, without writing anything back
+// automatically — same "merge over DEFAULT_DOG" spirit the loader already used.
+function migrateDog(saved) {
+  if (!saved) return DEFAULT_DOG;
+  const next = { ...DEFAULT_DOG, ...saved };
+  if (next.ageMonths == null && Number.isFinite(saved.ageYears)) {
+    next.ageMonths = saved.ageYears * 12;
+  }
+  // Legacy free-text `breed` had no breeds.json id to match. Surface it as a
+  // display-only breedName so it isn't silently lost; breedId stays null,
+  // which resolveBreedTraits/suggestWalkGoal already treat like 'other'.
+  if (!saved.breedId && !saved.breedName && saved.breed) {
+    next.breedName = saved.breed;
+  }
+  return next;
+}
 
 // The dog's name/breed/etc. sync to Firestore for signed-in accounts (see
 // saveDog) and fall back to on-device storage for guests. The photo always
@@ -37,12 +57,12 @@ export function DogProfileProvider({ children, user }) {
     async function loadDog() {
       if (!user) {
         const raw = await AsyncStorage.getItem(dogKey);
-        if (!cancelled) setDog(raw ? { ...DEFAULT_DOG, ...JSON.parse(raw) } : DEFAULT_DOG);
+        if (!cancelled) setDog(migrateDog(raw ? JSON.parse(raw) : null));
         return;
       }
       const snap = await getDoc(doc(db, 'users', user.uid));
       const saved = snap.exists() ? snap.data().dog : null;
-      if (!cancelled) setDog(saved ? { ...DEFAULT_DOG, ...saved } : DEFAULT_DOG);
+      if (!cancelled) setDog(migrateDog(saved));
     }
 
     loadDog()

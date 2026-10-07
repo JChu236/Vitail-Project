@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useWalk } from '../context/WalkContext';
 import { useDogProfile } from '../context/DogProfileContext';
 import { useAuth } from '../context/AuthContext';
@@ -10,10 +10,11 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import DailyGoalSlider from '../components/DailyGoalSlider';
+import { suggestWalkGoal, suggestWalkGoalRange } from '../services/walkGoal';
 
 const COLORS = {
   parchment: '#F0EEE9',
@@ -31,14 +32,6 @@ const COLORS = {
 const mockGoal = { distance: 3.2 };
 const DEFAULT_DAILY_GOAL_KM = 4;
 const mockStreak = { days: 6 };
-
-// Digits with at most one decimal point.
-function sanitizeDecimal(text) {
-  const cleaned = text.replace(/[^0-9.]/g, '');
-  const firstDot = cleaned.indexOf('.');
-  if (firstDot === -1) return cleaned;
-  return cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
-}
 
 // 5am-12pm -> morning, 12pm-7pm -> afternoon, 7pm-5am -> night.
 function getGreeting() {
@@ -82,7 +75,23 @@ export default function MainScreen({ navigation }) {
 
   const [dailyGoal, setDailyGoal] = useState(DEFAULT_DAILY_GOAL_KM);
   const [editingGoal, setEditingGoal] = useState(false);
-  const [goalDraft, setGoalDraft] = useState(String(DEFAULT_DAILY_GOAL_KM));
+  const [goalDraft, setGoalDraft] = useState(DEFAULT_DAILY_GOAL_KM);
+
+  const goalTraits = {
+    breedId: dog.breedId,
+    isBrachycephalic: dog.breedId === 'other' ? dog.isBrachycephalic : undefined,
+    ageMonths: dog.ageMonths,
+    weightKg: dog.weightKg,
+    exerciseLevel: dog.exerciseLevel,
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const suggestion = useMemo(() => suggestWalkGoal(goalTraits), [
+    dog.breedId, dog.isBrachycephalic, dog.ageMonths, dog.weightKg, dog.exerciseLevel,
+  ]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const goalRange = useMemo(() => suggestWalkGoalRange(goalTraits), [
+    dog.breedId, dog.isBrachycephalic, dog.ageMonths, dog.weightKg, dog.exerciseLevel,
+  ]);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,7 +106,7 @@ export default function MainScreen({ navigation }) {
   }, [goalKey]);
 
   function startEditingGoal() {
-    setGoalDraft(String(dailyGoal));
+    setGoalDraft(Math.min(goalRange.max, Math.max(goalRange.min, dailyGoal)));
     setEditingGoal(true);
   }
 
@@ -106,14 +115,9 @@ export default function MainScreen({ navigation }) {
   }
 
   function saveGoal() {
-    const value = Number(goalDraft);
-    if (!goalDraft || !Number.isFinite(value) || value <= 0) {
-      setEditingGoal(false);
-      return;
-    }
-    setDailyGoal(value);
+    setDailyGoal(goalDraft);
     setEditingGoal(false);
-    AsyncStorage.setItem(goalKey, String(value)).catch(() => {});
+    AsyncStorage.setItem(goalKey, String(goalDraft)).catch(() => {});
   }
 
   const walkingProgress = dailyMeters / 5000;
@@ -183,24 +187,11 @@ export default function MainScreen({ navigation }) {
           <View style={styles.sectionHeader}>
             <View style={styles.goalInfo}>
               <Text style={styles.sectionTitle}>Daily Goal</Text>
-              {editingGoal ? (
-                <View style={styles.goalEditRow}>
-                  <TextInput
-                    style={styles.goalInput}
-                    value={goalDraft}
-                    onChangeText={(v) => setGoalDraft(sanitizeDecimal(v))}
-                    keyboardType="decimal-pad"
-                    placeholder="4"
-                    placeholderTextColor={COLORS.muted}
-                    autoFocus
-                  />
-                  <Text style={styles.goalInputUnit}>km</Text>
-                </View>
-              ) : (
+              {!editingGoal ? (
                 <Text style={styles.goalValue}>
                   {mockGoal.distance.toFixed(1)} <Text style={styles.goalTotal}>/ {dailyGoal} km</Text>
                 </Text>
-              )}
+              ) : null}
             </View>
             {editingGoal ? (
               <View style={styles.editActions}>
@@ -237,8 +228,23 @@ export default function MainScreen({ navigation }) {
               </View>
             )}
           </View>
-          <ProgressBar value={goalProgress} color={goalComplete ? COLORS.moss : COLORS.copper} />
-          <Text style={styles.helperText}>Complete your personal goal for +20 pts</Text>
+          {editingGoal ? (
+            <View style={styles.goalSliderWrap}>
+              <DailyGoalSlider
+                minKm={goalRange.min}
+                maxKm={goalRange.max}
+                suggestedKm={suggestion.km}
+                valueKm={goalDraft}
+                onChange={setGoalDraft}
+                step={0.125}
+              />
+            </View>
+          ) : (
+            <>
+              <ProgressBar value={goalProgress} color={goalComplete ? COLORS.moss : COLORS.copper} />
+              <Text style={styles.helperText}>Complete your personal goal for +20 pts</Text>
+            </>
+          )}
         </View>
 
         <View style={styles.pointsCard}>
@@ -335,19 +341,7 @@ const styles = StyleSheet.create({
   goalBadgeComplete: { backgroundColor: '#E6EBCB' },
   goalBadgeText: { color: COLORS.copper, fontSize: 12, fontWeight: '800' },
   goalBadgeTextComplete: { color: '#617005' },
-  goalEditRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
-  goalInput: {
-    backgroundColor: COLORS.parchment,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.track,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    fontSize: 16,
-    color: COLORS.ink,
-    width: 80,
-  },
-  goalInputUnit: { color: COLORS.muted, fontSize: 14, fontWeight: '700' },
+  goalSliderWrap: { marginTop: 4, marginBottom: 2 },
   editPill: { backgroundColor: '#DDEAF3', borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   editPillText: { color: COLORS.blue, fontSize: 13, fontWeight: '800' },
   editActions: { flexDirection: 'row', gap: 8 },
