@@ -5,6 +5,7 @@ import LoadingScreen from './src/screens/LoadingScreen';
 import DogSetupScreen from './src/screens/DogSetupScreen';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { WalkProvider } from './src/context/WalkContext';
+import { RewardProvider } from './src/context/RewardContext';
 import { DogProfileProvider } from './src/context/DogProfileContext';
 
 // Flip to true once the team wants sign-in required before using the app.
@@ -35,7 +36,9 @@ function Gate() {
         <DogSetupScreen />
       ) : (
         <WalkProvider key={storageId} storageId={storageId}>
-          <AppNavigator />
+          <RewardProvider storageId={storageId}>
+            <AppNavigator />
+          </RewardProvider>
         </WalkProvider>
       )}
     </DogProfileProvider>
