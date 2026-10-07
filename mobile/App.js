@@ -8,7 +8,7 @@ import { WalkProvider } from './src/context/WalkContext';
 import { DogProfileProvider } from './src/context/DogProfileContext';
 
 // Flip to true once the team wants sign-in required before using the app.
-const REQUIRE_AUTH = false;
+const REQUIRE_AUTH = true; // TEMP: flipped on for testing — flip back to false when done
 
 function Gate() {
   const { user, initializing, profileLoading, needsDogSetup } = useAuth();

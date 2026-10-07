@@ -14,6 +14,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../context/AuthContext';
 import { useDogProfile } from '../context/DogProfileContext';
+import BreedPicker from '../components/BreedPicker';
+import { resolveBreedTraits } from '../services/walkGoal';
 
 const COLORS = {
   parchment: '#F0EEE9',
@@ -26,45 +28,6 @@ const COLORS = {
   track: '#DDD9D0',
   white: '#FFFFFF',
 };
-
-const SIZE_OPTIONS = ['Small', 'Medium', 'Large'];
-
-const BRACHYCEPHALIC_BREEDS = [
-  'french bulldog',
-  'english bulldog',
-  'bulldog',
-  'pug',
-  'boston terrier',
-  'boxer',
-  'shih tzu',
-  'pekingese',
-  'cavalier king charles spaniel',
-  'lhasa apso',
-  'chow chow',
-  'dogue de bordeaux',
-  'bullmastiff',
-];
-
-const BREED_ENERGY = {
-  'border collie': 0.95,
-  'australian shepherd': 0.9,
-  'jack russell terrier': 0.9,
-  'labrador retriever': 0.8,
-  'golden retriever': 0.75,
-  'poodle': 0.7,
-  'beagle': 0.7,
-  'german shepherd': 0.75,
-  'french bulldog': 0.4,
-  'pug': 0.35,
-  'bulldog': 0.3,
-  'basset hound': 0.3,
-  'great dane': 0.45,
-  'shih tzu': 0.4,
-};
-
-function isBrachycephalic(breed) {
-  return BRACHYCEPHALIC_BREEDS.includes(breed.trim().toLowerCase());
-}
 
 // Letters, spaces, apostrophes and hyphens only — no digits or other symbols.
 function sanitizeAlpha(text) {
@@ -82,24 +45,6 @@ function sanitizeDecimal(text) {
   return cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
 }
 
-function calculateEnergyLevel({ breed, ageYears, size }) {
-  const base = BREED_ENERGY[breed.trim().toLowerCase()] ?? 0.55;
-
-  // Puppies run hot, seniors wind down.
-  let ageFactor = 0;
-  if (ageYears <= 1) ageFactor = 0.15;
-  else if (ageYears <= 3) ageFactor = 0.05;
-  else if (ageYears >= 9) ageFactor = -0.2;
-  else if (ageYears >= 7) ageFactor = -0.1;
-
-  // Larger dogs tire a little sooner on sustained activity.
-  const sizeFactor = size === 'Large' ? -0.05 : size === 'Small' ? 0.03 : 0;
-
-  const score = Math.min(Math.max(base + ageFactor + sizeFactor, 0.05), 1);
-  const label = score >= 0.75 ? 'High' : score >= 0.45 ? 'Moderate' : 'Low';
-  return { score, label };
-}
-
 // --- Screen ---
 
 export default function DogProfileScreen({ navigation }) {
@@ -108,12 +53,25 @@ export default function DogProfileScreen({ navigation }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(dog);
   const [saving, setSaving] = useState(false);
+  const [pickerVisible, setPickerVisible] = useState(false);
 
-  const energy = useMemo(
-    () => calculateEnergyLevel({ breed: dog.breed, ageYears: dog.ageYears, size: dog.size }),
-    [dog.breed, dog.ageYears, dog.size],
+  const traits = useMemo(
+    () => resolveBreedTraits({
+      breedId: dog.breedId,
+      weightKg: dog.weightKg,
+      isBrachycephalic: dog.breedId === 'other' ? dog.isBrachycephalic : undefined,
+    }),
+    [dog.breedId, dog.weightKg, dog.isBrachycephalic],
   );
-  const brachycephalic = useMemo(() => isBrachycephalic(dog.breed), [dog.breed]);
+  const energy = useMemo(() => {
+    // Linear map of breeds.json's 1-5 rating onto the existing 0-1 score
+    // scale (1->0, 3->0.5, 5->1), keeping the current label thresholds intact.
+    const score = Math.min(Math.max((traits.energy - 1) / 4, 0.05), 1);
+    const label = score >= 0.75 ? 'High' : score >= 0.45 ? 'Moderate' : 'Low';
+    return { score, label };
+  }, [traits.energy]);
+  const brachycephalic = traits.brachycephalic;
+  const sizeClass = traits.sizeClass;
 
   function startEditing() {
     setDraft(dog);
@@ -127,8 +85,10 @@ export default function DogProfileScreen({ navigation }) {
   async function saveEditing() {
     const next = {
       ...draft,
-      ageYears: Number(draft.ageYears) || 0,
+      ageMonths: Number(draft.ageMonths) || 0,
       weightKg: Number(draft.weightKg) || 0,
+      customBreedName: draft.breedId === 'other' ? (draft.customBreedName || '').trim() : '',
+      isBrachycephalic: draft.breedId === 'other' ? !!draft.isBrachycephalic : null,
     };
     setEditing(false);
     setSaving(true);
@@ -162,6 +122,10 @@ export default function DogProfileScreen({ navigation }) {
     } catch (err) {
       Alert.alert('Could not open photos', 'Something went wrong picking an image.');
     }
+  }
+
+  function removePhoto() {
+    setPhotoUri(null);
   }
 
   if (loadingProfile) {
@@ -209,8 +173,15 @@ export default function DogProfileScreen({ navigation }) {
           </Pressable>
 
           <Text style={styles.name}>{dog.name}</Text>
-          <Text style={styles.breed}>{dog.breed}</Text>
+          <Text style={styles.breed}>
+            {dog.breedId === 'other' ? (dog.customBreedName || 'Other / not listed') : dog.breedName}
+          </Text>
           <Text style={styles.photoHint}>Tap the photo to change it (stays on this device)</Text>
+          {photoUri ? (
+            <Pressable onPress={removePhoto} accessibilityRole="button" accessibilityLabel="Remove dog photo">
+              <Text style={styles.removePhotoText}>Remove photo</Text>
+            </Pressable>
+          ) : null}
           {!user ? (
             <Text style={styles.photoHint}>Sign in to save these details to your account</Text>
           ) : null}
@@ -267,20 +238,19 @@ export default function DogProfileScreen({ navigation }) {
                 />
               </Field>
               <Field label="Breed">
-                <TextInput
-                  style={styles.input}
-                  value={draft.breed}
-                  onChangeText={(v) => setDraft((d) => ({ ...d, breed: sanitizeAlpha(v) }))}
-                  placeholder="e.g. Border Collie"
-                  placeholderTextColor={COLORS.muted}
-                  autoCapitalize="words"
-                />
+                <Pressable style={styles.input} onPress={() => setPickerVisible(true)} accessibilityRole="button">
+                  <Text style={{ color: draft.breedId ? COLORS.ink : COLORS.muted, fontSize: 15 }}>
+                    {draft.breedId === 'other'
+                      ? (draft.customBreedName || 'Other / not listed')
+                      : (draft.breedName || 'Select a breed')}
+                  </Text>
+                </Pressable>
               </Field>
-              <Field label="Age (years)">
+              <Field label="Age (months)">
                 <TextInput
                   style={styles.input}
-                  value={String(draft.ageYears)}
-                  onChangeText={(v) => setDraft((d) => ({ ...d, ageYears: sanitizeInteger(v) }))}
+                  value={String(draft.ageMonths)}
+                  onChangeText={(v) => setDraft((d) => ({ ...d, ageMonths: sanitizeInteger(v) }))}
                   keyboardType="number-pad"
                   placeholder="0"
                   placeholderTextColor={COLORS.muted}
@@ -296,32 +266,32 @@ export default function DogProfileScreen({ navigation }) {
                   placeholderTextColor={COLORS.muted}
                 />
               </Field>
-              <Field label="Size">
-                <View style={styles.chipRow}>
-                  {SIZE_OPTIONS.map((option) => {
-                    const active = draft.size === option;
-                    return (
-                      <Pressable
-                        key={option}
-                        onPress={() => setDraft((d) => ({ ...d, size: option }))}
-                        style={[styles.chip, active && styles.chipActive]}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: active }}
-                      >
-                        <Text style={[styles.chipText, active && styles.chipTextActive]}>{option}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </Field>
+              <BreedPicker
+                visible={pickerVisible}
+                initialValue={draft}
+                onClose={() => setPickerVisible(false)}
+                onSelect={(result) => {
+                  setDraft((d) => ({ ...d, ...result }));
+                  setPickerVisible(false);
+                }}
+              />
             </View>
           ) : (
             <View style={styles.rows}>
               <Row label="Name" value={dog.name} />
-              <Row label="Breed" value={dog.breed} />
-              <Row label="Age" value={`${dog.ageYears} ${dog.ageYears === 1 ? 'year' : 'years'}`} />
-              <Row label="Weight" value={`${dog.weightKg} kg`} />
-              <Row label="Size" value={dog.size} last />
+              <Row
+                label="Breed"
+                value={dog.breedId === 'other' ? (dog.customBreedName || 'Other / not listed') : dog.breedName}
+              />
+              <Row
+                label="Age"
+                value={
+                  dog.ageMonths < 12
+                    ? `${dog.ageMonths} ${dog.ageMonths === 1 ? 'month' : 'months'}`
+                    : `${Math.floor(dog.ageMonths / 12)} ${Math.floor(dog.ageMonths / 12) === 1 ? 'year' : 'years'}`
+                }
+              />
+              <Row label="Weight" value={`${dog.weightKg} kg`} last />
             </View>
           )}
         </View>
@@ -352,7 +322,7 @@ export default function DogProfileScreen({ navigation }) {
                 ]}
               />
             </View>
-            <Text style={styles.helperText}>Derived from breed, age, and size.</Text>
+            <Text style={styles.helperText}>Derived from breed.</Text>
           </View>
 
           <View style={styles.divider} />
@@ -372,6 +342,20 @@ export default function DogProfileScreen({ navigation }) {
                 ]}
               >
                 {brachycephalic ? 'Yes' : 'No'}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.divider} />
+
+          <View style={styles.flagRow}>
+            <View style={styles.flagCopy}>
+              <Text style={styles.flagTitle}>Size class</Text>
+              <Text style={styles.helperText}>Derived from breed (or weight, for Other).</Text>
+            </View>
+            <View style={[styles.flagChip, styles.flagChipNo]}>
+              <Text style={[styles.flagChipText, styles.flagChipTextNo]}>
+                {sizeClass.charAt(0).toUpperCase() + sizeClass.slice(1)}
               </Text>
             </View>
           </View>
@@ -458,6 +442,7 @@ const styles = StyleSheet.create({
   name: { color: COLORS.ink, fontSize: 26, fontWeight: '800' },
   breed: { color: COLORS.blue, fontSize: 16, fontWeight: '700', marginTop: 2 },
   photoHint: { color: COLORS.muted, fontSize: 12, marginTop: 6, textAlign: 'center', paddingHorizontal: 24 },
+  removePhotoText: { color: COLORS.copper, fontSize: 12, fontWeight: '700', marginTop: 4 },
 
   card: {
     backgroundColor: COLORS.card,
@@ -502,19 +487,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: COLORS.ink,
   },
-  chipRow: { flexDirection: 'row', gap: 8 },
-  chip: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.track,
-    backgroundColor: COLORS.parchment,
-  },
-  chipActive: { backgroundColor: COLORS.blue, borderColor: COLORS.blue },
-  chipText: { color: COLORS.muted, fontSize: 14, fontWeight: '700' },
-  chipTextActive: { color: COLORS.white },
 
   energyBlock: { gap: 9 },
   energyTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
