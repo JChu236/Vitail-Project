@@ -153,8 +153,6 @@ export default function MainScreen({ navigation }) {
         </View>
 
         <View style={styles.walkCard}>
-          <View style={styles.cardDecorTop} />
-          <View style={styles.cardDecorBottom} />
           <Text style={styles.cardLabel}>TODAY'S WALK</Text>
           <View style={styles.distanceRow}>
             <Text style={styles.distance}>{Math.floor(dailyMeters).toLocaleString()}</Text>
@@ -314,8 +312,6 @@ const styles = StyleSheet.create({
   avatarPlaceholder: { backgroundColor: '#E1E1E1' },
   avatarImage: { width: '100%', height: '100%' },
   walkCard: { overflow: 'hidden', backgroundColor: COLORS.card, borderRadius: 28, padding: 22, paddingTop: 24, shadowColor: '#51483C', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
-  cardDecorTop: { position: 'absolute', width: 110, height: 110, borderRadius: 55, backgroundColor: '#E8EFEA', right: -38, top: -50 },
-  cardDecorBottom: { position: 'absolute', width: 70, height: 70, borderRadius: 28, backgroundColor: '#F6E2DA', left: -40, bottom: 26, transform: [{ rotate: '18deg' }] },
   cardLabel: { color: COLORS.blue, fontSize: 13, fontWeight: '800', letterSpacing: 1.2 },
   distanceRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 3, marginBottom: 12 },
   distance: { color: COLORS.ink, fontSize: 48, fontWeight: '800', letterSpacing: -1.5 },
