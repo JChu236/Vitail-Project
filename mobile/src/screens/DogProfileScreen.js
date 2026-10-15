@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as ImagePicker from 'expo-image-picker';
+import { pickSquarePhoto } from '../services/photoPicker';
 import { useAuth } from '../context/AuthContext';
 import { useDogProfile } from '../context/DogProfileContext';
 import BreedPicker from '../components/BreedPicker';
@@ -105,23 +105,8 @@ export default function DogProfileScreen({ navigation }) {
   }
 
   async function changePhoto() {
-    try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert('Permission needed', 'Allow photo access to set a picture for your dog.');
-        return;
-      }
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
-      });
-      if (result.canceled) return;
-      setPhotoUri(result.assets[0].uri);
-    } catch (err) {
-      Alert.alert('Could not open photos', 'Something went wrong picking an image.');
-    }
+    const uri = await pickSquarePhoto('set a picture for your dog');
+    if (uri) setPhotoUri(uri);
   }
 
   function removePhoto() {

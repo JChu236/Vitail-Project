@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Alert,
+  Image,
   Linking,
   Platform,
   Pressable,
@@ -13,6 +14,7 @@ import {
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
+import { useUserProfile } from '../context/UserProfileContext';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import {
   HOT_DAY_MAX_C,
@@ -114,6 +116,7 @@ function LinkRow({ icon, label, onPress }) {
 
 export default function SettingsScreen({ navigation }) {
   const { user, signOut } = useAuth();
+  const { name, photoUri } = useUserProfile();
   const {
     prefs, setNotifications, setWalkReminders, setStreakAlerts, setHeatWarnings, setReminderTime,
   } = useSettings();
@@ -146,7 +149,7 @@ export default function SettingsScreen({ navigation }) {
     }
   };
 
-  const displayName = user?.displayName || 'Guest';
+  const displayName = name || 'Guest';
   const email = user?.email || 'Not signed in';
   const initial = displayName.charAt(0).toUpperCase();
 
@@ -183,22 +186,27 @@ export default function SettingsScreen({ navigation }) {
           <DogAvatarButton />
         </View>
 
-        <View style={styles.accountCard}>
+        <Pressable
+          style={({ pressed }) => [styles.accountCard, pressed && styles.rowPressed]}
+          onPress={() => navigation.navigate('EditProfile')}
+          accessibilityRole="button"
+          accessibilityLabel="Edit your profile"
+        >
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initial}</Text>
+            {photoUri ? (
+              <Image source={{ uri: photoUri }} style={styles.avatarImage} />
+            ) : (
+              <Text style={styles.avatarText}>{initial}</Text>
+            )}
           </View>
           <View style={styles.accountCopy}>
             <Text style={styles.accountName}>{displayName}</Text>
             <Text style={styles.accountEmail}>{email}</Text>
           </View>
-          <Pressable
-            style={({ pressed }) => [styles.editButton, pressed && styles.rowPressed]}
-            onPress={() => navigation.navigate('Dog Profile')}
-            accessibilityRole="button"
-          >
+          <View style={styles.editButton}>
             <Text style={styles.editButtonText}>Edit</Text>
-          </Pressable>
-        </View>
+          </View>
+        </Pressable>
 
         <Text style={styles.sectionLabel}>PREFERENCES</Text>
         <View style={styles.card}>
@@ -276,9 +284,10 @@ const styles = StyleSheet.create({
   },
   avatar: {
     width: 56, height: 56, borderRadius: 20, backgroundColor: COLORS.blue,
-    alignItems: 'center', justifyContent: 'center',
+    alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
   },
   avatarText: { color: COLORS.white, fontSize: 24, fontWeight: '800' },
+  avatarImage: { width: '100%', height: '100%' },
   accountCopy: { flex: 1, marginLeft: 14 },
   accountName: { color: COLORS.ink, fontSize: 18, fontWeight: '800' },
   accountEmail: { color: COLORS.muted, fontSize: 13, marginTop: 2 },
