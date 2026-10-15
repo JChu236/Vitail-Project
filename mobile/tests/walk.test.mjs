@@ -15,12 +15,16 @@ test('points are awarded per full kilometer and capped at 40', () => {
   assert.equal(walkingPoints(600) + walkingPoints(400), 0, 'separate days do not combine partial kilometers');
 });
 
-test('streak counts consecutive 1 km days, staying alive until today ends', () => {
-  const days = { '2026-02-26': 1500, '2026-02-27': 1000, '2026-02-28': 2400, '2026-03-01': 999 };
-  assert.deepEqual(walkStreak(days, '2026-03-01'), { streak: 3, todayActive: false }, 'unfinished today keeps the run, across a month boundary');
-  assert.deepEqual(walkStreak({ ...days, '2026-03-01': 1000 }, '2026-03-01'), { streak: 4, todayActive: true });
-  assert.deepEqual(walkStreak(days, '2026-03-02'), { streak: 0, todayActive: false }, 'a missed day breaks it');
-  assert.deepEqual(walkStreak({}, '2026-03-01'), { streak: 0, todayActive: false });
+test('streak counts consecutive days the daily goal was met, staying alive until today ends', () => {
+  const goal = () => 2;
+  const days = { '2026-02-26': 2500, '2026-02-27': 2000, '2026-02-28': 4000, '2026-03-01': 1999 };
+  assert.deepEqual(walkStreak(days, goal, '2026-03-01'), { streak: 3, todayActive: false }, 'unfinished today keeps the run, across a month boundary');
+  assert.deepEqual(walkStreak({ ...days, '2026-03-01': 2000 }, goal, '2026-03-01'), { streak: 4, todayActive: true });
+  assert.deepEqual(walkStreak(days, goal, '2026-03-02'), { streak: 0, todayActive: false }, 'a missed day breaks it');
+  assert.deepEqual(walkStreak({}, goal, '2026-03-01'), { streak: 0, todayActive: false });
+  const history = { '2026-02-26': 2.5, '2026-02-27': 3 };
+  assert.deepEqual(walkStreak(days, (date) => history[date] ?? 2, '2026-03-01'), { streak: 1, todayActive: false },
+    'each day is judged against its own goal: 2 km walked fell short of a 3 km goal on the 27th');
 });
 
 test('distance is measured in meters and stationary GPS jitter earns nothing', () => {

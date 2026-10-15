@@ -14,7 +14,7 @@ const MIN_WALK_METERS = 100;
 // also rolls the 7-day window forward and refreshes the forecast).
 export default function NotificationScheduler() {
   const { prefs } = useSettings();
-  const { ready, dailyMeters, streak, todayActive } = useWalk();
+  const { ready, dailyMeters, streak, todayActive, dailyGoalKm } = useWalk();
   const { dog } = useDogProfile();
   const [foregroundCount, setForegroundCount] = useState(0);
   const queue = useRef(Promise.resolve());
@@ -35,10 +35,10 @@ export default function NotificationScheduler() {
     queue.current = queue.current
       .then(async () => {
         const forecast = prefs.notifications && prefs.heatWarnings ? await getForecast() : null;
-        await syncNotifications({ prefs, walkedToday, streak, todayActive, dogName: dog.name, forecast });
+        await syncNotifications({ prefs, walkedToday, streak, todayActive, dailyGoalKm, dogName: dog.name, forecast });
       })
       .catch(() => {});
-  }, [ready, prefs, walkedToday, streak, todayActive, dog.name, foregroundCount]);
+  }, [ready, prefs, walkedToday, streak, todayActive, dailyGoalKm, dog.name, foregroundCount]);
 
   return null;
 }

@@ -10,7 +10,7 @@ Run `node --test tests/walk.test.mjs` and `npx expo export --platform web` from 
 4. Stop the walk. Movement after stopping must not change distance. Start again: session meters reset, daily meters remain.
 5. Refresh: daily distance and walking points remain, tracking is stopped. Each full kilometer of the day's cumulative distance earns 8 points, capped at 40. Additional distance is still recorded.
 6. Deny location permission: an actionable error should appear and Stop Walk should revert to Start Walk. Restore permission and retry.
-7. Personalized goals display mock progress (3.2 / 4 km, 80%) and award no actual bonus.
+7. The Daily Goal card shows today's real distance against the chosen goal. Meeting the goal marks the day for the streak; it awards no actual bonus points.
 
 ## Scope
 

@@ -80,7 +80,9 @@ function hourKey(date) {
 
 // Replaces everything Vitail has scheduled with a fresh set built from the
 // current settings, today's walking and (for heat warnings) the forecast.
-export async function syncNotifications({ prefs, walkedToday, streak, todayActive, dogName, forecast }) {
+export async function syncNotifications({
+  prefs, walkedToday, streak, todayActive, dailyGoalKm, dogName, forecast,
+}) {
   if (!NOTIFICATIONS_SUPPORTED) return;
   await cancelOurNotifications();
   if (!prefs.notifications || !(await hasNotificationPermission())) return;
@@ -111,7 +113,7 @@ export async function syncNotifications({ prefs, walkedToday, streak, todayActiv
           'Hot pavement can burn paws. Check it with the back of your hand, or wait until it cools down.');
       } else {
         await schedule(TYPES.walk, walkAt, `Time for a walk with ${name}! 🐾`,
-          'No walk logged yet today — a quick one keeps your streak going.');
+          `No walk logged yet today — your ${dailyGoalKm} km goal is waiting.`);
       }
     }
 
@@ -129,6 +131,6 @@ export async function syncNotifications({ prefs, walkedToday, streak, todayActiv
   const streakAt = at(0, STREAK_ALERT_HOUR, STREAK_ALERT_MINUTE);
   if (prefs.streakAlerts && !todayActive && streak >= MIN_STREAK_TO_ALERT && streakAt > now) {
     await schedule(TYPES.streak, streakAt, `Keep ${name}'s ${streak}-day streak going! 🔥`,
-      'Walk at least 1 km before midnight to keep it alive.');
+      `Hit today's ${dailyGoalKm} km goal before midnight to keep it alive.`);
   }
 }

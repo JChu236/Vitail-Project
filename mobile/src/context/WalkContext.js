@@ -5,6 +5,7 @@ import { watchWalkLocation } from '../services/walkLocation';
 
 const WalkContext = createContext(null);
 const emptySession = () => ({ meters: 0, startedAt: null, seconds: 0 });
+const DEFAULT_DAILY_GOAL_KM = 4;
 
 export function WalkProvider({ children, storageId }) {
   const [days, setDays] = useState({});
@@ -21,6 +22,40 @@ export function WalkProvider({ children, storageId }) {
   const lastFixAt = useRef(0);
   const writeQueue = useRef(Promise.resolve());
   const key = `vitail:walk:v1:${storageId}`;
+  const [goalKm, setGoalKm] = useState(DEFAULT_DAILY_GOAL_KM);
+  // date -> goal km that applied that day, so changing the goal never rewrites past streak days.
+  const [goalHistory, setGoalHistory] = useState({});
+  const [goalReady, setGoalReady] = useState(false);
+  const goalKey = `vitail:dailyGoalKm:v1:${storageId}`;
+  const goalHistoryKey = `vitail:goalHistory:v1:${storageId}`;
+
+  useEffect(() => {
+    let mounted = true;
+    Promise.all([AsyncStorage.getItem(goalKey), AsyncStorage.getItem(goalHistoryKey)])
+      .then(([rawGoal, rawHistory]) => {
+        if (!mounted) return;
+        const parsed = Number(rawGoal);
+        if (rawGoal && Number.isFinite(parsed) && parsed > 0) setGoalKm(parsed);
+        const history = JSON.parse(rawHistory || '{}');
+        if (history && typeof history === 'object' && !Array.isArray(history)) setGoalHistory(history);
+      })
+      .catch(() => {})
+      .finally(() => { if (mounted) setGoalReady(true); });
+    return () => { mounted = false; };
+  }, [goalKey, goalHistoryKey]);
+
+  // Record the goal in effect today; today's entry follows any goal change made today.
+  useEffect(() => {
+    if (!goalReady || goalHistory[today] === goalKm) return;
+    const next = { ...goalHistory, [today]: goalKm };
+    setGoalHistory(next);
+    AsyncStorage.setItem(goalHistoryKey, JSON.stringify(next)).catch(() => {});
+  }, [goalReady, today, goalKm, goalHistory, goalHistoryKey]);
+
+  function setDailyGoalKm(km) {
+    setGoalKm(km);
+    AsyncStorage.setItem(goalKey, String(km)).catch(() => {});
+  }
 
   useEffect(() => {
     let mounted = true;
@@ -106,9 +141,11 @@ export function WalkProvider({ children, storageId }) {
   }
 
   const dailyMeters = days[today] || 0;
-  const { streak, todayActive } = walkStreak(days, today);
-  return <WalkContext.Provider value={{ ready, status, error, session, position, startWalk, stopWalk,
+  // Days walked before goal history existed are judged against the current goal.
+  const { streak, todayActive } = walkStreak(days, (date) => goalHistory[date] ?? goalKm, today);
+  return <WalkContext.Provider value={{ ready: ready && goalReady, status, error, session, position, startWalk, stopWalk,
     isWalking: status !== 'idle', dailyMeters, dailyPoints: walkingPoints(dailyMeters), streak, todayActive,
+    dailyGoalKm: goalKm, setDailyGoalKm,
     totalPoints: Object.values(days).reduce((sum, meters) => sum + walkingPoints(meters), 0),
   }}>{children}</WalkContext.Provider>;
 }
