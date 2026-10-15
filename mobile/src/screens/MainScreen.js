@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useWalk } from '../context/WalkContext';
 import { useDogProfile } from '../context/DogProfileContext';
 import { useAuth } from '../context/AuthContext';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Pressable,
   SafeAreaView,
@@ -27,11 +26,6 @@ const COLORS = {
   white: '#FFFFFF',
 };
 
-// Personal goal remains a display-only mock; it does not award walking points.
-const mockGoal = { distance: 3.2 };
-const DEFAULT_DAILY_GOAL_KM = 4;
-const mockStreak = { days: 6 };
-
 // 5am-12pm -> morning, 12pm-7pm -> afternoon, 7pm-5am -> night.
 function getGreeting() {
   const hour = new Date().getHours();
@@ -55,15 +49,15 @@ function ProgressBar({ value, color = COLORS.blue }) {
 }
 
 export default function MainScreen({ navigation }) {
-  const { dailyMeters, dailyPoints, totalPoints, startWalk, isWalking, ready, error } = useWalk();
+  const {
+    dailyMeters, dailyPoints, totalPoints, startWalk, isWalking, ready, error, streak, todayActive,
+    dailyGoalKm: dailyGoal, setDailyGoalKm,
+  } = useWalk();
   const { dog } = useDogProfile();
   const { user } = useAuth();
-  const storageId = user?.uid || 'guest';
-  const goalKey = `vitail:dailyGoalKm:v1:${storageId}`;
 
-  const [dailyGoal, setDailyGoal] = useState(DEFAULT_DAILY_GOAL_KM);
   const [editingGoal, setEditingGoal] = useState(false);
-  const [goalDraft, setGoalDraft] = useState(DEFAULT_DAILY_GOAL_KM);
+  const [goalDraft, setGoalDraft] = useState(dailyGoal);
 
   const goalTraits = {
     breedId: dog.breedId,
@@ -81,18 +75,6 @@ export default function MainScreen({ navigation }) {
     dog.breedId, dog.isBrachycephalic, dog.ageMonths, dog.weightKg, dog.exerciseLevel,
   ]);
 
-  useEffect(() => {
-    let cancelled = false;
-    AsyncStorage.getItem(goalKey).then((value) => {
-      if (cancelled) return;
-      const parsed = value ? Number(value) : DEFAULT_DAILY_GOAL_KM;
-      setDailyGoal(Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_DAILY_GOAL_KM);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [goalKey]);
-
   function startEditingGoal() {
     setGoalDraft(Math.min(goalRange.max, Math.max(goalRange.min, dailyGoal)));
     setEditingGoal(true);
@@ -103,15 +85,15 @@ export default function MainScreen({ navigation }) {
   }
 
   function saveGoal() {
-    setDailyGoal(goalDraft);
+    setDailyGoalKm(goalDraft);
     setEditingGoal(false);
-    AsyncStorage.setItem(goalKey, String(goalDraft)).catch(() => {});
   }
 
   const walkingProgress = dailyMeters / 5000;
-  const goalProgress = mockGoal.distance / dailyGoal;
-  const distanceRemaining = Math.max(dailyGoal - mockGoal.distance, 0);
-  const goalComplete = distanceRemaining === 0;
+  const walkedKm = dailyMeters / 1000;
+  const goalProgress = walkedKm / dailyGoal;
+  const distanceRemaining = Math.max(dailyGoal - walkedKm, 0);
+  const goalComplete = todayActive;
   const greetingName = user?.displayName;
   const greeting = getGreeting();
 
@@ -164,7 +146,7 @@ export default function MainScreen({ navigation }) {
               <Text style={styles.sectionTitle}>Daily Goal</Text>
               {!editingGoal ? (
                 <Text style={styles.goalValue}>
-                  {mockGoal.distance.toFixed(1)} <Text style={styles.goalTotal}>/ {dailyGoal} km</Text>
+                  {walkedKm.toFixed(1)} <Text style={styles.goalTotal}>/ {dailyGoal} km</Text>
                 </Text>
               ) : null}
             </View>
@@ -267,8 +249,10 @@ export default function MainScreen({ navigation }) {
             <Text style={styles.flame}>🔥</Text>
           </View>
           <View style={styles.streakCopy}>
-            <Text style={styles.streakTitle}>{mockStreak.days} day streak</Text>
-            <Text style={styles.streakCaption}>One more active day for +20 pts!</Text>
+            <Text style={styles.streakTitle}>{streak} day streak</Text>
+            <Text style={styles.streakCaption}>
+              {todayActive ? 'Daily goal met — streak safe for today!' : "Hit today's daily goal to keep it going!"}
+            </Text>
           </View>
         </View>
       </ScrollView>

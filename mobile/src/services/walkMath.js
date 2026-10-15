@@ -6,6 +6,20 @@ export function dayKey(time = Date.now()) {
 export function walkingPoints(meters) {
   return Math.min(5, Math.floor(Math.max(0, meters) / 1000)) * 8;
 }
+// Consecutive days the daily goal was met, ending today — or ending yesterday
+// while today is still open, so an unwalked morning doesn't show the streak as
+// broken. goalKmFor(date) gives the goal that applied on that date.
+export function walkStreak(days, goalKmFor, today = dayKey()) {
+  const [y, m, d] = today.split('-').map(Number);
+  const active = (offset) => {
+    const date = dayKey(new Date(y, m - 1, d - offset).getTime());
+    return (days[date] || 0) >= goalKmFor(date) * 1000;
+  };
+  const todayActive = active(0);
+  let streak = todayActive ? 1 : 0;
+  for (let offset = 1; active(offset); offset++) streak++;
+  return { streak, todayActive };
+}
 export function distanceMeters(a, b) {
   const rad = Math.PI / 180;
   const h = Math.sin((b.latitude - a.latitude) * rad / 2) ** 2

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   Alert,
   Linking,
@@ -11,8 +11,15 @@ import {
   Text,
   View,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import {
+  HOT_DAY_MAX_C,
+  NOTIFICATIONS_SUPPORTED,
+  STREAK_ALERT_HOUR,
+  STREAK_ALERT_MINUTE,
+} from '../services/notifications';
 import DogAvatarButton from '../components/DogAvatarButton';
 
 const COLORS = {
@@ -27,8 +34,9 @@ const COLORS = {
   white: '#FFFFFF',
 };
 
-const PREFS_KEY = 'settings:prefs';
-const DEFAULT_PREFS = { notifications: true, walkReminders: true, useMiles: false };
+function formatTime(hour, minute) {
+  return new Date(2000, 0, 1, hour, minute).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
 
 // vitail.online is currently a single landing page — no separate subpages exist yet.
 // When the team adds real /help, /privacy, /about pages, just update these URLs.
@@ -38,18 +46,55 @@ const LINKS = {
   about: 'https://vitail.online/',
 };
 
-function ToggleRow({ icon, label, value, onValueChange }) {
+function ToggleRow({ icon, label, caption, value, onValueChange, disabled = false }) {
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, disabled && styles.rowDisabled]}>
       <Text style={styles.rowIcon}>{icon}</Text>
-      <Text style={styles.rowLabel}>{label}</Text>
+      <View style={styles.rowCopy}>
+        <Text style={styles.toggleLabel}>{label}</Text>
+        {caption ? <Text style={styles.rowCaption}>{caption}</Text> : null}
+      </View>
       <Switch
         value={value}
         onValueChange={onValueChange}
+        disabled={disabled}
         trackColor={{ false: COLORS.track, true: COLORS.blue }}
         thumbColor={COLORS.white}
       />
     </View>
+  );
+}
+
+// iOS shows a compact time pill that opens the native picker in place; Android
+// opens its clock dialog when the row is tapped. (Reminders can't be on on web.)
+function ReminderTimeRow({ hour, minute, onChange }) {
+  const [androidOpen, setAndroidOpen] = useState(false);
+  const value = new Date(2000, 0, 1, hour, minute);
+
+  const handleChange = (event, date) => {
+    setAndroidOpen(false);
+    onChange(date.getHours(), date.getMinutes());
+  };
+
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.row, pressed && Platform.OS === 'android' && styles.rowPressed]}
+      onPress={() => Platform.OS === 'android' && setAndroidOpen(true)}
+      disabled={Platform.OS !== 'android'}
+      accessibilityRole="button"
+      accessibilityLabel={`Reminder time, ${formatTime(hour, minute)}`}
+    >
+      <Text style={styles.rowIcon}>🕔</Text>
+      <Text style={styles.rowLabel}>Reminder time</Text>
+      {Platform.OS === 'ios' ? (
+        <DateTimePicker value={value} mode="time" display="compact" onValueChange={handleChange} accentColor={COLORS.blue} />
+      ) : (
+        <Text style={styles.timeValue}>{formatTime(hour, minute)}</Text>
+      )}
+      {androidOpen ? (
+        <DateTimePicker value={value} mode="time" onValueChange={handleChange} onDismiss={() => setAndroidOpen(false)} />
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -69,25 +114,36 @@ function LinkRow({ icon, label, onPress }) {
 
 export default function SettingsScreen({ navigation }) {
   const { user, signOut } = useAuth();
-  const [prefs, setPrefs] = useState(DEFAULT_PREFS);
+  const {
+    prefs, setNotifications, setWalkReminders, setStreakAlerts, setHeatWarnings, setReminderTime,
+  } = useSettings();
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const raw = await AsyncStorage.getItem(PREFS_KEY);
-        if (raw) setPrefs({ ...DEFAULT_PREFS, ...JSON.parse(raw) });
-      } catch (err) {
-        // If reading fails, we just keep the defaults.
-      }
-    })();
-  }, []);
+  const showMessage = (title, message) => {
+    if (Platform.OS === 'web') {
+      if (typeof window !== 'undefined') window.alert(`${title}\n\n${message}`);
+      return;
+    }
+    Alert.alert(title, message, [
+      { text: 'Not now', style: 'cancel' },
+      { text: 'Open Settings', onPress: () => Linking.openSettings().catch(() => {}) },
+    ]);
+  };
 
-  const updatePref = (key, value) => {
-    setPrefs((prev) => {
-      const next = { ...prev, [key]: value };
-      AsyncStorage.setItem(PREFS_KEY, JSON.stringify(next)).catch(() => {});
-      return next;
-    });
+  const toggleNotifications = async (enabled) => {
+    const ok = await setNotifications(enabled);
+    if (ok) return;
+    if (!NOTIFICATIONS_SUPPORTED) {
+      showMessage('Not available', 'Notifications are only available in the Vitail mobile app.');
+    } else {
+      showMessage('Notifications are off', 'To get walk reminders, allow notifications for Vitail in your phone settings.');
+    }
+  };
+
+  const toggleHeatWarnings = async (enabled) => {
+    const ok = await setHeatWarnings(enabled);
+    if (!ok) {
+      showMessage('Location is off', 'Heat warnings use your location to check the local forecast. Allow location for Vitail in your phone settings.');
+    }
   };
 
   const displayName = user?.displayName || 'Guest';
@@ -146,11 +202,42 @@ export default function SettingsScreen({ navigation }) {
 
         <Text style={styles.sectionLabel}>PREFERENCES</Text>
         <View style={styles.card}>
-          <ToggleRow icon="🔔" label="Push notifications" value={prefs.notifications} onValueChange={(v) => updatePref('notifications', v)} />
+          <ToggleRow icon="🔔" label="Push notifications" value={prefs.notifications} onValueChange={toggleNotifications} />
           <View style={styles.divider} />
-          <ToggleRow icon="⏰" label="Walk reminders" value={prefs.walkReminders} onValueChange={(v) => updatePref('walkReminders', v)} />
+          <ToggleRow
+            icon="⏰"
+            label="Walk reminders"
+            caption={prefs.notifications
+              ? `Daily at ${formatTime(prefs.reminderHour, prefs.reminderMinute)} if you haven't walked yet`
+              : 'Turn on push notifications first'}
+            value={prefs.walkReminders}
+            onValueChange={setWalkReminders}
+            disabled={!prefs.notifications}
+          />
+          {prefs.notifications && prefs.walkReminders ? (
+            <>
+              <View style={styles.divider} />
+              <ReminderTimeRow hour={prefs.reminderHour} minute={prefs.reminderMinute} onChange={setReminderTime} />
+            </>
+          ) : null}
           <View style={styles.divider} />
-          <ToggleRow icon="📏" label="Show distance in miles" value={prefs.useMiles} onValueChange={(v) => updatePref('useMiles', v)} />
+          <ToggleRow
+            icon="🔥"
+            label="Streak alerts"
+            caption={`At ${formatTime(STREAK_ALERT_HOUR, STREAK_ALERT_MINUTE)} if your streak is about to break`}
+            value={prefs.streakAlerts}
+            onValueChange={setStreakAlerts}
+            disabled={!prefs.notifications}
+          />
+          <View style={styles.divider} />
+          <ToggleRow
+            icon="🌡️"
+            label="Heat warnings"
+            caption={`Morning alert on days over ${HOT_DAY_MAX_C}° (uses your location)`}
+            value={prefs.heatWarnings}
+            onValueChange={toggleHeatWarnings}
+            disabled={!prefs.notifications}
+          />
         </View>
 
         <Text style={styles.sectionLabel}>SUPPORT</Text>
@@ -206,7 +293,12 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 15 },
   rowPressed: { opacity: 0.6 },
   rowIcon: { fontSize: 18, width: 30 },
+  rowDisabled: { opacity: 0.45 },
+  rowCopy: { flex: 1, marginRight: 10 },
+  toggleLabel: { color: COLORS.ink, fontSize: 15, fontWeight: '600' },
   rowLabel: { flex: 1, color: COLORS.ink, fontSize: 15, fontWeight: '600' },
+  rowCaption: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
+  timeValue: { color: COLORS.blue, fontSize: 15, fontWeight: '800' },
   chevron: { color: COLORS.muted, fontSize: 26, fontWeight: '400' },
   divider: { height: 1, backgroundColor: '#EDE8DF', marginLeft: 30 },
 
