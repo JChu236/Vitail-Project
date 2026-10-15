@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { View, Text, StyleSheet, Pressable } from "react-native";
+import DogAvatarButton from "../components/DogAvatarButton";
 
 const CAFES = [
   {
@@ -61,8 +62,13 @@ export default function RewardClaimScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Walk Complete</Text>
-      <Text style={styles.subtitle}>Choose a cafe</Text>
+      <View style={styles.header}>
+        <View style={styles.headerCopy}>
+          <Text style={styles.title}>Walk Complete</Text>
+          <Text style={styles.subtitle}>Choose a cafe</Text>
+        </View>
+        <DogAvatarButton />
+      </View>
 
       <Text style={styles.sectionTitle}>Nearby Cafes</Text>
 
@@ -128,8 +134,15 @@ const styles = StyleSheet.create({
     padding: 20,
     backgroundColor: "#F0EEE9",
   },
-  title: {
+  header: {
     marginTop: 40,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  headerCopy: {
+    flex: 1,
+  },
+  title: {
     fontSize: 28,
     fontWeight: "800",
     color: "#263238",

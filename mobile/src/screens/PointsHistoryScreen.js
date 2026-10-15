@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import DogAvatarButton from '../components/DogAvatarButton';
 
 const COLORS = {
   parchment: '#F0EEE9',
@@ -12,8 +13,11 @@ const COLORS = {
 export default function PointsHistoryScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.content}>
+      <View style={styles.header}>
         <Text style={styles.title}>Points History</Text>
+        <DogAvatarButton />
+      </View>
+      <View style={styles.content}>
         <Text style={styles.subtitle}>Coming soon</Text>
       </View>
     </SafeAreaView>
@@ -22,7 +26,8 @@ export default function PointsHistoryScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: COLORS.parchment },
-  content: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 6 },
-  title: { color: COLORS.ink, fontSize: 22, fontWeight: '800' },
+  header: { flexDirection: 'row', alignItems: 'center', padding: 20 },
+  title: { flex: 1, color: COLORS.ink, fontSize: 26, fontWeight: '800' },
+  content: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   subtitle: { color: COLORS.muted, fontSize: 14 },
 });

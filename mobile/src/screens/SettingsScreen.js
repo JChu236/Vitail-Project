@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../context/AuthContext';
+import DogAvatarButton from '../components/DogAvatarButton';
 
 const COLORS = {
   parchment: '#F0EEE9',
@@ -121,7 +122,10 @@ export default function SettingsScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Settings</Text>
+        <View style={styles.header}>
+          <Text style={styles.title}>Settings</Text>
+          <DogAvatarButton />
+        </View>
 
         <View style={styles.accountCard}>
           <View style={styles.avatar}>
@@ -175,7 +179,8 @@ export default function SettingsScreen({ navigation }) {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: COLORS.parchment },
   content: { padding: 20, paddingBottom: 32, gap: 14 },
-  title: { color: COLORS.ink, fontSize: 28, fontWeight: '800', marginBottom: 2 },
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 2 },
+  title: { flex: 1, color: COLORS.ink, fontSize: 28, fontWeight: '800' },
 
   accountCard: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.card,
