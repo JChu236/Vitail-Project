@@ -30,7 +30,6 @@ const COLORS = {
 // Personal goal remains a display-only mock; it does not award walking points.
 const mockGoal = { distance: 3.2 };
 const DEFAULT_DAILY_GOAL_KM = 4;
-const mockStreak = { days: 6 };
 
 // 5am-12pm -> morning, 12pm-7pm -> afternoon, 7pm-5am -> night.
 function getGreeting() {
@@ -55,7 +54,7 @@ function ProgressBar({ value, color = COLORS.blue }) {
 }
 
 export default function MainScreen({ navigation }) {
-  const { dailyMeters, dailyPoints, totalPoints, startWalk, isWalking, ready, error } = useWalk();
+  const { dailyMeters, dailyPoints, totalPoints, startWalk, isWalking, ready, error, streak } = useWalk();
   const { dog } = useDogProfile();
   const { user } = useAuth();
   const storageId = user?.uid || 'guest';
@@ -267,7 +266,7 @@ export default function MainScreen({ navigation }) {
             <Text style={styles.flame}>🔥</Text>
           </View>
           <View style={styles.streakCopy}>
-            <Text style={styles.streakTitle}>{mockStreak.days} day streak</Text>
+            <Text style={styles.streakTitle}>{streak} day streak</Text>
             <Text style={styles.streakCaption}>One more active day for +20 pts!</Text>
           </View>
         </View>

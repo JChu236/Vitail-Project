@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { dayKey, measureSegment, validFix, walkingPoints } from '../services/walkMath';
+import { dayKey, measureSegment, validFix, walkingPoints, walkStreak } from '../services/walkMath';
 import { watchWalkLocation } from '../services/walkLocation';
 
 const WalkContext = createContext(null);
@@ -106,8 +106,9 @@ export function WalkProvider({ children, storageId }) {
   }
 
   const dailyMeters = days[today] || 0;
+  const { streak, todayActive } = walkStreak(days, today);
   return <WalkContext.Provider value={{ ready, status, error, session, position, startWalk, stopWalk,
-    isWalking: status !== 'idle', dailyMeters, dailyPoints: walkingPoints(dailyMeters),
+    isWalking: status !== 'idle', dailyMeters, dailyPoints: walkingPoints(dailyMeters), streak, todayActive,
     totalPoints: Object.values(days).reduce((sum, meters) => sum + walkingPoints(meters), 0),
   }}>{children}</WalkContext.Provider>;
 }

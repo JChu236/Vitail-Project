@@ -1,17 +1,32 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { hasNotificationPermission, requestNotificationPermission } from '../services/notifications';
+import {
+  REMINDER_HOUR,
+  REMINDER_MINUTE,
+  hasNotificationPermission,
+  requestNotificationPermission,
+} from '../services/notifications';
+import { hasLocationPermission, requestLocationPermission } from '../services/weather';
 
 const SettingsContext = createContext(undefined);
 
 const PREFS_KEY = 'settings:prefs';
-// Both start off: switching notifications on is what triggers the OS permission prompt.
-const DEFAULT_PREFS = { notifications: false, walkReminders: false };
+// All start off: switching notifications on is what triggers the OS permission prompt.
+const DEFAULT_PREFS = {
+  notifications: false,
+  walkReminders: false,
+  streakAlerts: false,
+  heatWarnings: false,
+  reminderHour: REMINDER_HOUR,
+  reminderMinute: REMINDER_MINUTE,
+};
 
-// Walk reminders depend on notifications — with notifications off, reminders are off too.
+// Every notification type depends on notifications — with notifications off, they're all off too.
 function normalize(prefs) {
-  return prefs.notifications ? prefs : { ...prefs, walkReminders: false };
+  return prefs.notifications
+    ? prefs
+    : { ...prefs, walkReminders: false, streakAlerts: false, heatWarnings: false };
 }
 
 export function SettingsProvider({ children }) {
@@ -24,8 +39,8 @@ export function SettingsProvider({ children }) {
     return normalized;
   }
 
-  // Load saved prefs, and switch notifications off if the OS permission was
-  // revoked (e.g. in the phone's Settings app) so the toggle never lies.
+  // Load saved prefs, and switch toggles off if the OS permission behind them was
+  // revoked (e.g. in the phone's Settings app) so the toggles never lie.
   async function reconcile() {
     let saved = DEFAULT_PREFS;
     try {
@@ -34,8 +49,13 @@ export function SettingsProvider({ children }) {
     } catch (err) {
       // If reading fails, we just keep the defaults.
     }
-    const permitted = await hasNotificationPermission().catch(() => false);
-    save(permitted ? saved : { ...saved, notifications: false });
+    const notificationsAllowed = await hasNotificationPermission().catch(() => false);
+    const locationAllowed = await hasLocationPermission().catch(() => false);
+    save({
+      ...saved,
+      notifications: saved.notifications && notificationsAllowed,
+      heatWarnings: saved.heatWarnings && locationAllowed,
+    });
   }
 
   useEffect(() => {
@@ -54,8 +74,9 @@ export function SettingsProvider({ children }) {
     }
     const granted = await requestNotificationPermission().catch(() => false);
     if (!granted) return false;
-    // Turning notifications on also turns walk reminders back on by default.
-    save({ ...prefs, notifications: true, walkReminders: true });
+    // Turning notifications on also turns reminders and streak alerts on by default.
+    // Heat warnings stay opt-in because they need location permission too.
+    save({ ...prefs, notifications: true, walkReminders: true, streakAlerts: true });
     return true;
   }
 
@@ -63,8 +84,23 @@ export function SettingsProvider({ children }) {
     save({ ...prefs, walkReminders: enabled });
   }
 
+  function setStreakAlerts(enabled) {
+    save({ ...prefs, streakAlerts: enabled });
+  }
+
+  // Returns false when location permission (needed for the local forecast) is denied.
+  async function setHeatWarnings(enabled) {
+    if (enabled && !(await requestLocationPermission().catch(() => false))) return false;
+    save({ ...prefs, heatWarnings: enabled });
+    return true;
+  }
+
+  function setReminderTime(hour, minute) {
+    save({ ...prefs, reminderHour: hour, reminderMinute: minute });
+  }
+
   const value = useMemo(
-    () => ({ prefs, setNotifications, setWalkReminders }),
+    () => ({ prefs, setNotifications, setWalkReminders, setStreakAlerts, setHeatWarnings, setReminderTime }),
     [prefs],
   );
 

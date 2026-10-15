@@ -5,7 +5,15 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "plugins": [["expo-location", { "locationWhenInUsePermission": "Allow Vitail to track your walk distance and calculate walking points." }]],
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Vitail to track your walk distance and calculate walking points."
+        }
+      ],
+      "@react-native-community/datetimepicker"
+    ],
     "android": {
       "package": "com.vitail.app"
     }

@@ -7,7 +7,7 @@ import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { WalkProvider } from './src/context/WalkContext';
 import { DogProfileProvider } from './src/context/DogProfileContext';
 import { SettingsProvider } from './src/context/SettingsContext';
-import WalkReminderScheduler from './src/components/WalkReminderScheduler';
+import NotificationScheduler from './src/components/NotificationScheduler';
 
 // Flip to true once the team wants sign-in required before using the app.
 const REQUIRE_AUTH = false;
@@ -37,7 +37,7 @@ function Gate() {
         <DogSetupScreen />
       ) : (
         <WalkProvider key={storageId} storageId={storageId}>
-          <WalkReminderScheduler />
+          <NotificationScheduler />
           <AppNavigator />
         </WalkProvider>
       )}

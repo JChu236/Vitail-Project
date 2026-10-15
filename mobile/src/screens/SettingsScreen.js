@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Alert,
   Linking,
@@ -12,7 +13,13 @@ import {
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
-import { NOTIFICATIONS_SUPPORTED, REMINDER_HOUR, REMINDER_MINUTE } from '../services/notifications';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import {
+  HOT_DAY_MAX_C,
+  NOTIFICATIONS_SUPPORTED,
+  STREAK_ALERT_HOUR,
+  STREAK_ALERT_MINUTE,
+} from '../services/notifications';
 import DogAvatarButton from '../components/DogAvatarButton';
 
 const COLORS = {
@@ -27,8 +34,9 @@ const COLORS = {
   white: '#FFFFFF',
 };
 
-const REMINDER_TIME_LABEL = new Date(2000, 0, 1, REMINDER_HOUR, REMINDER_MINUTE)
-  .toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+function formatTime(hour, minute) {
+  return new Date(2000, 0, 1, hour, minute).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
 
 // vitail.online is currently a single landing page — no separate subpages exist yet.
 // When the team adds real /help, /privacy, /about pages, just update these URLs.
@@ -57,6 +65,39 @@ function ToggleRow({ icon, label, caption, value, onValueChange, disabled = fals
   );
 }
 
+// iOS shows a compact time pill that opens the native picker in place; Android
+// opens its clock dialog when the row is tapped. (Reminders can't be on on web.)
+function ReminderTimeRow({ hour, minute, onChange }) {
+  const [androidOpen, setAndroidOpen] = useState(false);
+  const value = new Date(2000, 0, 1, hour, minute);
+
+  const handleChange = (event, date) => {
+    setAndroidOpen(false);
+    onChange(date.getHours(), date.getMinutes());
+  };
+
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.row, pressed && Platform.OS === 'android' && styles.rowPressed]}
+      onPress={() => Platform.OS === 'android' && setAndroidOpen(true)}
+      disabled={Platform.OS !== 'android'}
+      accessibilityRole="button"
+      accessibilityLabel={`Reminder time, ${formatTime(hour, minute)}`}
+    >
+      <Text style={styles.rowIcon}>🕔</Text>
+      <Text style={styles.rowLabel}>Reminder time</Text>
+      {Platform.OS === 'ios' ? (
+        <DateTimePicker value={value} mode="time" display="compact" onValueChange={handleChange} accentColor={COLORS.blue} />
+      ) : (
+        <Text style={styles.timeValue}>{formatTime(hour, minute)}</Text>
+      )}
+      {androidOpen ? (
+        <DateTimePicker value={value} mode="time" onValueChange={handleChange} onDismiss={() => setAndroidOpen(false)} />
+      ) : null}
+    </Pressable>
+  );
+}
+
 function LinkRow({ icon, label, onPress }) {
   return (
     <Pressable
@@ -73,7 +114,9 @@ function LinkRow({ icon, label, onPress }) {
 
 export default function SettingsScreen({ navigation }) {
   const { user, signOut } = useAuth();
-  const { prefs, setNotifications, setWalkReminders } = useSettings();
+  const {
+    prefs, setNotifications, setWalkReminders, setStreakAlerts, setHeatWarnings, setReminderTime,
+  } = useSettings();
 
   const showMessage = (title, message) => {
     if (Platform.OS === 'web') {
@@ -93,6 +136,13 @@ export default function SettingsScreen({ navigation }) {
       showMessage('Not available', 'Notifications are only available in the Vitail mobile app.');
     } else {
       showMessage('Notifications are off', 'To get walk reminders, allow notifications for Vitail in your phone settings.');
+    }
+  };
+
+  const toggleHeatWarnings = async (enabled) => {
+    const ok = await setHeatWarnings(enabled);
+    if (!ok) {
+      showMessage('Location is off', 'Heat warnings use your location to check the local forecast. Allow location for Vitail in your phone settings.');
     }
   };
 
@@ -157,9 +207,35 @@ export default function SettingsScreen({ navigation }) {
           <ToggleRow
             icon="⏰"
             label="Walk reminders"
-            caption={prefs.notifications ? `Daily at ${REMINDER_TIME_LABEL} if you haven't walked yet` : 'Turn on push notifications first'}
+            caption={prefs.notifications
+              ? `Daily at ${formatTime(prefs.reminderHour, prefs.reminderMinute)} if you haven't walked yet`
+              : 'Turn on push notifications first'}
             value={prefs.walkReminders}
             onValueChange={setWalkReminders}
+            disabled={!prefs.notifications}
+          />
+          {prefs.notifications && prefs.walkReminders ? (
+            <>
+              <View style={styles.divider} />
+              <ReminderTimeRow hour={prefs.reminderHour} minute={prefs.reminderMinute} onChange={setReminderTime} />
+            </>
+          ) : null}
+          <View style={styles.divider} />
+          <ToggleRow
+            icon="🔥"
+            label="Streak alerts"
+            caption={`At ${formatTime(STREAK_ALERT_HOUR, STREAK_ALERT_MINUTE)} if your streak is about to break`}
+            value={prefs.streakAlerts}
+            onValueChange={setStreakAlerts}
+            disabled={!prefs.notifications}
+          />
+          <View style={styles.divider} />
+          <ToggleRow
+            icon="🌡️"
+            label="Heat warnings"
+            caption={`Morning alert on days over ${HOT_DAY_MAX_C}° (uses your location)`}
+            value={prefs.heatWarnings}
+            onValueChange={toggleHeatWarnings}
             disabled={!prefs.notifications}
           />
         </View>
@@ -222,6 +298,7 @@ const styles = StyleSheet.create({
   toggleLabel: { color: COLORS.ink, fontSize: 15, fontWeight: '600' },
   rowLabel: { flex: 1, color: COLORS.ink, fontSize: 15, fontWeight: '600' },
   rowCaption: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
+  timeValue: { color: COLORS.blue, fontSize: 15, fontWeight: '800' },
   chevron: { color: COLORS.muted, fontSize: 26, fontWeight: '400' },
   divider: { height: 1, backgroundColor: '#EDE8DF', marginLeft: 30 },
 

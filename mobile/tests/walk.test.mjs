@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
 const source = await readFile(new URL('../src/services/walkMath.js', import.meta.url), 'utf8');
-const { walkingPoints, distanceMeters, dayKey, validFix, measureSegment } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const { walkingPoints, distanceMeters, dayKey, validFix, measureSegment, walkStreak } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 const fix = (meters, timestamp, accuracy = 3) => ({ timestamp, coords: { latitude: 0, longitude: meters / 111194.92664455874, accuracy } });
 
 test('points are awarded per full kilometer and capped at 40', () => {
@@ -13,6 +13,14 @@ test('points are awarded per full kilometer and capped at 40', () => {
   }
   assert.equal(walkingPoints(600 + 400), 8, 'multiple walks share daily progress');
   assert.equal(walkingPoints(600) + walkingPoints(400), 0, 'separate days do not combine partial kilometers');
+});
+
+test('streak counts consecutive 1 km days, staying alive until today ends', () => {
+  const days = { '2026-02-26': 1500, '2026-02-27': 1000, '2026-02-28': 2400, '2026-03-01': 999 };
+  assert.deepEqual(walkStreak(days, '2026-03-01'), { streak: 3, todayActive: false }, 'unfinished today keeps the run, across a month boundary');
+  assert.deepEqual(walkStreak({ ...days, '2026-03-01': 1000 }, '2026-03-01'), { streak: 4, todayActive: true });
+  assert.deepEqual(walkStreak(days, '2026-03-02'), { streak: 0, todayActive: false }, 'a missed day breaks it');
+  assert.deepEqual(walkStreak({}, '2026-03-01'), { streak: 0, todayActive: false });
 });
 
 test('distance is measured in meters and stationary GPS jitter earns nothing', () => {
