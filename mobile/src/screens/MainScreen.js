@@ -4,7 +4,6 @@ import { useDogProfile } from '../context/DogProfileContext';
 import { useAuth } from '../context/AuthContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  Image,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -12,8 +11,8 @@ import {
   Text,
   View,
 } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
 import DailyGoalSlider from '../components/DailyGoalSlider';
+import DogAvatarButton from '../components/DogAvatarButton';
 import { suggestWalkGoal, suggestWalkGoalRange } from '../services/walkGoal';
 
 const COLORS = {
@@ -41,17 +40,6 @@ function getGreeting() {
   return 'GOOD NIGHT';
 }
 
-// The classic "no profile picture" placeholder — a grey circle with a generic
-// head-and-shoulders silhouette, shown until the dog's photo is set.
-function DefaultAvatarIcon({ size = 34 }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Circle cx={12} cy={9} r={4.2} fill="#9AA0A6" />
-      <Path d="M4 21c0-4.418 3.582-8 8-8s8 3.582 8 8" fill="#9AA0A6" />
-    </Svg>
-  );
-}
-
 function ProgressBar({ value, color = COLORS.blue }) {
   const percentage = `${Math.min(Math.max(value, 0), 1) * 100}%`;
 
@@ -68,7 +56,7 @@ function ProgressBar({ value, color = COLORS.blue }) {
 
 export default function MainScreen({ navigation }) {
   const { dailyMeters, dailyPoints, totalPoints, startWalk, isWalking, ready, error } = useWalk();
-  const { dog, photoUri } = useDogProfile();
+  const { dog } = useDogProfile();
   const { user } = useAuth();
   const storageId = user?.uid || 'guest';
   const goalKey = `vitail:dailyGoalKm:v1:${storageId}`;
@@ -138,18 +126,7 @@ export default function MainScreen({ navigation }) {
               Ready for a walk with <Text style={styles.dogName}>{dog.name}</Text>?
             </Text>
           </View>
-          <Pressable
-            style={[styles.avatar, !photoUri && styles.avatarPlaceholder]}
-            onPress={() => navigation.navigate('DogProfile')}
-            accessibilityRole="button"
-            accessibilityLabel="Open dog profile"
-          >
-            {photoUri ? (
-              <Image source={{ uri: photoUri }} style={styles.avatarImage} />
-            ) : (
-              <DefaultAvatarIcon />
-            )}
-          </Pressable>
+          <DogAvatarButton size={64} />
         </View>
 
         <View style={styles.walkCard}>
@@ -308,9 +285,6 @@ const styles = StyleSheet.create({
   greeting: { color: COLORS.ink, fontSize: 28, fontWeight: '800', marginTop: 4 },
   subGreeting: { color: COLORS.muted, fontSize: 16, marginTop: 5 },
   dogName: { color: COLORS.blue, fontWeight: '800' },
-  avatar: { width: 64, height: 64, borderRadius: 24, marginLeft: 12, backgroundColor: '#E6D6BE', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '3deg' }], overflow: 'hidden' },
-  avatarPlaceholder: { backgroundColor: '#E1E1E1' },
-  avatarImage: { width: '100%', height: '100%' },
   walkCard: { overflow: 'hidden', backgroundColor: COLORS.card, borderRadius: 28, padding: 22, paddingTop: 24, shadowColor: '#51483C', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
   cardLabel: { color: COLORS.blue, fontSize: 13, fontWeight: '800', letterSpacing: 1.2 },
   distanceRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 3, marginBottom: 12 },

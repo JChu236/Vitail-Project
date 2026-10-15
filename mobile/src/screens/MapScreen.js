@@ -3,6 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View, Text, ScrollView, ImageBackground, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
+import DogAvatarButton from '../components/DogAvatarButton';
 
 const COLORS = {
   parchment: '#F0EEE9', blue: '#0F4C81', copper: '#CD533B',
@@ -30,12 +31,10 @@ export default function MapScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-                <View style={styles.header}>
-                  <Text style={styles.title}>Track your walk</Text>
-                  <View style={styles.avatar} accessibilityLabel="Dog avatar">
-                    <Text style={styles.avatarFace}>🐶</Text>
-                  </View>
-                </View>
+        <View style={styles.header}>
+          <Text style={styles.title}>Track your walk</Text>
+          <DogAvatarButton />
+        </View>
 
         <View style={styles.mapCard}>
           <ImageBackground
@@ -124,8 +123,6 @@ const styles = StyleSheet.create({
   content: { padding: 20, gap: 18 },
   header: { flexDirection: 'row', alignItems: 'center' },
   title: { flex: 1, color: COLORS.ink, fontSize: 26, fontWeight: '800' },
-  avatar: { width: 56, height: 56, borderRadius: 22, marginLeft: 12, backgroundColor: '#E6D6BE', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '3deg' }] },
-  avatarFace: { fontSize: 32 },
   mapCard: {
     height: 200, borderRadius: 22, overflow: 'hidden', backgroundColor: COLORS.track,
     shadowColor: '#51483C', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
