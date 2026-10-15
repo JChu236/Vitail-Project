@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import {
   Alert,
   Linking,
@@ -11,8 +10,9 @@ import {
   Text,
   View,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
+import { NOTIFICATIONS_SUPPORTED, REMINDER_HOUR, REMINDER_MINUTE } from '../services/notifications';
 import DogAvatarButton from '../components/DogAvatarButton';
 
 const COLORS = {
@@ -27,8 +27,8 @@ const COLORS = {
   white: '#FFFFFF',
 };
 
-const PREFS_KEY = 'settings:prefs';
-const DEFAULT_PREFS = { notifications: true, walkReminders: true, useMiles: false };
+const REMINDER_TIME_LABEL = new Date(2000, 0, 1, REMINDER_HOUR, REMINDER_MINUTE)
+  .toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
 // vitail.online is currently a single landing page — no separate subpages exist yet.
 // When the team adds real /help, /privacy, /about pages, just update these URLs.
@@ -38,14 +38,18 @@ const LINKS = {
   about: 'https://vitail.online/',
 };
 
-function ToggleRow({ icon, label, value, onValueChange }) {
+function ToggleRow({ icon, label, caption, value, onValueChange, disabled = false }) {
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, disabled && styles.rowDisabled]}>
       <Text style={styles.rowIcon}>{icon}</Text>
-      <Text style={styles.rowLabel}>{label}</Text>
+      <View style={styles.rowCopy}>
+        <Text style={styles.toggleLabel}>{label}</Text>
+        {caption ? <Text style={styles.rowCaption}>{caption}</Text> : null}
+      </View>
       <Switch
         value={value}
         onValueChange={onValueChange}
+        disabled={disabled}
         trackColor={{ false: COLORS.track, true: COLORS.blue }}
         thumbColor={COLORS.white}
       />
@@ -69,25 +73,27 @@ function LinkRow({ icon, label, onPress }) {
 
 export default function SettingsScreen({ navigation }) {
   const { user, signOut } = useAuth();
-  const [prefs, setPrefs] = useState(DEFAULT_PREFS);
+  const { prefs, setNotifications, setWalkReminders } = useSettings();
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const raw = await AsyncStorage.getItem(PREFS_KEY);
-        if (raw) setPrefs({ ...DEFAULT_PREFS, ...JSON.parse(raw) });
-      } catch (err) {
-        // If reading fails, we just keep the defaults.
-      }
-    })();
-  }, []);
+  const showMessage = (title, message) => {
+    if (Platform.OS === 'web') {
+      if (typeof window !== 'undefined') window.alert(`${title}\n\n${message}`);
+      return;
+    }
+    Alert.alert(title, message, [
+      { text: 'Not now', style: 'cancel' },
+      { text: 'Open Settings', onPress: () => Linking.openSettings().catch(() => {}) },
+    ]);
+  };
 
-  const updatePref = (key, value) => {
-    setPrefs((prev) => {
-      const next = { ...prev, [key]: value };
-      AsyncStorage.setItem(PREFS_KEY, JSON.stringify(next)).catch(() => {});
-      return next;
-    });
+  const toggleNotifications = async (enabled) => {
+    const ok = await setNotifications(enabled);
+    if (ok) return;
+    if (!NOTIFICATIONS_SUPPORTED) {
+      showMessage('Not available', 'Notifications are only available in the Vitail mobile app.');
+    } else {
+      showMessage('Notifications are off', 'To get walk reminders, allow notifications for Vitail in your phone settings.');
+    }
   };
 
   const displayName = user?.displayName || 'Guest';
@@ -146,11 +152,16 @@ export default function SettingsScreen({ navigation }) {
 
         <Text style={styles.sectionLabel}>PREFERENCES</Text>
         <View style={styles.card}>
-          <ToggleRow icon="🔔" label="Push notifications" value={prefs.notifications} onValueChange={(v) => updatePref('notifications', v)} />
+          <ToggleRow icon="🔔" label="Push notifications" value={prefs.notifications} onValueChange={toggleNotifications} />
           <View style={styles.divider} />
-          <ToggleRow icon="⏰" label="Walk reminders" value={prefs.walkReminders} onValueChange={(v) => updatePref('walkReminders', v)} />
-          <View style={styles.divider} />
-          <ToggleRow icon="📏" label="Show distance in miles" value={prefs.useMiles} onValueChange={(v) => updatePref('useMiles', v)} />
+          <ToggleRow
+            icon="⏰"
+            label="Walk reminders"
+            caption={prefs.notifications ? `Daily at ${REMINDER_TIME_LABEL} if you haven't walked yet` : 'Turn on push notifications first'}
+            value={prefs.walkReminders}
+            onValueChange={setWalkReminders}
+            disabled={!prefs.notifications}
+          />
         </View>
 
         <Text style={styles.sectionLabel}>SUPPORT</Text>
@@ -206,7 +217,11 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 15 },
   rowPressed: { opacity: 0.6 },
   rowIcon: { fontSize: 18, width: 30 },
+  rowDisabled: { opacity: 0.45 },
+  rowCopy: { flex: 1, marginRight: 10 },
+  toggleLabel: { color: COLORS.ink, fontSize: 15, fontWeight: '600' },
   rowLabel: { flex: 1, color: COLORS.ink, fontSize: 15, fontWeight: '600' },
+  rowCaption: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
   chevron: { color: COLORS.muted, fontSize: 26, fontWeight: '400' },
   divider: { height: 1, backgroundColor: '#EDE8DF', marginLeft: 30 },
 
