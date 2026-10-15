@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { WalkProvider } from './src/context/WalkContext';
 import { DogProfileProvider } from './src/context/DogProfileContext';
 import { SettingsProvider } from './src/context/SettingsContext';
+import { UserProfileProvider } from './src/context/UserProfileContext';
 import NotificationScheduler from './src/components/NotificationScheduler';
 
 // Flip to true once the team wants sign-in required before using the app.
@@ -29,19 +30,22 @@ function Gate() {
 
   // DogProfileProvider wraps both branches below — DogSetupScreen needs it
   // for the photo picker, and AppNavigator needs it for Home/Dog Profile.
+  // UserProfileProvider holds the owner's own name and photo.
   return (
-    <DogProfileProvider key={storageId} user={user}>
-      {user && needsDogSetup ? (
-        // Locked onboarding step: no tab bar, no way to skip until the
-        // required dog details are saved (see DogSetupScreen).
-        <DogSetupScreen />
-      ) : (
-        <WalkProvider key={storageId} storageId={storageId}>
-          <NotificationScheduler />
-          <AppNavigator />
-        </WalkProvider>
-      )}
-    </DogProfileProvider>
+    <UserProfileProvider key={storageId} user={user}>
+      <DogProfileProvider user={user}>
+        {user && needsDogSetup ? (
+          // Locked onboarding step: no tab bar, no way to skip until the
+          // required dog details are saved (see DogSetupScreen).
+          <DogSetupScreen />
+        ) : (
+          <WalkProvider key={storageId} storageId={storageId}>
+            <NotificationScheduler />
+            <AppNavigator />
+          </WalkProvider>
+        )}
+      </DogProfileProvider>
+    </UserProfileProvider>
   );
 }
 

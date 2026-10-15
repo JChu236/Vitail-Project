@@ -9,6 +9,7 @@ import DogProfileScreen from '../screens/DogProfileScreen';
 import PointsHistoryScreen from '../screens/PointsHistoryScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import RewardClaimScreen from '../screens/RewardClaimScreen';
+import EditProfileScreen from '../screens/EditProfileScreen';
 
 const Tab = createBottomTabNavigator();
 const RootStack = createNativeStackNavigator();
@@ -51,6 +52,11 @@ export default function AppNavigator() {
         <RootStack.Screen
           name="DogProfile"
           component={DogProfileScreen}
+          options={{ presentation: 'modal' }}
+        />
+        <RootStack.Screen
+          name="EditProfile"
+          component={EditProfileScreen}
           options={{ presentation: 'modal' }}
         />
       </RootStack.Navigator>

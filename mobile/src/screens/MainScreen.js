@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useWalk } from '../context/WalkContext';
 import { useDogProfile } from '../context/DogProfileContext';
-import { useAuth } from '../context/AuthContext';
+import { useUserProfile } from '../context/UserProfileContext';
 import {
   Pressable,
   SafeAreaView,
@@ -54,7 +54,7 @@ export default function MainScreen({ navigation }) {
     dailyGoalKm: dailyGoal, setDailyGoalKm,
   } = useWalk();
   const { dog } = useDogProfile();
-  const { user } = useAuth();
+  const { name: userName } = useUserProfile();
 
   const [editingGoal, setEditingGoal] = useState(false);
   const [goalDraft, setGoalDraft] = useState(dailyGoal);
@@ -94,7 +94,7 @@ export default function MainScreen({ navigation }) {
   const goalProgress = walkedKm / dailyGoal;
   const distanceRemaining = Math.max(dailyGoal - walkedKm, 0);
   const goalComplete = todayActive;
-  const greetingName = user?.displayName;
+  const greetingName = userName;
   const greeting = getGreeting();
 
   return (
