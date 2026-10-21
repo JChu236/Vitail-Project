@@ -1,268 +1,285 @@
-import { StyleSheet, Text, View, ScrollView, Pressable } from 'react-native';
+import { useRef, useState } from 'react';
+import { Animated, FlatList, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
+import { useWalk } from '../context/WalkContext';
 import { useRewards } from '../context/RewardContext';
-import { useNavigation } from '@react-navigation/native';
 import DogAvatarButton from '../components/DogAvatarButton';
+import HistoryCalendar from '../components/HistoryCalendar';
+import { formatDateTyping, normalizeDateInput } from '../services/historyCalendar';
+import { EMPTY_HISTORY_RANGE, compileHistoryRange, matchesHistoryRange } from '../services/historyFilters';
+import { groupHistoryRows } from '../services/historyGroups';
+import { bonusLabel, buildHistoryEntries, formatHistoryTime, matchesHistoryTab } from '../services/historyEntries';
 import { COLORS } from '../theme/colors';
 
+const TABS = [['all', 'All'], ['walk', 'Walks'], ['claim', 'Claims']];
+const RANGE_FIELDS = [
+  ['from', 'From date', 'YYYY-MM-DD'],
+  ['to', 'To date (inclusive)', 'YYYY-MM-DD'],
+  ['minPoints', 'Minimum points', 'e.g. -20'],
+  ['maxPoints', 'Maximum points', 'e.g. 40'],
+];
 
-const formatDate = (isoDate) =>
-  new Date(isoDate).toLocaleDateString('en-AU', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+export default function PointsHistoryScreen({ navigation }) {
+  const { walkDays, pointRecords, ready: walkReady, error } = useWalk();
+  const { claims, balance, ready: rewardsReady } = useRewards();
+  const ready = walkReady && rewardsReady;
+  const [filter, setFilter] = useState('all');
+  const [rangeInput, setRangeInput] = useState({ ...EMPTY_HISTORY_RANGE });
+  const [range, setRange] = useState(() => compileHistoryRange(EMPTY_HISTORY_RANGE));
+  const [draftRange, setDraftRange] = useState({ ...EMPTY_HISTORY_RANGE });
+  const [rangeOpen, setRangeOpen] = useState(false);
+  const [rangeError, setRangeError] = useState('');
+  const [calendarField, setCalendarField] = useState(null);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const listRef = useRef(null);
+  const rangeActive = Object.values(rangeInput).some((value) => value.trim() !== '');
 
-export default function PointsHistoryScreen() {
-  const { claims, ready } = useRewards();
-  const navigation = useNavigation();
+  const morph = (expanded, collapsed) => scrollY.interpolate({ inputRange: [0, 140], outputRange: [expanded, collapsed], extrapolate: 'clamp' });
+  const scrollToTop = () => { scrollY.setValue(0); listRef.current?.scrollToOffset({ offset: 0, animated: false }); };
+  const selectFilter = (next) => { setFilter(next); scrollToTop(); };
+  const openRange = () => { setDraftRange({ ...rangeInput }); setRangeError(''); setCalendarField(null); setRangeOpen(true); };
+  const applyRange = () => {
+    try {
+      const normalized = { ...draftRange, from: normalizeDateInput(draftRange.from), to: normalizeDateInput(draftRange.to) };
+      setRange(compileHistoryRange(normalized));
+      setRangeInput(normalized);
+      setRangeError('');
+      setRangeOpen(false);
+      scrollToTop();
+    } catch (failure) { setRangeError(failure.message); }
+  };
 
-  function openClaim(claim) {
-    if (claim.status !== 'collected') {
-      navigation.navigate('Rewards', { claimId: claim.claimId });
+  const records = buildHistoryEntries({ walkDays, awards: pointRecords, claims })
+    .filter((entry) => matchesHistoryTab(entry, filter))
+    .filter((entry) => matchesHistoryRange(entry, range));
+  const groupedRows = groupHistoryRows(records);
+  const pendingClaims = claims.filter((claim) => claim.status === 'ready').length;
+
+  const controls = (
+    <View style={styles.filters}>
+      {TABS.map(([id, label]) => (
+        <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: filter === id }} onPress={() => selectFilter(id)}
+          style={[styles.tabFilter, filter === id && styles.selected]}>
+          <Text style={filter === id ? styles.selectedText : styles.filterText}>{label}</Text>
+        </Pressable>
+      ))}
+      <Pressable accessibilityRole="button" accessibilityState={{ selected: filter === 'unclaimed' }} accessibilityLabel={`Unclaimed Rewards, ${pendingClaims} waiting`}
+        onPress={() => selectFilter('unclaimed')} style={[styles.tabFilter, styles.unclaimedTab, filter === 'unclaimed' && styles.selected]}>
+        <Text style={filter === 'unclaimed' ? styles.selectedText : styles.filterText}>Unclaimed ({pendingClaims})</Text>
+      </Pressable>
+    </View>
+  );
+
+  const header = (
+    <Animated.View style={[styles.heading, { paddingTop: morph(8, 4), paddingBottom: morph(14, 8) }]}>
+      <View style={styles.titleRow}>
+        <Animated.Text style={[styles.title, { fontSize: morph(28, 24), lineHeight: morph(34, 30) }]}>Points History</Animated.Text>
+        <DogAvatarButton />
+      </View>
+      <Animated.View style={[styles.balanceCard, { minHeight: morph(140, 90), paddingVertical: morph(22, 10), paddingHorizontal: morph(22, 16), borderRadius: morph(22, 14), marginBottom: morph(16, 10) }]}>
+        <View style={styles.balanceCopy}>
+          <Text style={styles.balanceLabel}>TOTAL POINTS BALANCE</Text>
+          <Animated.Text style={[styles.balanceValue, { fontSize: morph(34, 30), lineHeight: morph(42, 38) }]}>
+            {ready ? `${balance.toLocaleString()} pts` : 'Loading…'}
+          </Animated.Text>
+        </View>
+        {/* Spend saved points without starting a walk. */}
+        <Pressable accessibilityRole="button" accessibilityLabel="Redeem points for a reward" accessibilityState={{ disabled: !ready }} disabled={!ready}
+          onPress={() => navigation.navigate('Rewards', { from: 'history' })}
+          style={({ pressed }) => [styles.redeemButton, !ready && styles.redeemDisabled, pressed && styles.pressed]}>
+          <Text style={styles.redeemText}>Redeem ›</Text>
+        </Pressable>
+      </Animated.View>
+      {controls}
+      <View style={styles.rangeToolbar}>
+        <Text style={[styles.note, styles.rangeHint]}>
+          {rangeActive ? `${records.length} matching records` : 'Tap walks for details · tap pending claims to collect'}
+        </Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Filter history by date and points" accessibilityState={{ selected: rangeActive }}
+          onPress={openRange} style={[styles.rangeIcon, rangeActive && styles.selected]}>
+          <Svg width={24} height={24} viewBox="0 0 24 24">
+            <Path d="M3 4h18l-7 8v7l-4 2v-9L3 4z" fill="none" stroke={rangeActive ? COLORS.white : COLORS.primary} strokeWidth={1.8} strokeLinejoin="round" />
+          </Svg>
+        </Pressable>
+      </View>
+      {!ready && error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+    </Animated.View>
+  );
+
+  const emptyText = !ready ? 'Loading history…'
+    : rangeActive ? 'No records match these ranges. Change or reset your filters.'
+      : filter === 'unclaimed' ? 'No rewards waiting for collection.'
+        : 'No records yet. Walks, bonuses and reward claims will appear here.';
+
+  function renderItem({ item }) {
+    if (item.type === 'date-heading') {
+      return (
+        <View style={styles.dateSection}>
+          <Text accessibilityRole="header" style={styles.dateTitle}>{item.label}</Text>
+          <View style={styles.dateLine} />
+        </View>
+      );
     }
+    if (item.type === 'walk') {
+      return (
+        <Pressable accessibilityRole="button" accessibilityLabel={`Open walk details, ${item.date}, ${item.points} points`}
+          onPress={() => navigation.navigate('WalkDetails', { date: item.date })} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+          <View style={styles.row}>
+            <Text style={styles.cardTitle}>Walk</Text>
+            <Text style={styles.earned}>+{item.points} pts</Text>
+          </View>
+          <Text style={styles.detail}>Distance: {Math.floor(item.meters).toLocaleString()} m</Text>
+          <Text style={styles.link}>View details ›</Text>
+        </Pressable>
+      );
+    }
+    if (item.type === 'bonus') {
+      return (
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <Text style={styles.cardTitle}>{bonusLabel(item.bonusType)}</Text>
+            <Text style={styles.earned}>+{item.points} pts</Text>
+          </View>
+          <Text style={styles.detail}>Date earned: {formatHistoryTime(item.atMs)}</Text>
+        </View>
+      );
+    }
+    const { claim } = item;
+    const card = (
+      <View style={[styles.card, claim.status === 'ready' && styles.readyCard]}>
+        <View style={styles.row}>
+          <Text style={styles.cardTitle}>Reward claim</Text>
+          <Text style={styles.spent}>−{item.cost} pts</Text>
+        </View>
+        <Text style={styles.detail}>Date: {formatHistoryTime(item.atMs)}</Text>
+        <Text style={styles.detail}>Merchant: {item.merchant}</Text>
+        <Text style={styles.detail}>Reward: {item.item}</Text>
+        <Text style={styles.detail}>Claim ID: {claim.claimId}</Text>
+        <Text style={styles.detail}>Status: {claim.status === 'collected' ? 'Collected' : 'Ready to collect'}</Text>
+        {claim.status === 'collected'
+          ? (claim.collectedAt ? <Text style={styles.detail}>Collected: {formatHistoryTime(Date.parse(claim.collectedAt))}</Text> : null)
+          : <Text style={styles.link}>Tap to open · swipe to collect ›</Text>}
+      </View>
+    );
+    if (claim.status !== 'ready') return card;
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={`Collect ${item.item} from ${item.merchant}`}
+        onPress={() => navigation.navigate('Rewards', { claimId: claim.claimId, openedAt: Date.now() })} style={({ pressed }) => pressed && styles.pressed}>
+        {card}
+      </Pressable>
+    );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.header}>
-          <View style={styles.headerCopy}>
-            <Text style={styles.title}>Points History</Text>
-            <Text style={styles.subtitle}>
-              Your reward claims and unique claim IDs
-            </Text>
-          </View>
-          <DogAvatarButton />
-        </View>
+    <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
+      <FlatList ref={listRef} data={groupedRows} keyExtractor={(row) => row.id} contentContainerStyle={styles.list}
+        onScroll={({ nativeEvent }) => scrollY.setValue(Math.max(0, nativeEvent.contentOffset.y))} scrollEventThrottle={16}
+        ListHeaderComponent={header} stickyHeaderIndices={[0]}
+        ListFooterComponent={<View>{records.length ? <Text style={styles.note}>Times use your device timezone. Walks are totalled per day.</Text> : null}<Animated.View style={{ height: morph(0, 78) }} /></View>}
+        ListEmptyComponent={<Text style={styles.note}>{emptyText}</Text>}
+        renderItem={renderItem} />
 
-        {!ready ? (
-          <Text style={styles.loading}>Loading claim history…</Text>
-        ) : claims.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <Text style={styles.emptyTitle}>No reward claims yet</Text>
-            <Text style={styles.emptyText}>
-              Complete a walk and claim a reward to generate your first claim
-              ID.
-            </Text>
-          </View>
-        ) : (
-          claims.map((claim) => (
-            <Pressable
-              key={claim.claimId}
-              disabled={claim.status === 'collected'}
-              onPress={() => openClaim(claim)}
-              style={({ pressed }) => [
-                styles.claimCard,
-                claim.status !== 'collected' && styles.claimCardPressable,
-                pressed && claim.status !== 'collected' && styles.claimCardPressed,
-              ]}
-              accessibilityRole={claim.status !== 'collected' ? 'button' : undefined}
-              accessibilityLabel={
-                claim.status !== 'collected'
-                  ? `Open ${claim.rewardName} claim ${claim.claimId}`
-                  : `${claim.rewardName} claim ${claim.claimId}, already collected`
-              }
-            >
-              <View style={styles.topRow}>
-                <View style={styles.statusRow}>
-                  <View
-                    style={[
-                      styles.statusDot,
-                      claim.status === 'collected' && styles.collectedDot,
-                    ]}
-                  />
-                  <Text
-                    style={[
-                      styles.status,
-                      claim.status === 'collected' && styles.collectedText,
-                    ]}
-                  >
-                    {claim.status === 'collected'
-                      ? 'Collected'
-                      : 'Ready to collect'}
-                  </Text>
-                </View>
-                <Text style={styles.date}>{formatDate(claim.createdAt)}</Text>
+      <Modal visible={rangeOpen} transparent animationType="slide" onRequestClose={() => setRangeOpen(false)}>
+        <KeyboardAvoidingView style={styles.rangeOverlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <SafeAreaView style={styles.rangeDialog} edges={['bottom']}>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.rangeForm}>
+              <Text accessibilityRole="header" style={styles.rangeTitle}>Date & points</Text>
+              <Text style={styles.note}>Dates use your device timezone. Leave a limit blank for any value.</Text>
+              {RANGE_FIELDS.map(([key, label, placeholder]) => {
+                const isDate = key === 'from' || key === 'to';
+                return (
+                  <View key={key} style={styles.rangeField}>
+                    <Text style={styles.detail}>{label}</Text>
+                    <View style={styles.dateInputRow}>
+                      <TextInput accessibilityLabel={label} value={draftRange[key]} placeholder={placeholder} placeholderTextColor={COLORS.muted}
+                        autoCapitalize="none" autoCorrect={false} style={[styles.rangeInput, styles.dateInput]}
+                        onFocus={() => setCalendarField(null)}
+                        onChangeText={(value) => { setDraftRange((previous) => ({ ...previous, [key]: isDate ? formatDateTyping(value) : value })); setRangeError(''); }}
+                        onBlur={() => { if (isDate) setDraftRange((previous) => ({ ...previous, [key]: normalizeDateInput(previous[key]) })); }} />
+                      {isDate ? (
+                        <Pressable accessibilityRole="button" accessibilityLabel={`Choose ${label.toLowerCase()} in calendar`} accessibilityState={{ expanded: calendarField === key }}
+                          onPress={() => { Keyboard.dismiss(); setCalendarField((previous) => (previous === key ? null : key)); }} style={styles.calendarIcon}>
+                          <Svg width={24} height={24} viewBox="0 0 24 24">
+                            <Path d="M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2zM7 2v5M17 2v5M3 10h18" fill="none" stroke={COLORS.primary} strokeWidth={1.8} strokeLinejoin="round" />
+                          </Svg>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                    {calendarField === key ? (
+                      <HistoryCalendar key={key} value={normalizeDateInput(draftRange[key])}
+                        onSelect={(date) => { setDraftRange((previous) => ({ ...previous, [key]: date })); setRangeError(''); setCalendarField(null); }}
+                        onClose={() => setCalendarField(null)} />
+                    ) : null}
+                  </View>
+                );
+              })}
+              <Text style={styles.note}>Earned points are positive; spending is negative.</Text>
+              {rangeError ? <Text accessibilityRole="alert" style={styles.error}>{rangeError}</Text> : null}
+              <View style={styles.rangeActions}>
+                <Pressable accessibilityRole="button" onPress={() => { setDraftRange({ ...EMPTY_HISTORY_RANGE }); setRangeError(''); setCalendarField(null); }} style={styles.actionButton}>
+                  <Text style={styles.link}>Reset</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" onPress={() => setRangeOpen(false)} style={styles.actionButton}>
+                  <Text style={styles.link}>Cancel</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" onPress={applyRange} style={[styles.actionButton, styles.selected]}>
+                  <Text style={styles.selectedText}>Apply</Text>
+                </Pressable>
               </View>
-
-              <Text style={styles.rewardName}>{claim.rewardName}</Text>
-              <Text style={styles.cafeName}>{claim.cafeName}</Text>
-
-              <View style={styles.claimIdRow}>
-                <View>
-                  <Text style={styles.label}>CLAIM ID</Text>
-                  <Text style={styles.claimId}>{claim.claimId}</Text>
-                </View>
-                <View style={styles.pointsBox}>
-                  <Text style={styles.points}>{claim.points}</Text>
-                  <Text style={styles.pointsLabel}>PTS</Text>
-                </View>
-              </View>
-
-              {claim.status !== 'collected' ? (
-                <Text style={styles.tapHint}>Tap to open and swipe to collect</Text>
-              ) : null}
-            </Pressable>
-          ))
-        )}
-      </ScrollView>
+            </ScrollView>
+          </SafeAreaView>
+        </KeyboardAvoidingView>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: COLORS.parchment,
-  },
-  content: {
-    padding: 20,
-    paddingBottom: 32,
-  },
-  header: {
-    marginTop: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  headerCopy: {
-    flex: 1,
-  },
-  title: {
-    color: COLORS.ink,
-    fontSize: 28,
-    fontWeight: '800',
-  },
-  subtitle: {
-    marginTop: 6,
-    color: COLORS.muted,
-    fontSize: 15,
-  },
-  loading: {
-    marginTop: 28,
-    color: COLORS.muted,
-    textAlign: 'center',
-  },
-  emptyCard: {
-    marginTop: 28,
-    padding: 22,
-    borderRadius: 18,
-    backgroundColor: COLORS.card,
-    alignItems: 'center',
-  },
-  emptyTitle: {
-    color: COLORS.ink,
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  emptyText: {
-    marginTop: 8,
-    color: COLORS.muted,
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: 'center',
-  },
-  claimCard: {
-    marginTop: 16,
-    padding: 18,
-    borderRadius: 18,
-    backgroundColor: COLORS.card,
-  },
-  claimCardPressable: {
-    borderWidth: 1,
-    borderColor: '#E2DED5',
-  },
-  claimCardPressed: {
-    opacity: 0.78,
-  },
-  tapHint: {
-    marginTop: 13,
-    paddingTop: 11,
-    borderTopWidth: 1,
-    borderTopColor: '#DDD9D0',
-    color: COLORS.primary,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  statusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  statusDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    backgroundColor: COLORS.primary,
-    marginRight: 7,
-  },
-  collectedDot: {
-    backgroundColor: COLORS.successText,
-  },
-  status: {
-    color: COLORS.primary,
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  collectedText: {
-    color: COLORS.successText,
-  },
-  date: {
-    color: COLORS.muted,
-    fontSize: 12,
-  },
-  rewardName: {
-    marginTop: 16,
-    color: COLORS.ink,
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  cafeName: {
-    marginTop: 4,
-    color: COLORS.muted,
-    fontSize: 14,
-  },
-  claimIdRow: {
-    marginTop: 16,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#DDD9D0',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  label: {
-    color: COLORS.muted,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
-  claimId: {
-    marginTop: 5,
-    color: COLORS.primary,
-    fontSize: 15,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
-  pointsBox: {
-    alignItems: 'flex-end',
-  },
-  points: {
-    color: COLORS.ink,
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  pointsLabel: {
-    marginTop: 1,
-    color: COLORS.muted,
-    fontSize: 10,
-    fontWeight: '800',
-  },
+  page: { flex: 1, backgroundColor: COLORS.parchment },
+  list: { paddingHorizontal: 20, paddingBottom: 24 },
+  heading: { backgroundColor: COLORS.parchment },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, marginBottom: 14 },
+  title: { flex: 1, color: COLORS.ink, fontWeight: '800' },
+  balanceCard: { width: '100%', backgroundColor: COLORS.primary, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  balanceCopy: { flex: 1 },
+  redeemButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 22, backgroundColor: COLORS.white },
+  redeemDisabled: { opacity: 0.6 },
+  redeemText: { color: COLORS.primary, fontSize: 15, fontWeight: '800' },
+  balanceLabel: { color: COLORS.primarySoft, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 },
+  balanceValue: { color: COLORS.white, fontWeight: '800', marginTop: 8 },
+  filters: { flexDirection: 'row', backgroundColor: COLORS.border, borderRadius: 12, padding: 3 },
+  tabFilter: { flex: 1, minHeight: 44, borderRadius: 9, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4 },
+  unclaimedTab: { flex: 1.7 },
+  filterText: { color: COLORS.muted, fontSize: 12, fontWeight: '700', textAlign: 'center' },
+  selected: { backgroundColor: COLORS.primary },
+  selectedText: { color: COLORS.white, fontSize: 13, fontWeight: '700' },
+  rangeToolbar: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6 },
+  rangeHint: { flex: 1 },
+  rangeIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primarySoft },
+  dateSection: { marginTop: 12, marginBottom: 12 },
+  dateTitle: { color: COLORS.ink, fontSize: 16, fontWeight: '800', marginBottom: 8 },
+  dateLine: { height: 1, backgroundColor: COLORS.border },
+  card: { backgroundColor: COLORS.card, borderRadius: 18, padding: 16, marginBottom: 12 },
+  readyCard: { borderWidth: 1, borderColor: COLORS.primaryBorder },
+  pressed: { opacity: 0.78 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 10, marginBottom: 8 },
+  cardTitle: { flex: 1, fontSize: 17, fontWeight: '800', color: COLORS.ink },
+  earned: { fontSize: 17, fontWeight: '800', color: COLORS.successText },
+  spent: { fontSize: 17, fontWeight: '800', color: COLORS.primary },
+  detail: { fontSize: 14, color: COLORS.ink, lineHeight: 22, flexShrink: 1 },
+  link: { color: COLORS.primary, fontWeight: '700', fontSize: 14, marginTop: 4 },
+  note: { color: COLORS.muted, fontSize: 12, lineHeight: 17, marginVertical: 6 },
+  error: { color: COLORS.primary },
+  rangeOverlay: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.4)' },
+  rangeDialog: { width: '100%', maxWidth: 520, maxHeight: '90%', backgroundColor: COLORS.card, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+  rangeForm: { padding: 20 },
+  rangeTitle: { fontSize: 22, fontWeight: '800', color: COLORS.ink },
+  rangeField: { marginTop: 12 },
+  dateInputRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  dateInput: { flex: 1 },
+  rangeInput: { minHeight: 46, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginTop: 4, fontSize: 16, color: COLORS.ink, backgroundColor: COLORS.white },
+  calendarIcon: { width: 46, height: 46, marginTop: 4, borderRadius: 10, backgroundColor: COLORS.primarySoft, justifyContent: 'center', alignItems: 'center' },
+  rangeActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, marginTop: 16 },
+  actionButton: { borderRadius: 14, paddingVertical: 10, paddingHorizontal: 16, backgroundColor: COLORS.white },
 });

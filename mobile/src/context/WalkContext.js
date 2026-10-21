@@ -224,7 +224,7 @@ export function WalkProvider({ children, storageId }) {
     startWalk, stopWalk, pauseWalk, resumeWalk, pedometerStatus, isPaused: status === 'paused', clearError: () => setError(''),
     isWalking: status !== 'idle', dailyMeters, dailyPoints: walkingPoints(dailyMeters), streak, todayActive,
     dailyGoalKm: goalKm, setDailyGoalKm, syncStatus, syncNow,
-    claimVerifiedReward, claimVenueCheckIn, pointRecords,
+    claimVerifiedReward, claimVenueCheckIn, pointRecords, walkDays: metersByDay, goalKmFor,
     dailyActivityPoints: dailyActivityPoints(dailyMeters, pointRecords, today),
     dailyGoalPoints: todayRecords.some((r) => r.type === 'daily_goal') ? 20 : 0,
     dailyCheckInPoints: todayRecords.some((r) => r.type === 'venue_checkin') ? 12 : 0,
