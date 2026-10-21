@@ -124,6 +124,66 @@ test('awards: the app can\'t award vet checks, council registration or check-ins
   }
 });
 
+// ---- Check-ins (vet check / council registration) ----
+
+const checkinDoc = (type, reference, extra = {}) => ({ type, reference, status: 'pending', submittedAt: serverTimestamp(), tzOffsetMin: TZ, ...extra });
+const vetId = 'vet-1761090000000';
+const councilId = 'council-1761090000000';
+
+test('check-ins: a user can send a pending check-in with a reference number, once', async () => {
+  const db = as('alice');
+  await assertSucceeds(setDoc(doc(db, path('alice', 'checkins', vetId)), checkinDoc('vet_check', 'INV-20491')));
+  await assertSucceeds(setDoc(doc(db, path('alice', 'checkins', councilId)), checkinDoc('council_registration', 'MEL 2026/1183')));
+  await assertFails(updateDoc(doc(db, path('alice', 'checkins', vetId)), { status: 'approved' }), 'users can\'t approve their own');
+  await assertFails(updateDoc(doc(db, path('alice', 'checkins', vetId)), { reference: 'OTHER-1' }));
+  await assertFails(deleteDoc(doc(db, path('alice', 'checkins', vetId))));
+  const other = await as('bob');
+  await assertFails(getDoc(doc(other, path('alice', 'checkins', vetId))));
+  await assertFails(setDoc(doc(other, path('alice', 'checkins', 'vet-1761090000001')), checkinDoc('vet_check', 'INV-1')));
+});
+
+test('check-ins: already-approved, odd types, bad references and bad IDs are rejected', async () => {
+  const db = as('alice');
+  await assertFails(setDoc(doc(db, path('alice', 'checkins', vetId)), checkinDoc('vet_check', 'INV-1', { status: 'approved' })));
+  await assertFails(setDoc(doc(db, path('alice', 'checkins', vetId)), checkinDoc('venue_checkin', 'INV-1')));
+  for (const reference of ['', 'ab', 'x'.repeat(41), '<script>', ' INV-1']) {
+    await assertFails(setDoc(doc(db, path('alice', 'checkins', vetId)), checkinDoc('vet_check', reference)), `reference "${reference}"`);
+  }
+  await assertFails(setDoc(doc(db, path('alice', 'checkins', 'anything')), checkinDoc('vet_check', 'INV-1')));
+  await assertFails(setDoc(doc(db, path('alice', 'checkins', vetId)), checkinDoc('vet_check', 'INV-1', { submittedAt: new Date() })));
+  await assertFails(setDoc(doc(db, path('alice', 'checkins', vetId)), checkinDoc('vet_check', 'INV-1', { points: 200 })));
+});
+
+test('check-ins: points are only awarded for an approved check-in, at its amount, once', async () => {
+  const db = as('alice');
+  const vetAward = { type: 'vet_check', points: 200, date: day(0), checkinId: vetId };
+  await seed(path('alice', 'checkins', vetId), { type: 'vet_check', reference: 'INV-20491', status: 'pending', submittedAt: new Date(), tzOffsetMin: TZ });
+  await assertFails(awardBatch(db, 'alice', `checkin:${vetId}`, vetAward, { awarded: increment(200) }), 'still pending');
+  await seed(path('alice', 'checkins', vetId), { type: 'vet_check', reference: 'INV-20491', status: 'rejected', submittedAt: new Date(), tzOffsetMin: TZ });
+  await assertFails(awardBatch(db, 'alice', `checkin:${vetId}`, vetAward, { awarded: increment(200) }), 'rejected');
+  await seed(path('alice', 'checkins', vetId), { type: 'vet_check', reference: 'INV-20491', status: 'approved', submittedAt: new Date(), tzOffsetMin: TZ });
+  await assertFails(awardBatch(db, 'alice', `checkin:${vetId}`, { ...vetAward, points: 300 }, { awarded: increment(300) }), 'wrong amount');
+  await assertFails(awardBatch(db, 'alice', `checkin:${vetId}`, { ...vetAward, type: 'council_registration', points: 300 }, { awarded: increment(300) }), 'wrong type');
+  await assertFails(awardBatch(db, 'alice', 'checkin:other', vetAward, { awarded: increment(200) }), 'ID must match the check-in');
+  await assertSucceeds(awardBatch(db, 'alice', `checkin:${vetId}`, vetAward, { awarded: increment(200) }));
+  await assertFails(awardBatch(db, 'alice', `checkin:${vetId}`, vetAward, { awarded: increment(200) }), 'only once');
+  await assertFails(awardBatch(db, 'alice', `goal:${day(0)}`, { type: 'daily_goal', points: 20, date: day(0), checkinId: vetId }, { awarded: increment(20) }));
+});
+
+test('check-ins: council points carry the registration number from the approved check-in', async () => {
+  const db = as('alice');
+  await seed(path('alice', 'checkins', councilId), { type: 'council_registration', reference: 'MEL-1183', status: 'approved', submittedAt: new Date(), tzOffsetMin: TZ });
+  const award = { type: 'council_registration', points: 300, date: day(0), checkinId: councilId };
+  await assertFails(awardBatch(db, 'alice', `checkin:${councilId}`, { ...award, cycleId: 'OTHER' }, { awarded: increment(300) }));
+  await assertSucceeds(awardBatch(db, 'alice', `checkin:${councilId}`, { ...award, cycleId: 'MEL-1183' }, { awarded: increment(300) }));
+});
+
+test('check-ins: another user\'s approved check-in can\'t be used', async () => {
+  await seed(path('bob', 'checkins', vetId), { type: 'vet_check', reference: 'INV-1', status: 'approved', submittedAt: new Date(), tzOffsetMin: TZ });
+  const db = as('alice');
+  await assertFails(awardBatch(db, 'alice', `checkin:${vetId}`, { type: 'vet_check', points: 200, date: day(0), checkinId: vetId }, { awarded: increment(200) }));
+});
+
 test('awards and wallet: neither can change without the other', async () => {
   const db = as('alice');
   await assertFails(setDoc(doc(db, path('alice', 'awards', `goal:${day(0)}`)), { type: 'daily_goal', points: 20, date: day(0), at: serverTimestamp(), tzOffsetMin: TZ }));
@@ -207,7 +267,8 @@ test('deletion: nothing can be deleted until the account is marked as being dele
 test('deletion: once marked, all records can be deleted, then the profile', async () => {
   const db = await aliceWithEverything();
   await assertSucceeds(updateDoc(doc(db, 'users/alice'), { deleting: true }));
-  for (const p of [path('alice', 'awards', `goal:${day(0)}`), path('alice', 'walkState', 'summary'), path('alice', 'walkState', 'wallet'), path('alice', 'walkState', 'points')]) {
+  await seed(path('alice', 'checkins', vetId), { type: 'vet_check', reference: 'INV-1', status: 'pending', submittedAt: new Date(), tzOffsetMin: TZ });
+  for (const p of [path('alice', 'awards', `goal:${day(0)}`), path('alice', 'checkins', vetId), path('alice', 'walkState', 'summary'), path('alice', 'walkState', 'wallet'), path('alice', 'walkState', 'points')]) {
     await assertSucceeds(deleteDoc(doc(db, p)));
   }
   await assertSucceeds(deleteDoc(doc(db, 'users/alice')));

@@ -27,12 +27,19 @@ the application's trusted venue list: `{ id, latitude, longitude, radiusMeters }
 The same venue cannot award twice today; another venue cannot bypass the 12-point
 daily cap. Connect this API when implementing the venue check-in screen.
 
-`claimVerifiedReward({ type, id, verified: true, cycleId? })` accepts `vet_check`
-or `council_registration`. Use a unique verified event ID; registrations also need
-a stable cycle ID. It returns `{ awarded, reason }`. Connect only after successful
-verification. This repository has no veterinary or council verification flow yet.
-A client boolean is not proof: production verification and enforcement across
-devices must be performed by a trusted backend.
+Vet check-ups and council registration use check-ins (`src/services/checkins.js`,
+Home → Check in). The owner enters the reference number from their vet or
+council and swipes to send it; it's saved as a `pending` check-in. A team member
+checks the reference and approves it in the Firebase console (steps in
+`firebase/README.md`). The app then awards the points through `awardPoints`
+(so the yearly limits apply) as `checkin:<checkinId>`, and the Firestore rules
+only accept that award for an approved check-in. This is an honest-but-limited
+check: it relies on the team actually checking each reference.
+Guests can't send check-ins, since there's no account to review.
+
+`claimVerifiedReward({ type, id, verified: true, cycleId? })` is still there for
+a future trusted verifier, but the rules refuse vet/council awards without an
+approved check-in.
 
 Streak bonuses: +20 at a 7-day streak and +100 at 30 days, each once per account,
 outside the Daily Activity cap.
@@ -47,7 +54,7 @@ limits on Google's servers (see `firebase/README.md`):
 - each award is its own record (`goal:<date>`, `streak:7`, `streak:30`) with a fixed
   amount, so it can't be repeated or inflated;
 - claims must match the reward price and can't overspend the balance;
-- vet check, council registration and venue check-in can't be created by the app
-  until a trusted verifier exists, so `claimVerifiedReward` is refused by the rules.
+- vet check and council registration points need a check-in approved by the team;
+  venue check-in can't be created by the app until a trusted verifier exists.
 
 The rules can't tell whether GPS distance is genuine; that needs a server or App Check.

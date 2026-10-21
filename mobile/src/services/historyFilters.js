@@ -35,7 +35,8 @@ export function compileHistoryRange(input) {
 
 // The points an entry earned or spent, as a positive number.
 function entryPoints(entry) {
-  if (entry.type === 'walk' || entry.type === 'bonus') return entry.points;
+  // Check-ins only count once their points have been added.
+  if (entry.type === 'walk' || entry.type === 'bonus' || entry.type === 'checkin') return entry.points;
   if (entry.type === 'claim') return entry.cost;
   return null;
 }

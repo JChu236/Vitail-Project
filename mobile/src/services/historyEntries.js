@@ -5,7 +5,7 @@ const BONUS_LABELS = {
   streak_7: '7-day streak bonus',
   streak_30: '30-day streak bonus',
   venue_checkin: 'Venue check-in',
-  vet_check: 'Vet check',
+  vet_check: 'Vet check-up',
   council_registration: 'Council registration',
 };
 
@@ -65,11 +65,38 @@ function walkRows(walkDays, walks) {
   return rows;
 }
 
+// Check-ins: vet check / council registration requests (with their review status
+// and, once approved, the points they added) and venue check-in awards.
+function checkinRows(checkins, awards) {
+  const awardFor = new Map(awards.filter((a) => a?.checkinId).map((a) => [a.checkinId, a]));
+  const requests = checkins
+    .filter((c) => c && typeof c.id === 'string' && typeof c.type === 'string')
+    .map((c) => {
+      const award = awardFor.get(c.id);
+      return {
+        id: `checkin:${c.id}`, type: 'checkin', checkinType: c.type, status: award ? 'approved' : c.status || 'pending',
+        reference: c.reference, reviewNote: c.reviewNote, atMs: c.submittedAt,
+        points: award ? award.points : null, awardedAt: award?.at ?? null,
+      };
+    });
+  const venues = awards
+    .filter((a) => a?.type === 'venue_checkin' && Number.isFinite(a.points))
+    .map((a) => ({
+      id: `checkin:${a.id}`, type: 'checkin', checkinType: 'venue_checkin', status: 'approved', venueId: a.venueId,
+      atMs: Number.isFinite(a.at) ? a.at : dayTimestamp(a.date), points: a.points, awardedAt: a.at,
+    }));
+  return [...requests, ...venues];
+}
+
 // Builds the History rows: one per saved walk (plus "Earlier walking" for any day
-// distance without walk records), point awards (goal, streak, other bonuses) and claims.
-export function buildHistoryEntries({ walkDays = {}, walks = [], awards = [], claims = [] }) {
+// distance without walk records), point awards (goal, streak, other bonuses),
+// check-ins and claims.
+export function buildHistoryEntries({ walkDays = {}, walks = [], awards = [], claims = [], checkins = [] }) {
+  const checkinIds = new Set(checkins.map((c) => c?.id));
   const bonuses = awards
     .filter((award) => award && Number.isFinite(award.points) && award.points > 0)
+    // Shown on their check-in row instead.
+    .filter((award) => award.type !== 'venue_checkin' && !(award.checkinId && checkinIds.has(award.checkinId)))
     .map((award) => ({
       id: `bonus:${award.id}`, type: 'bonus', bonusType: award.type, date: award.date,
       atMs: Number.isFinite(award.at) ? award.at : dayTimestamp(award.date), points: award.points,
@@ -78,12 +105,13 @@ export function buildHistoryEntries({ walkDays = {}, walks = [], awards = [], cl
     id: `claim:${claim.claimId}`, type: 'claim', atMs: Date.parse(claim.createdAt),
     merchant: claim.cafeName, item: claim.rewardName, cost: claim.points, claim,
   }));
-  return [...walkRows(walkDays, walks), ...bonuses, ...rewardClaims];
+  return [...walkRows(walkDays, walks), ...bonuses, ...checkinRows(checkins, awards), ...rewardClaims];
 }
 
 export function matchesHistoryTab(entry, tab) {
   if (tab === 'all') return true;
   if (tab === 'walk') return entry.type === 'walk' || entry.type === 'bonus';
+  if (tab === 'checkin') return entry.type === 'checkin';
   if (tab === 'claim') return entry.type === 'claim';
   if (tab === 'unclaimed') return entry.type === 'claim' && entry.claim?.status === 'ready';
   return false;

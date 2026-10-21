@@ -13,7 +13,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow Vitail to track your walk distance and calculate walking points."
+          "locationWhenInUsePermission": "Allow Vitail to track your walk distance, calculate walking points and confirm you are at the cafe when claiming a reward."
         }
       ],
       [

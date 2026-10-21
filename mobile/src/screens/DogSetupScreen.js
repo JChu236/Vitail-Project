@@ -24,6 +24,7 @@ import { DEFAULT_AVATAR_BG, DefaultAvatarIcon } from '../components/DogAvatarBut
 import { suggestWalkGoal, suggestWalkGoalRange } from '../services/walkGoal';
 import { ageInMonths, birthdayError } from '../services/dogAge';
 import { toIsoDate } from '../services/historyCalendar';
+import { MAX_DOG_NAME } from '../services/names';
 import { COLORS } from '../theme/colors';
 
 
@@ -218,6 +219,7 @@ export default function DogSetupScreen() {
                     value={form.name}
                     onChangeText={(v) => setField('name', sanitizeAlpha(v))}
                     placeholder="Dog's name"
+                  maxLength={MAX_DOG_NAME}
                     placeholderTextColor={COLORS.muted}
                     autoCapitalize="words"
                   />

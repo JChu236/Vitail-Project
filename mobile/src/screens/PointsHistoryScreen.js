@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, FlatList, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -10,10 +10,11 @@ import RangeSlider from '../components/RangeSlider';
 import { formatDateTyping, fromIsoDate, normalizeDateInput, toIsoDate } from '../services/historyCalendar';
 import { EMPTY_HISTORY_RANGE, compileHistoryRange, matchesHistoryRange, rangeIsActive, sliderMax } from '../services/historyFilters';
 import { groupHistoryRows } from '../services/historyGroups';
+import { CHECKIN_LABELS, checkinStatusLabel } from '../services/checkins';
 import { bonusLabel, buildHistoryEntries, formatDuration, formatHistoryTime, matchesHistoryTab } from '../services/historyEntries';
 import { COLORS } from '../theme/colors';
 
-const TABS = [['all', 'All'], ['walk', 'Walks'], ['claim', 'Claims']];
+const TABS = [['all', 'All'], ['walk', 'Walks'], ['checkin', 'Check-ins'], ['claim', 'Claims']];
 const DATE_FIELDS = [
   ['from', 'From date'],
   ['to', 'To date (inclusive)'],
@@ -21,8 +22,8 @@ const DATE_FIELDS = [
 const POINT_KINDS = [['earned', 'Points earned'], ['spent', 'Points spent']];
 const SLIDER_STEP = 10;
 
-export default function PointsHistoryScreen({ navigation }) {
-  const { walkDays, walks, pointRecords, ready: walkReady, error } = useWalk();
+export default function PointsHistoryScreen({ navigation, route }) {
+  const { walkDays, walks, pointRecords, checkins, ready: walkReady, error } = useWalk();
   const { claims, balance, ready: rewardsReady } = useRewards();
   const ready = walkReady && rewardsReady;
   const [filter, setFilter] = useState('all');
@@ -41,6 +42,10 @@ export default function PointsHistoryScreen({ navigation }) {
   const morph = (expanded, collapsed) => scrollY.interpolate({ inputRange: [0, 140], outputRange: [expanded, collapsed], extrapolate: 'clamp' });
   const scrollToTop = () => { scrollY.setValue(0); listRef.current?.scrollToOffset({ offset: 0, animated: false }); };
   const selectFilter = (next) => { setFilter(next); scrollToTop(); };
+  // Opened from the Check in page: show the Check-ins tab.
+  useEffect(() => {
+    if (route?.params?.tab) { setFilter(route.params.tab); navigation.setParams({ tab: undefined }); }
+  }, [route?.params?.tab]);
   const openRange = () => {
     setDraftRange({ ...rangeInput, max: rangeInput.max ?? pointsTop, min: Math.min(rangeInput.min, pointsTop) });
     setRangeError(''); setCalendarField(null); setRangeOpen(true);
@@ -64,7 +69,7 @@ export default function PointsHistoryScreen({ navigation }) {
     } catch (failure) { setRangeError(failure.message); }
   };
 
-  const records = buildHistoryEntries({ walkDays, walks, awards: pointRecords, claims })
+  const records = buildHistoryEntries({ walkDays, walks, awards: pointRecords, claims, checkins })
     .filter((entry) => matchesHistoryTab(entry, filter))
     .filter((entry) => matchesHistoryRange(entry, range));
   const groupedRows = groupHistoryRows(records);
@@ -74,8 +79,8 @@ export default function PointsHistoryScreen({ navigation }) {
     <View style={styles.filters}>
       {TABS.map(([id, label]) => (
         <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: filter === id }} onPress={() => selectFilter(id)}
-          style={[styles.tabFilter, filter === id && styles.selected]}>
-          <Text style={filter === id ? styles.selectedText : styles.filterText}>{label}</Text>
+          style={[styles.tabFilter, id === 'checkin' && styles.checkinTab, filter === id && styles.selected]}>
+          <Text numberOfLines={1} style={filter === id ? styles.selectedText : styles.filterText}>{label}</Text>
         </Pressable>
       ))}
       <Pressable accessibilityRole="button" accessibilityState={{ selected: filter === 'unclaimed' }} accessibilityLabel={`Unclaimed Rewards, ${pendingClaims} waiting`}
@@ -124,6 +129,7 @@ export default function PointsHistoryScreen({ navigation }) {
   const emptyText = !ready ? 'Loading history…'
     : rangeActive ? 'No records match these ranges. Change or reset your filters.'
       : filter === 'unclaimed' ? 'No rewards waiting for collection.'
+        : filter === 'checkin' ? 'No check-ins yet. Tap "Check in" on the Home screen to claim vet or council points.'
         : 'No records yet. Walks, bonuses and reward claims will appear here.';
 
   function renderItem({ item }) {
@@ -160,6 +166,29 @@ export default function PointsHistoryScreen({ navigation }) {
             <Text style={styles.earned}>+{item.points} pts</Text>
           </View>
           <Text style={styles.detail}>Date earned: {formatHistoryTime(item.atMs)}</Text>
+        </View>
+      );
+    }
+    if (item.type === 'checkin') {
+      const statusStyle = { approved: styles.statusApproved, rejected: styles.statusRejected }[item.status] || styles.statusPending;
+      return (
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <Text style={styles.cardTitle}>{CHECKIN_LABELS[item.checkinType] || 'Check-in'}</Text>
+            {Number.isFinite(item.points)
+              ? <Text style={styles.earned}>+{item.points} pts</Text>
+              : <Text style={[styles.statusPill, statusStyle]}>{checkinStatusLabel(item.status)}</Text>}
+          </View>
+          {item.checkinType === 'venue_checkin'
+            ? <Text style={styles.detail}>Checked in: {formatHistoryTime(item.atMs)}</Text>
+            : <>
+              <Text style={styles.detail}>Sent: {formatHistoryTime(item.atMs)}</Text>
+              <Text style={styles.detail}>Reference: {item.reference}</Text>
+              <Text style={styles.detail}>Status: {checkinStatusLabel(item.status)}
+                {item.status === 'approved' && !Number.isFinite(item.points) ? ' · adding points…' : ''}</Text>
+              {Number.isFinite(item.awardedAt) ? <Text style={styles.detail}>Points added: {formatHistoryTime(item.awardedAt)}</Text> : null}
+              {item.reviewNote ? <Text style={styles.detail}>Note: {item.reviewNote}</Text> : null}
+            </>}
         </View>
       );
     }
@@ -286,6 +315,7 @@ const styles = StyleSheet.create({
   filters: { flexDirection: 'row', backgroundColor: COLORS.border, borderRadius: 12, padding: 3 },
   tabFilter: { flex: 1, minHeight: 44, borderRadius: 9, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4 },
   unclaimedTab: { flex: 1.7 },
+  checkinTab: { flex: 1.45 },
   filterText: { color: COLORS.muted, fontSize: 12, fontWeight: '700', textAlign: 'center' },
   selected: { backgroundColor: COLORS.primary },
   selectedText: { color: COLORS.white, fontSize: 13, fontWeight: '700' },
@@ -302,6 +332,10 @@ const styles = StyleSheet.create({
   cardTitle: { flex: 1, fontSize: 17, fontWeight: '800', color: COLORS.ink },
   earned: { fontSize: 17, fontWeight: '800', color: COLORS.successText },
   spent: { fontSize: 17, fontWeight: '800', color: COLORS.primary },
+  statusPill: { fontSize: 12, fontWeight: '800', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 4, overflow: 'hidden' },
+  statusPending: { color: COLORS.secondary, backgroundColor: COLORS.secondarySoft },
+  statusApproved: { color: COLORS.successText, backgroundColor: COLORS.successSoft },
+  statusRejected: { color: COLORS.primary, backgroundColor: COLORS.primarySoft },
   detail: { fontSize: 14, color: COLORS.ink, lineHeight: 22, flexShrink: 1 },
   link: { color: COLORS.primary, fontWeight: '700', fontSize: 14, marginTop: 4 },
   note: { color: COLORS.muted, fontSize: 12, lineHeight: 17, marginVertical: 6 },
