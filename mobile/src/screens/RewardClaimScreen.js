@@ -179,7 +179,7 @@ function SwipeToCollect({ onComplete, disabled = false }) {
 }
 
 export default function RewardClaimScreen() {
-  const { ready, error, claims, createClaim, markCollected } = useRewards();
+  const { ready, error, claims, createClaim, markCollected, balance, canAfford } = useRewards();
   const route = useRoute();
 
   const [selectedCafe, setSelectedCafe] = useState(null);
@@ -331,6 +331,11 @@ export default function RewardClaimScreen() {
         <DogAvatarButton />
       </View>
 
+      <View style={styles.balanceCard} accessibilityLiveRegion="polite">
+        <Text style={styles.balanceLabel}>YOUR BALANCE</Text>
+        <Text style={styles.balanceValue}>{ready ? `${balance.toLocaleString()} pts` : '…'}</Text>
+      </View>
+
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {claimError ? <Text style={styles.error}>{claimError}</Text> : null}
 
@@ -359,31 +364,43 @@ export default function RewardClaimScreen() {
         <View style={styles.rewardsSection}>
           <Text style={styles.sectionTitle}>Available Rewards</Text>
 
-          {selectedCafe.rewards.map((reward) => (
-            <Pressable
-              key={reward.id}
-              style={({ pressed }) => [
-                styles.rewardCard,
-                selectedReward?.id === reward.id && styles.selectedReward,
-                pressed && styles.pressed,
-              ]}
-              onPress={() => setSelectedReward(reward)}
-            >
-              <View>
-                <Text style={styles.rewardName}>{reward.name}</Text>
-                <Text style={styles.rewardPoints}>{reward.points} pts</Text>
-              </View>
-            </Pressable>
-          ))}
+          {selectedCafe.rewards.map((reward) => {
+            const affordable = canAfford(reward.points);
+            return (
+              <Pressable
+                key={reward.id}
+                disabled={!affordable}
+                style={({ pressed }) => [
+                  styles.rewardCard,
+                  selectedReward?.id === reward.id && styles.selectedReward,
+                  !affordable && styles.rewardCardLocked,
+                  pressed && styles.pressed,
+                ]}
+                onPress={() => { setSelectedReward(reward); setClaimError(''); }}
+                accessibilityState={{ disabled: !affordable }}
+                accessibilityLabel={affordable
+                  ? `${reward.name}, ${reward.points} points`
+                  : `${reward.name}, ${reward.points} points, need ${reward.points - balance} more`}
+              >
+                <View>
+                  <Text style={styles.rewardName}>{reward.name}</Text>
+                  <Text style={styles.rewardPoints}>{reward.points} pts</Text>
+                </View>
+                {ready && !affordable ? (
+                  <Text style={styles.needMore}>Need {reward.points - balance} more pts</Text>
+                ) : null}
+              </Pressable>
+            );
+          })}
         </View>
       ) : null}
 
       {selectedReward ? (
         <Pressable
-          disabled={!ready}
+          disabled={!ready || !canAfford(selectedReward.points)}
           style={({ pressed }) => [
             styles.confirmButton,
-            !ready && styles.disabledButton,
+            (!ready || !canAfford(selectedReward.points)) && styles.disabledButton,
             pressed && styles.pressed,
           ]}
           onPress={confirmReward}
@@ -468,6 +485,38 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 18,
     marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  rewardCardLocked: {
+    opacity: 0.55,
+  },
+  needMore: {
+    color: '#CD533B',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  balanceCard: {
+    marginTop: 16,
+    backgroundColor: '#0F4C81',
+    borderRadius: 18,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  balanceLabel: {
+    color: '#BDD0E1',
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 1.1,
+  },
+  balanceValue: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: '800',
   },
   rewardName: {
     fontSize: 16,

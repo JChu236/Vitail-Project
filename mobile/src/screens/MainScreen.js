@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useWalk } from '../context/WalkContext';
 import { useDogProfile } from '../context/DogProfileContext';
 import { useUserProfile } from '../context/UserProfileContext';
+import { useRewards } from '../context/RewardContext';
 import {
   Pressable,
   SafeAreaView,
@@ -59,11 +60,12 @@ function ProgressBar({ value, color = COLORS.blue }) {
 
 export default function MainScreen({ navigation }) {
   const {
-    dailyMeters, dailyPoints, totalPoints, startWalk, isWalking, ready, error, streak, todayActive,
+    dailyMeters, dailyPoints, startWalk, isWalking, ready, error, streak, todayActive,
     dailyGoalKm: dailyGoal, setDailyGoalKm, syncStatus, syncNow,
     dailyActivityPoints, dailyVerificationPoints, dailyGoalPoints, dailyCheckInPoints,
   } = useWalk();
   const { dog } = useDogProfile();
+  const { balance } = useRewards();
   const { name: userName } = useUserProfile();
 
   const [editingGoal, setEditingGoal] = useState(false);
@@ -221,8 +223,8 @@ export default function MainScreen({ navigation }) {
           accessibilityLabel="View and redeem rewards"
         >
           <View>
-            <Text style={styles.pointsLabel}>WALKING POINTS</Text>
-            <Text style={styles.totalPoints}>{totalPoints.toLocaleString()} pts</Text>
+            <Text style={styles.pointsLabel}>POINTS BALANCE</Text>
+            <Text style={styles.totalPoints}>{balance.toLocaleString()} pts</Text>
           </View>
           <View style={styles.todayPoints}>
             <Text style={styles.todayPointsValue}>+{dailyActivityPoints + dailyVerificationPoints}</Text>

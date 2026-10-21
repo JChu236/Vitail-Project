@@ -1,5 +1,7 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, useContext } from 'react';
+import { mergeClaims, spentPoints } from '../services/pointsCloudState';
+import { useWalk } from './WalkContext';
+import useSyncedList from './useSyncedList';
 
 const RewardContext = createContext(null);
 
@@ -30,46 +32,16 @@ const makeClaimId = (existingClaims) => {
 };
 
 export function RewardProvider({ children, storageId }) {
-  const [claims, setClaims] = useState([]);
-  const [ready, setReady] = useState(false);
-  const [error, setError] = useState('');
-
-  const storageKey = `vitail:reward-claims:v1:${storageId}`;
-
-  useEffect(() => {
-    let mounted = true;
-
-    AsyncStorage.getItem(storageKey)
-      .then((raw) => {
-        const saved = raw ? JSON.parse(raw) : [];
-
-        if (!Array.isArray(saved)) {
-          throw new Error('Invalid reward claim data');
-        }
-
-        if (mounted) {
-          setClaims(saved);
-          setReady(true);
-        }
-      })
-      .catch(() => {
-        if (mounted) {
-          setError('Could not load reward claims. Reload before creating a new claim.');
-        }
-      });
-
-    return () => {
-      mounted = false;
-    };
-  }, [storageKey]);
-
-  useEffect(() => {
-    if (!ready) return;
-
-    AsyncStorage.setItem(storageKey, JSON.stringify(claims)).catch(() => {
-      setError('Reward claim could not be saved on this device.');
-    });
-  }, [claims, ready, storageKey]);
+  // Claims are saved on the phone and synced to the account like walks (see useSyncedList).
+  const list = useSyncedList({
+    storageId, localKey: `vitail:reward-claims:v1:${storageId}`, docId: 'claims', merge: mergeClaims,
+  });
+  const { totalPoints: earnedPoints, ready: walkReady } = useWalk();
+  const claims = list.items;
+  const ready = list.ready && walkReady;
+  // Points are spent the moment a claim is made, so a claim can't be made twice with the same points.
+  const spent = spentPoints(claims);
+  const balance = Math.max(0, earnedPoints - spent);
 
   function createClaim({ cafe, reward }) {
     if (!ready) {
@@ -80,35 +52,38 @@ export function RewardProvider({ children, storageId }) {
       throw new Error('Please select a cafe and reward first.');
     }
 
-    const now = new Date().toISOString();
-    const claim = {
-      claimId: makeClaimId(claims),
-      cafeId: cafe.id,
-      cafeName: cafe.name,
-      rewardId: reward.id,
-      rewardName: reward.name,
-      points: reward.points,
-      status: 'ready',
-      createdAt: now,
-      collectedAt: null,
-    };
+    let claim = null;
+    list.update((previous) => {
+      // Re-check against the latest list so two quick taps can't overspend.
+      const available = earnedPoints - spentPoints(previous);
+      if (reward.points > available) return previous;
+      claim = {
+        claimId: makeClaimId(previous),
+        cafeId: cafe.id,
+        cafeName: cafe.name,
+        rewardId: reward.id,
+        rewardName: reward.name,
+        points: reward.points,
+        status: 'ready',
+        createdAt: new Date().toISOString(),
+        collectedAt: null,
+      };
+      return mergeClaims(previous, [claim]);
+    });
 
-    setClaims((previous) => [claim, ...previous]);
+    if (!claim) {
+      const available = Math.max(0, earnedPoints - spentPoints(list.itemsRef.current));
+      throw new Error(`Not enough points: ${reward.name} needs ${reward.points} pts and you have ${available} pts.`);
+    }
     return claim;
   }
 
   function markCollected(claimId) {
-    setClaims((previous) =>
-      previous.map((claim) =>
-        claim.claimId === claimId
-          ? {
-              ...claim,
-              status: 'collected',
-              collectedAt: new Date().toISOString(),
-            }
-          : claim
-      )
-    );
+    list.update((previous) => {
+      const target = previous.find((claim) => claim.claimId === claimId);
+      if (!target || target.status === 'collected') return previous;
+      return mergeClaims(previous, [{ ...target, status: 'collected', collectedAt: new Date().toISOString() }]);
+    });
   }
 
   function getClaim(claimId) {
@@ -119,11 +94,14 @@ export function RewardProvider({ children, storageId }) {
     <RewardContext.Provider
       value={{
         ready,
-        error,
+        error: list.error,
         claims,
         createClaim,
         markCollected,
         getClaim,
+        balance,
+        spentPoints: spent,
+        canAfford: (points) => ready && points <= balance,
       }}
     >
       {children}
