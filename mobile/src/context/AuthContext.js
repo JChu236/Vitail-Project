@@ -120,6 +120,10 @@ export function AuthProvider({ children }) {
       await setDoc(userDoc, { deleting: true }, { merge: true });
       for (const kind of ['awards', 'claims', 'walks', 'checkins']) {
         const snapshot = await getDocs(collection(db, 'users', uid, kind));
+        // Claims and check-ins also free their reference codes (codes/{code}).
+        if (kind === 'claims' || kind === 'checkins') {
+          await Promise.all(snapshot.docs.map((d) => deleteDoc(doc(db, 'codes', d.id)).catch(() => {})));
+        }
         await Promise.all(snapshot.docs.map((d) => deleteDoc(d.ref)));
       }
       for (const name of ['summary', 'wallet', 'points', 'claims']) {

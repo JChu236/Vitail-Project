@@ -55,7 +55,9 @@ export default function CheckInFormScreen({ navigation, route }) {
             <View style={[styles.card, styles.center]} accessibilityLiveRegion="polite">
               <View style={styles.doneIcon}><Ionicons name="checkmark" size={30} color={COLORS.successText} /></View>
               <Text style={styles.doneTitle}>Sent for review</Text>
-              <Text style={styles.doneText}>Reference {sent.reference}</Text>
+              <Text style={styles.fieldLabel}>CHECK-IN CODE</Text>
+              <View style={styles.codeBox}><Text style={styles.code} selectable>{sent.code}</Text></View>
+              <Text style={styles.doneText}>Your {type === 'vet_check' ? 'vet' : 'council'} reference: {sent.reference}</Text>
               <Text style={styles.doneText}>
                 We'll check it with your {type === 'vet_check' ? 'vet' : 'council'} and add +{info.points} pts once it's approved.
                 You can follow it in History under Check-ins.
@@ -150,7 +152,9 @@ const styles = StyleSheet.create({
   blockedRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   blockedText: { flex: 1, color: COLORS.ink, fontSize: 15, lineHeight: 21 },
   doneIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: COLORS.successSoft, alignItems: 'center', justifyContent: 'center' },
-  doneTitle: { color: COLORS.ink, fontSize: 20, fontWeight: '800', marginTop: 10 },
+  doneTitle: { color: COLORS.ink, fontSize: 20, fontWeight: '800', marginTop: 10, marginBottom: 12 },
+  codeBox: { backgroundColor: COLORS.parchment, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10, marginBottom: 4 },
+  code: { color: COLORS.ink, fontSize: 20, fontWeight: '800', letterSpacing: 1.5 },
   doneText: { color: COLORS.muted, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 6 },
   doneButton: { marginTop: 18, minHeight: 50, alignSelf: 'stretch', borderRadius: 18, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   doneButtonText: { color: COLORS.white, fontSize: 16, fontWeight: '800' },

@@ -75,7 +75,7 @@ function checkinRows(checkins, awards) {
       const award = awardFor.get(c.id);
       return {
         id: `checkin:${c.id}`, type: 'checkin', checkinType: c.type, status: award ? 'approved' : c.status || 'pending',
-        reference: c.reference, reviewNote: c.reviewNote, atMs: c.submittedAt,
+        code: c.code || c.id, reference: c.reference, reviewNote: c.reviewNote, atMs: c.submittedAt,
         points: award ? award.points : null, awardedAt: award?.at ?? null,
       };
     });

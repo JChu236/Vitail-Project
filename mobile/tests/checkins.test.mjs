@@ -7,8 +7,10 @@ const math = await readFile(new URL('../src/services/walkMath.js', import.meta.u
 const mathUrl = toUrl(math);
 const rules = (await readFile(new URL('../src/services/pointsRules.js', import.meta.url), 'utf8')).replace("'./walkMath'", JSON.stringify(mathUrl));
 const rulesUrl = toUrl(rules);
+const codesUrl = toUrl(await readFile(new URL('../src/services/referenceCodes.js', import.meta.url), 'utf8'));
 const source = (await readFile(new URL('../src/services/checkins.js', import.meta.url), 'utf8'))
-  .replace("'./pointsRules'", JSON.stringify(rulesUrl)).replace("'./walkMath'", JSON.stringify(mathUrl));
+  .replace("'./pointsRules'", JSON.stringify(rulesUrl)).replace("'./walkMath'", JSON.stringify(mathUrl))
+  .replace("'./referenceCodes'", JSON.stringify(codesUrl));
 const {
   CHECKIN_TYPES, normalizeReference, validReference, makeCheckinId, checkinAwardId, checkinBlockReason, checkinStatusLabel,
 } = await import(toUrl(source));
@@ -29,10 +31,12 @@ test('reference numbers are tidied and must be 3-40 letters, numbers, spaces, / 
   for (const bad of ['', 'ab', 'A'.repeat(41), '<script>', '-abc', 'inv#1', null]) assert.equal(validReference(bad), false, String(bad));
 });
 
-test('check-in IDs match the pattern the Firestore rules expect', () => {
-  assert.match(makeCheckinId('vet_check', 1761090000000), /^vet-\d{13}$/);
-  assert.match(makeCheckinId('council_registration', 1761090000000), /^council-\d{13}$/);
-  assert.equal(checkinAwardId('vet-1761090000000'), 'checkin:vet-1761090000000');
+test('each check-in gets its own reference code: VC for vet, CR for council', () => {
+  assert.match(makeCheckinId('vet_check'), /^VC[0-9A-Z]{12}$/);
+  assert.match(makeCheckinId('council_registration'), /^CR[0-9A-Z]{12}$/);
+  const a = makeCheckinId('vet_check');
+  assert.notEqual(makeCheckinId('vet_check', [a]), a);
+  assert.equal(checkinAwardId('VC8K2M4QX7P3A1'), 'checkin:VC8K2M4QX7P3A1');
 });
 
 test('only one check-in of each type can wait for review at a time', () => {

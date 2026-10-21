@@ -37,6 +37,13 @@ only accept that award for an approved check-in. This is an honest-but-limited
 check: it relies on the team actually checking each reference.
 Guests can't send check-ins, since there's no account to review.
 
+Reward claims and check-ins each get a reference code (`src/services/referenceCodes.js`):
+`VT…` for claims, `VC…` for vet check-ups, `CR…` for council registration (2 letters,
+then 6 characters from the time and 6 random). For signed-in accounts the code is the
+record's ID and is registered in `codes/{code}` in the same write; the rules refuse a
+code that already exists, and the app makes a new one and retries. Guests' claims stay
+on the device, so their codes are only unique on that device. Walks don't have codes.
+
 `claimVerifiedReward({ type, id, verified: true, cycleId? })` is still there for
 a future trusted verifier, but the rules refuse vet/council awards without an
 approved check-in.

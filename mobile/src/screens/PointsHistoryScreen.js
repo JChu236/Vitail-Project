@@ -183,7 +183,8 @@ export default function PointsHistoryScreen({ navigation, route }) {
             ? <Text style={styles.detail}>Checked in: {formatHistoryTime(item.atMs)}</Text>
             : <>
               <Text style={styles.detail}>Sent: {formatHistoryTime(item.atMs)}</Text>
-              <Text style={styles.detail}>Reference: {item.reference}</Text>
+              <Text style={styles.detail}>Check-in code: {item.code}</Text>
+              <Text style={styles.detail}>Your reference: {item.reference}</Text>
               <Text style={styles.detail}>Status: {checkinStatusLabel(item.status)}
                 {item.status === 'approved' && !Number.isFinite(item.points) ? ' · adding points…' : ''}</Text>
               {Number.isFinite(item.awardedAt) ? <Text style={styles.detail}>Points added: {formatHistoryTime(item.awardedAt)}</Text> : null}
@@ -223,7 +224,7 @@ export default function PointsHistoryScreen({ navigation, route }) {
       <FlatList ref={listRef} data={groupedRows} keyExtractor={(row) => row.id} contentContainerStyle={styles.list}
         onScroll={({ nativeEvent }) => scrollY.setValue(Math.max(0, nativeEvent.contentOffset.y))} scrollEventThrottle={16}
         ListHeaderComponent={header} stickyHeaderIndices={[0]}
-        ListFooterComponent={<View>{records.length ? <Text style={styles.note}>Times use your device timezone. Each walk shows the points it added that day (walking points max out at 40 a day).</Text> : null}<Animated.View style={{ height: morph(0, 78) }} /></View>}
+        ListFooterComponent={<Animated.View style={{ height: morph(0, 78) }} />}
         ListEmptyComponent={<Text style={styles.note}>{emptyText}</Text>}
         renderItem={renderItem} />
 

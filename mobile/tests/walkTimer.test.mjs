@@ -10,8 +10,11 @@ const math = await import(mathUrl);
 const rulesSource = (await readFile(new URL('../src/services/pointsRules.js', import.meta.url), 'utf8')).replace("'./walkMath'", JSON.stringify(mathUrl));
 const rulesUrl = 'data:text/javascript;base64,' + Buffer.from(rulesSource).toString('base64');
 const rules = await import(rulesUrl);
+const codesUrl = 'data:text/javascript;base64,' + Buffer.from(await readFile(new URL('../src/services/referenceCodes.js', import.meta.url), 'utf8')).toString('base64');
+const codes = await import(codesUrl);
 const checkinsSource = (await readFile(new URL('../src/services/checkins.js', import.meta.url), 'utf8'))
-  .replace("'./pointsRules'", JSON.stringify(rulesUrl)).replace("'./walkMath'", JSON.stringify(mathUrl));
+  .replace("'./pointsRules'", JSON.stringify(rulesUrl)).replace("'./walkMath'", JSON.stringify(mathUrl))
+  .replace("'./referenceCodes'", JSON.stringify(codesUrl));
 const checkins = await import('data:text/javascript;base64,' + Buffer.from(checkinsSource).toString('base64'));
 const require = createRequire(import.meta.url);
 const { transformSync } = require('@babel/core');
@@ -47,7 +50,7 @@ async function setup(meters = 0) {
       }
     },
     AsyncStorage: { getItem: async () => null, setItem: async () => {} },
-    ...math, ...rules, ...checkins, dayKey: () => '2026-10-07',
+    ...math, ...rules, ...checkins, ...codes, dayKey: () => '2026-10-07',
     awardPoints: (records, event) => rules.awardPoints(records, event, now),
     validFix: () => false, measureSegment: () => { throw new Error('GPS should not be required for the timer'); },
     Platform: { OS: 'web' }, Pedometer: {},

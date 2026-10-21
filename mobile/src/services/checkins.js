@@ -1,5 +1,6 @@
 import { awardPoints } from './pointsRules';
 import { dayKey } from './walkMath';
+import { makeReferenceCode } from './referenceCodes';
 
 // Check-ins: vet check-ups and council registration for now (venue check-ins
 // with geofencing later). The owner enters the reference number their vet or
@@ -7,12 +8,12 @@ import { dayKey } from './walkMath';
 // (see POINTS_RULES.md), and the app then adds the points.
 export const CHECKIN_TYPES = Object.freeze({
   vet_check: {
-    idPrefix: 'vet', label: 'Vet check-up', points: 200, limit: 'Up to twice a year',
+    label: 'Vet check-up', points: 200, limit: 'Up to twice a year',
     referenceLabel: 'VET REFERENCE NUMBER', placeholder: 'e.g. INV-20491',
     hint: "It's on your vet's invoice or receipt (invoice, transaction or consult number).",
   },
   council_registration: {
-    idPrefix: 'council', label: 'Council registration', points: 300, limit: 'Once a year',
+    label: 'Council registration', points: 300, limit: 'Once a year',
     referenceLabel: 'REGISTRATION NUMBER', placeholder: 'e.g. MEL-2026-1183',
     hint: "It's on your council's registration certificate, tag renewal or receipt.",
   },
@@ -34,8 +35,11 @@ export function validReference(value) {
   return REFERENCE.test(normalizeReference(value));
 }
 
-export function makeCheckinId(type, now = Date.now()) {
-  return `${CHECKIN_TYPES[type].idPrefix}-${now}`;
+// Each check-in's ID is its own reference code: VC… for vet check-ups, CR… for
+// council registration (see referenceCodes.js). It's shown to the owner and
+// registered in Firestore so no two check-ins share one.
+export function makeCheckinId(type, existing = [], now = Date.now()) {
+  return makeReferenceCode(type, existing, now);
 }
 
 export const checkinAwardId = (checkinId) => `checkin:${checkinId}`;

@@ -34,9 +34,10 @@ const claimDoc = (claimId, cafeId, rewardId, points) => ({
   status: 'ready', createdAt: serverTimestamp(), collectedAt: null,
 });
 
-function claimBatch(db, uid, claim, walletChange = { spent: increment(claim.points) }) {
+function claimBatch(db, uid, claim, walletChange = { spent: increment(claim.points) }, code = { kind: 'claim', uid, createdAt: serverTimestamp() }) {
   const batch = writeBatch(db);
   batch.set(doc(db, path(uid, 'claims', claim.claimId)), claim);
+  if (code) batch.set(doc(db, 'codes', claim.claimId), code);
   batch.set(doc(db, path(uid, 'walkState', 'wallet')), { lastClaim: claim.claimId, ...walletChange }, { merge: true });
   return batch.commit();
 }
@@ -127,31 +128,77 @@ test('awards: the app can\'t award vet checks, council registration or check-ins
 // ---- Check-ins (vet check / council registration) ----
 
 const checkinDoc = (type, reference, extra = {}) => ({ type, reference, status: 'pending', submittedAt: serverTimestamp(), tzOffsetMin: TZ, ...extra });
-const vetId = 'vet-1761090000000';
-const councilId = 'council-1761090000000';
+const vetId = 'VCTESTVET00001';
+const councilId = 'CRTESTCNCL0001';
 
-test('check-ins: a user can send a pending check-in with a reference number, once', async () => {
+// A check-in and its reference code, in one write (as the app sends them).
+function checkinBatch(db, uid, id, data, code = { kind: 'checkin', uid, createdAt: serverTimestamp() }) {
+  const batch = writeBatch(db);
+  batch.set(doc(db, path(uid, 'checkins', id)), { code: id, ...data });
+  if (code) batch.set(doc(db, 'codes', id), code);
+  return batch.commit();
+}
+
+test('check-ins: a user can send a pending check-in with a reference number and its own code, once', async () => {
   const db = as('alice');
-  await assertSucceeds(setDoc(doc(db, path('alice', 'checkins', vetId)), checkinDoc('vet_check', 'INV-20491')));
-  await assertSucceeds(setDoc(doc(db, path('alice', 'checkins', councilId)), checkinDoc('council_registration', 'MEL 2026/1183')));
+  await assertSucceeds(checkinBatch(db, 'alice', vetId, checkinDoc('vet_check', 'INV-20491')));
+  await assertSucceeds(checkinBatch(db, 'alice', councilId, checkinDoc('council_registration', 'MEL 2026/1183')));
   await assertFails(updateDoc(doc(db, path('alice', 'checkins', vetId)), { status: 'approved' }), 'users can\'t approve their own');
   await assertFails(updateDoc(doc(db, path('alice', 'checkins', vetId)), { reference: 'OTHER-1' }));
   await assertFails(deleteDoc(doc(db, path('alice', 'checkins', vetId))));
   const other = await as('bob');
   await assertFails(getDoc(doc(other, path('alice', 'checkins', vetId))));
-  await assertFails(setDoc(doc(other, path('alice', 'checkins', 'vet-1761090000001')), checkinDoc('vet_check', 'INV-1')));
+  await assertFails(checkinBatch(other, 'alice', 'VCTESTVET00002', checkinDoc('vet_check', 'INV-1')));
 });
 
-test('check-ins: already-approved, odd types, bad references and bad IDs are rejected', async () => {
+test('check-ins: already-approved, odd types, bad references and bad codes are rejected', async () => {
   const db = as('alice');
-  await assertFails(setDoc(doc(db, path('alice', 'checkins', vetId)), checkinDoc('vet_check', 'INV-1', { status: 'approved' })));
-  await assertFails(setDoc(doc(db, path('alice', 'checkins', vetId)), checkinDoc('venue_checkin', 'INV-1')));
+  await assertFails(checkinBatch(db, 'alice', vetId, checkinDoc('vet_check', 'INV-1', { status: 'approved' })));
+  await assertFails(checkinBatch(db, 'alice', vetId, checkinDoc('venue_checkin', 'INV-1')));
   for (const reference of ['', 'ab', 'x'.repeat(41), '<script>', ' INV-1']) {
-    await assertFails(setDoc(doc(db, path('alice', 'checkins', vetId)), checkinDoc('vet_check', reference)), `reference "${reference}"`);
+    await assertFails(checkinBatch(db, 'alice', vetId, checkinDoc('vet_check', reference)), `reference "${reference}"`);
   }
-  await assertFails(setDoc(doc(db, path('alice', 'checkins', 'anything')), checkinDoc('vet_check', 'INV-1')));
-  await assertFails(setDoc(doc(db, path('alice', 'checkins', vetId)), checkinDoc('vet_check', 'INV-1', { submittedAt: new Date() })));
-  await assertFails(setDoc(doc(db, path('alice', 'checkins', vetId)), checkinDoc('vet_check', 'INV-1', { points: 200 })));
+  await assertFails(checkinBatch(db, 'alice', 'anything', checkinDoc('vet_check', 'INV-1')));
+  await assertFails(checkinBatch(db, 'alice', councilId, checkinDoc('vet_check', 'INV-1')), 'CR code on a vet check-in');
+  await assertFails(checkinBatch(db, 'alice', vetId, checkinDoc('vet_check', 'INV-1', { submittedAt: new Date() })));
+  await assertFails(checkinBatch(db, 'alice', vetId, checkinDoc('vet_check', 'INV-1', { points: 200 })));
+  await assertFails(checkinBatch(db, 'alice', vetId, checkinDoc('vet_check', 'INV-1', { code: 'VCOTHERCODE001' })), 'code field must match');
+});
+
+// ---- Reference codes ----
+
+test('codes: every claim and check-in must register its code in the same write', async () => {
+  await aliceWithPoints(400);
+  const db = as('alice');
+  await assertFails(claimBatch(db, 'alice', claimDoc('VTNOCODE000001', 'paws-and-brew', 'dog-treat', 180), undefined, null), 'claim without code');
+  await assertFails(checkinBatch(db, 'alice', vetId, checkinDoc('vet_check', 'INV-1'), null), 'check-in without code');
+  await assertFails(claimBatch(db, 'alice', claimDoc('VTNOCODE000001', 'paws-and-brew', 'dog-treat', 180), undefined, { kind: 'claim', uid: 'bob', createdAt: serverTimestamp() }), 'code for someone else');
+  await assertFails(claimBatch(db, 'alice', claimDoc('VTNOCODE000001', 'paws-and-brew', 'dog-treat', 180), undefined, { kind: 'checkin', uid: 'alice', createdAt: serverTimestamp() }), 'wrong kind');
+  await assertFails(setDoc(doc(db, 'codes', 'VTLONELYCODE01'), { kind: 'claim', uid: 'alice', createdAt: serverTimestamp() }), 'code with no claim');
+  await assertSucceeds(claimBatch(db, 'alice', claimDoc('VTUNIQUE000001', 'paws-and-brew', 'dog-treat', 180)));
+});
+
+test('codes: a code can\'t be used twice, by the same user or anyone else', async () => {
+  await aliceWithPoints(400);
+  await seed(path('bob', 'walkState', 'summary'), { ...summary({}), updatedAt: new Date(), totalWalkingPoints: 400 });
+  const alice = as('alice');
+  const bob = as('bob');
+  await assertSucceeds(claimBatch(alice, 'alice', claimDoc('VTSAMECODE0001', 'paws-and-brew', 'dog-treat', 180)));
+  await assertFails(claimBatch(bob, 'bob', claimDoc('VTSAMECODE0001', 'paws-and-brew', 'dog-treat', 180)), 'bob reusing alice\'s code');
+  await assertSucceeds(checkinBatch(alice, 'alice', vetId, checkinDoc('vet_check', 'INV-1')));
+  await assertFails(checkinBatch(bob, 'bob', vetId, checkinDoc('vet_check', 'INV-2')), 'check-in code reused');
+  await assertFails(updateDoc(doc(alice, 'codes', 'VTSAMECODE0001'), { uid: 'bob' }), 'codes can\'t change');
+  await assertFails(deleteDoc(doc(alice, 'codes', 'VTSAMECODE0001')), 'codes can\'t be deleted');
+});
+
+test('codes: owners can look up their own codes; others only see whether a code is taken', async () => {
+  await aliceWithPoints(400);
+  await assertSucceeds(claimBatch(as('alice'), 'alice', claimDoc('VTLOOKUP000001', 'paws-and-brew', 'dog-treat', 180)));
+  const mine = await getDoc(doc(as('alice'), 'codes', 'VTLOOKUP000001'));
+  if (mine.data().uid !== 'alice' || mine.data().kind !== 'claim') throw new Error('owner lookup');
+  await assertFails(getDoc(doc(as('bob'), 'codes', 'VTLOOKUP000001')));
+  await assertSucceeds(getDoc(doc(as('bob'), 'codes', 'VTFREECODE0001')));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'codes', 'VTFREECODE0001')));
 });
 
 test('check-ins: points are only awarded for an approved check-in, at its amount, once', async () => {
@@ -204,7 +251,7 @@ async function aliceWithPoints(walkMeters, awarded = 0) {
 test('claims: a claim at the right price within the balance succeeds and spends the points', async () => {
   await aliceWithPoints(160, 20);
   const db = as('alice');
-  await assertSucceeds(claimBatch(db, 'alice', claimDoc('VT1', 'paws-and-brew', 'dog-treat', 180)));
+  await assertSucceeds(claimBatch(db, 'alice', claimDoc('VTTESTCLAIM001', 'paws-and-brew', 'dog-treat', 180)));
   const wallet = await getDoc(doc(db, path('alice', 'walkState', 'wallet')));
   if (wallet.data().spent !== 180) throw new Error(`spent ${wallet.data().spent}`);
 });
@@ -212,19 +259,19 @@ test('claims: a claim at the right price within the balance succeeds and spends 
 test('claims: claims over the balance, at the wrong price or with no matching spend are rejected', async () => {
   await aliceWithPoints(160, 20);
   const db = as('alice');
-  await assertFails(claimBatch(db, 'alice', claimDoc('VT1', 'paws-and-brew', 'coffee', 300)));
-  await assertFails(claimBatch(db, 'alice', claimDoc('VT2', 'paws-and-brew', 'coffee', 1)));
-  await assertFails(claimBatch(db, 'alice', claimDoc('VT3', 'paws-and-brew', 'dog-treat', 180), { spent: increment(0) }));
-  await assertFails(setDoc(doc(db, path('alice', 'claims', 'VT4')), claimDoc('VT4', 'paws-and-brew', 'dog-treat', 180)));
-  await assertSucceeds(claimBatch(db, 'alice', claimDoc('VT5', 'paws-and-brew', 'dog-treat', 180)));
-  await assertFails(claimBatch(db, 'alice', claimDoc('VT6', 'corner-cafe', 'cookie', 150)), 'only 0 left after the first claim');
+  await assertFails(claimBatch(db, 'alice', claimDoc('VTTESTCLAIM001', 'paws-and-brew', 'coffee', 300)));
+  await assertFails(claimBatch(db, 'alice', claimDoc('VTTESTCLAIM002', 'paws-and-brew', 'coffee', 1)));
+  await assertFails(claimBatch(db, 'alice', claimDoc('VTTESTCLAIM003', 'paws-and-brew', 'dog-treat', 180), { spent: increment(0) }));
+  await assertFails(setDoc(doc(db, path('alice', 'claims', 'VTTESTCLAIM004')), claimDoc('VTTESTCLAIM004', 'paws-and-brew', 'dog-treat', 180)));
+  await assertSucceeds(claimBatch(db, 'alice', claimDoc('VTTESTCLAIM005', 'paws-and-brew', 'dog-treat', 180)));
+  await assertFails(claimBatch(db, 'alice', claimDoc('VTTESTCLAIM006', 'corner-cafe', 'cookie', 150)), 'only 0 left after the first claim');
 });
 
 test('claims: collecting only goes from ready to collected, once, and claims can\'t be deleted', async () => {
   await aliceWithPoints(400);
   const db = as('alice');
-  await assertSucceeds(claimBatch(db, 'alice', claimDoc('VT1', 'corner-cafe', 'cookie', 150)));
-  const ref = doc(db, path('alice', 'claims', 'VT1'));
+  await assertSucceeds(claimBatch(db, 'alice', claimDoc('VTTESTCLAIM001', 'corner-cafe', 'cookie', 150)));
+  const ref = doc(db, path('alice', 'claims', 'VTTESTCLAIM001'));
   await assertFails(updateDoc(ref, { status: 'collected', collectedAt: serverTimestamp(), points: 1 }));
   await assertSucceeds(updateDoc(ref, { status: 'collected', collectedAt: serverTimestamp() }));
   await assertFails(updateDoc(ref, { status: 'ready', collectedAt: null }));
@@ -267,8 +314,11 @@ test('deletion: nothing can be deleted until the account is marked as being dele
 test('deletion: once marked, all records can be deleted, then the profile', async () => {
   const db = await aliceWithEverything();
   await assertSucceeds(updateDoc(doc(db, 'users/alice'), { deleting: true }));
-  await seed(path('alice', 'checkins', vetId), { type: 'vet_check', reference: 'INV-1', status: 'pending', submittedAt: new Date(), tzOffsetMin: TZ });
-  for (const p of [path('alice', 'awards', `goal:${day(0)}`), path('alice', 'checkins', vetId), path('alice', 'walkState', 'summary'), path('alice', 'walkState', 'wallet'), path('alice', 'walkState', 'points')]) {
+  await seed(path('alice', 'checkins', vetId), { type: 'vet_check', code: vetId, reference: 'INV-1', status: 'pending', submittedAt: new Date(), tzOffsetMin: TZ });
+  await seed(`codes/${vetId}`, { kind: 'checkin', uid: 'alice', createdAt: new Date() });
+  await seed('codes/VTBOBSCODE0001', { kind: 'claim', uid: 'bob', createdAt: new Date() });
+  await assertFails(deleteDoc(doc(db, 'codes/VTBOBSCODE0001')), 'only your own codes');
+  for (const p of [`codes/${vetId}`, path('alice', 'awards', `goal:${day(0)}`), path('alice', 'checkins', vetId), path('alice', 'walkState', 'summary'), path('alice', 'walkState', 'wallet'), path('alice', 'walkState', 'points')]) {
     await assertSucceeds(deleteDoc(doc(db, p)));
   }
   await assertSucceeds(deleteDoc(doc(db, 'users/alice')));

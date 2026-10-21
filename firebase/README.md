@@ -14,9 +14,15 @@ without needing paid Cloud Functions:
   Vet check (+200) and council registration (+300) points are only allowed for a
   check-in the team has approved (`checkin:<checkinId>`, once each). Venue
   check-ins can't be created by the app until there's a trusted way to verify them.
-- **Check-ins** (`users/{uid}/checkins/{checkinId}`): vet check-up and council
-  registration requests with the reference number the owner typed. The app can
-  only create them as `pending`; owners can't change or delete them.
+- **Check-ins** (`users/{uid}/checkins/{code}`): vet check-up and council
+  registration requests. Each has its own code (`VC…` vet, `CR…` council) and
+  the `reference` number the owner typed. The app can only create them as
+  `pending`; owners can't change or delete them.
+- **Reference codes** (`codes/{code}`): every reward claim (`VT…`) and check-in
+  code is registered here with the owner's `uid` and `kind`, in the same write
+  as the claim or check-in. A code that already exists can't be registered
+  again, so each code identifies exactly one claim or check-in across all
+  users. Walks don't have codes.
 - **Claims** (`users/{uid}/claims/{claimId}`): the price must match the reward
   list, and the balance can't go below zero. Collecting can only change a claim
   from `ready` to `collected`, once. Claims can't be deleted.
@@ -34,7 +40,12 @@ saved as `users/{uid}/checkins/{checkinId}` with `status: "pending"`. To review:
 
 1. Firebase console → **Firestore Database → Data** → `users` → the user →
    `checkins`. Pending ones have `status` = `pending`; `type` is `vet_check` or
-   `council_registration` and `reference` is the number they entered.
+   `council_registration`, `code` is the check-in's code and `reference` is the
+   number they entered. Given only a code (e.g. from a user), open
+   `codes/{code}` to see which user (`uid`) it belongs to.
+
+   Reward claims work the same way: a claim code (`VT…`) from a cafe can be
+   looked up in `codes/{code}`, then found under `users/{uid}/claims/{code}`.
 2. Check the reference with the vet clinic or council.
 3. Edit the `status` field to `approved` (or `rejected`). Optionally add a
    string field `reviewNote` with a short reason; the owner sees it in History.
