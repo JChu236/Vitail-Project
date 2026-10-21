@@ -100,7 +100,7 @@ function ReminderTimeRow({ hour, minute, onChange }) {
   );
 }
 
-function LinkRow({ icon, label, onPress }) {
+function LinkRow({ icon, label, onPress, danger = false }) {
   return (
     <Pressable
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
@@ -108,7 +108,7 @@ function LinkRow({ icon, label, onPress }) {
       accessibilityRole="button"
     >
       <RowIcon name={icon} />
-      <Text style={styles.rowLabel}>{label}</Text>
+      <Text style={[styles.rowLabel, danger && styles.rowLabelDanger]}>{label}</Text>
       <Text style={styles.chevron}>›</Text>
     </Pressable>
   );
@@ -257,6 +257,18 @@ export default function SettingsScreen({ navigation }) {
           <LinkRow icon="paw-outline" label="About Vitail" onPress={() => openLink(LINKS.about)} />
         </View>
 
+        {/* Only for signed-in accounts: guests have no password or account to delete. */}
+        {user ? (
+          <>
+            <Text style={styles.sectionLabel}>ACCOUNT</Text>
+            <View style={styles.card}>
+              <LinkRow icon="key-outline" label="Change password" onPress={() => navigation.navigate('ChangePassword')} />
+              <View style={styles.divider} />
+              <LinkRow icon="trash-outline" label="Delete account" danger onPress={() => navigation.navigate('DeleteAccount')} />
+            </View>
+          </>
+        ) : null}
+
         <Pressable
           style={({ pressed }) => [styles.logoutButton, pressed && styles.logoutButtonPressed]}
           onPress={confirmLogout}
@@ -306,6 +318,7 @@ const styles = StyleSheet.create({
   rowCopy: { flex: 1, marginRight: 10 },
   toggleLabel: { color: COLORS.ink, fontSize: 15, fontWeight: '600' },
   rowLabel: { flex: 1, color: COLORS.ink, fontSize: 15, fontWeight: '600' },
+  rowLabelDanger: { color: COLORS.primary },
   rowCaption: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
   timeValue: { color: COLORS.primary, fontSize: 15, fontWeight: '800' },
   chevron: { color: COLORS.muted, fontSize: 26, fontWeight: '400' },

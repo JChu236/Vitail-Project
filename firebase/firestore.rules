@@ -34,6 +34,15 @@ service cloud.firestore {
       return /databases/$(database)/documents/users/$(uid)/walkState/wallet;
     }
 
+    // Account deletion: the app first sets `deleting: true` on the profile. From
+    // then on the account is frozen (no new walks, awards, claims or wallet
+    // changes, and the flag can't be cleared) and its records may be deleted.
+    // The worst this allows is an empty account, same as signing up again.
+    function deleting(uid) {
+      let profile = /databases/$(database)/documents/users/$(uid);
+      return exists(profile) && get(profile).data.get('deleting', false) == true;
+    }
+
     // ---- Walks --------------------------------------------------------------
 
     // Walking points: 8 per km, floored, capped at 40 for 5 km (see POINTS_RULES.md).
@@ -132,35 +141,45 @@ service cloud.firestore {
     // ---- Paths --------------------------------------------------------------
 
     match /users/{uid} {
-      // Profile: name, dog details, onboarding flag.
-      allow read, write: if signedIn(uid);
+      // Profile: name, dog details, onboarding flag (and `deleting`, see above).
+      allow read, create: if signedIn(uid);
+      allow update: if signedIn(uid) && resource.data.get('deleting', false) != true;
+      // Last step of deleting an account, once its walks and wallet are gone.
+      allow delete: if signedIn(uid)
+        && !exists(/databases/$(database)/documents/users/$(uid)/walkState/summary)
+        && !exists(/databases/$(database)/documents/users/$(uid)/walkState/wallet);
 
       match /walkState/summary {
         allow read: if signedIn(uid);
-        allow create: if signedIn(uid) && summaryOk({}, 0);
-        allow update: if signedIn(uid) && summaryOk(resource.data.get('days', {}), resource.data.get('totalWalkingPoints', 0));
+        allow create: if signedIn(uid) && !deleting(uid) && summaryOk({}, 0);
+        allow update: if signedIn(uid) && !deleting(uid) && summaryOk(resource.data.get('days', {}), resource.data.get('totalWalkingPoints', 0));
+        allow delete: if signedIn(uid) && deleting(uid);
       }
 
       match /walkState/wallet {
         allow read: if signedIn(uid);
-        allow create: if signedIn(uid) && walletOk(uid, {});
-        allow update: if signedIn(uid) && walletOk(uid, resource.data);
+        allow create: if signedIn(uid) && !deleting(uid) && walletOk(uid, {});
+        allow update: if signedIn(uid) && !deleting(uid) && walletOk(uid, resource.data);
+        allow delete: if signedIn(uid) && deleting(uid);
       }
 
       // Lists written by the app before these rules (read-only now).
       match /walkState/{legacy} {
         allow read: if signedIn(uid) && legacy in ['points', 'claims'];
+        allow delete: if signedIn(uid) && legacy in ['points', 'claims'] && deleting(uid);
       }
 
       match /awards/{awardId} {
         allow read: if signedIn(uid);
-        allow create: if signedIn(uid) && awardOk(uid, awardId);
+        allow create: if signedIn(uid) && !deleting(uid) && awardOk(uid, awardId);
+        allow delete: if signedIn(uid) && deleting(uid);
       }
 
       match /claims/{claimId} {
         allow read: if signedIn(uid);
-        allow create: if signedIn(uid) && claimOk(uid, claimId);
-        allow update: if signedIn(uid) && collectOk();
+        allow create: if signedIn(uid) && !deleting(uid) && claimOk(uid, claimId);
+        allow update: if signedIn(uid) && !deleting(uid) && collectOk();
+        allow delete: if signedIn(uid) && deleting(uid);
       }
     }
   }

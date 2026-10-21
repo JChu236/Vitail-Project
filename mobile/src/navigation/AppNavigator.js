@@ -12,6 +12,8 @@ import PointsHistoryScreen from '../screens/PointsHistoryScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import RewardClaimScreen from '../screens/RewardClaimScreen';
 import EditProfileScreen from '../screens/EditProfileScreen';
+import ChangePasswordScreen from '../screens/ChangePasswordScreen';
+import DeleteAccountScreen from '../screens/DeleteAccountScreen';
 
 const Tab = createBottomTabNavigator();
 const RootStack = createNativeStackNavigator();
@@ -79,6 +81,8 @@ export default function AppNavigator() {
           component={EditProfileScreen}
           options={{ presentation: 'modal' }}
         />
+        <RootStack.Screen name="ChangePassword" component={ChangePasswordScreen} options={{ presentation: 'modal' }} />
+        <RootStack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ presentation: 'modal' }} />
       </RootStack.Navigator>
     </NavigationContainer>
   );
