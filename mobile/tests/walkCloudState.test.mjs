@@ -19,7 +19,7 @@ test('a retried upload does not count the same walk twice', () => {
   const once = mergeWalkState({}, phone);
   const twice = mergeWalkState(once, phone);
   assert.equal(twice.days[date].meters, 2500);
-  assert.equal(twice.totalWalkingPoints, 16);
+  assert.equal(twice.totalWalkingPoints, 20, '2.5 km once, not 5 km');
 });
 
 test('two phones add their distance instead of overwriting each other', () => {

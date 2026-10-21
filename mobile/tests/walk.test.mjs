@@ -7,12 +7,12 @@ const source = await readFile(new URL('../src/services/walkMath.js', import.meta
 const { walkingPoints, distanceMeters, dayKey, validFix, measureSegment, walkStreak } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 const fix = (meters, timestamp, accuracy = 3) => ({ timestamp, coords: { latitude: 0, longitude: meters / 111194.92664455874, accuracy } });
 
-test('points are awarded per full kilometer and capped at 40', () => {
-  for (const [meters, points] of [[0, 0], [999.99, 0], [1000, 8], [1999, 8], [2000, 16], [4999, 32], [5000, 40], [9000, 40]]) {
+test('daily distance earns floored points at 8 per kilometer, capped at 40', () => {
+  for (const [meters, points] of [[0, 0], [500, 4], [999.99, 7], [1000, 8], [1800, 14], [1999, 15], [2000, 16], [4900, 39], [4999, 39], [5000, 40], [7000, 40]]) {
     assert.equal(walkingPoints(meters), points);
   }
   assert.equal(walkingPoints(600 + 400), 8, 'multiple walks share daily progress');
-  assert.equal(walkingPoints(600) + walkingPoints(400), 0, 'separate days do not combine partial kilometers');
+  assert.equal(walkingPoints(600) + walkingPoints(400), 7, 'separate days do not combine partial kilometers');
 });
 
 test('streak counts consecutive days the daily goal was met, staying alive until today ends', () => {

@@ -3,8 +3,23 @@ export function dayKey(time = Date.now()) {
   const d = new Date(time);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+export function validCoordinate(point) {
+  return Boolean(point && Number.isFinite(point.latitude) && Math.abs(point.latitude) <= 90
+    && Number.isFinite(point.longitude) && Math.abs(point.longitude) <= 180);
+}
+// 8 points per km, floored, for the day's distance up to the 5 km cap (see POINTS_RULES.md).
 export function walkingPoints(meters) {
-  return Math.min(5, Math.floor(Math.max(0, meters) / 1000)) * 8;
+  if (!Number.isFinite(meters)) return 0;
+  return Math.floor(Math.min(DAILY_CAP_METERS, Math.max(0, meters)) * 8 / 1000);
+}
+// mm:ss, or h:mm:ss once a walk passes an hour.
+export function formatElapsedTime(totalSeconds) {
+  const value = Number(totalSeconds);
+  const seconds = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+  const pad = (n) => String(n).padStart(2, '0');
+  const hours = Math.floor(seconds / 3600);
+  const clock = `${pad(Math.floor((seconds % 3600) / 60))}:${pad(seconds % 60)}`;
+  return hours ? `${pad(hours)}:${clock}` : clock;
 }
 // Consecutive days the daily goal was met, ending today — or ending yesterday
 // while today is still open, so an unwalked morning doesn't show the streak as
