@@ -14,6 +14,15 @@ import DailyGoalSlider from '../components/DailyGoalSlider';
 import DogAvatarButton from '../components/DogAvatarButton';
 import { suggestWalkGoal, suggestWalkGoalRange } from '../services/walkGoal';
 
+// Only claim "saved to your account" once Firestore has confirmed the upload.
+const SYNC_MESSAGES = {
+  local: 'Saved on this device. Sign in from Settings to save walks to your account.',
+  pending: 'Saving to your account…',
+  syncing: 'Saving to your account…',
+  synced: 'Saved to your account.',
+  error: 'Can’t reach the cloud. Walks are saved on this device and will upload automatically.',
+};
+
 const COLORS = {
   parchment: '#F0EEE9',
   blue: '#0F4C81',
@@ -51,7 +60,7 @@ function ProgressBar({ value, color = COLORS.blue }) {
 export default function MainScreen({ navigation }) {
   const {
     dailyMeters, dailyPoints, totalPoints, startWalk, isWalking, ready, error, streak, todayActive,
-    dailyGoalKm: dailyGoal, setDailyGoalKm,
+    dailyGoalKm: dailyGoal, setDailyGoalKm, syncStatus, syncNow,
   } = useWalk();
   const { dog } = useDogProfile();
   const { name: userName } = useUserProfile();
@@ -214,6 +223,14 @@ export default function MainScreen({ navigation }) {
             <Text style={styles.todayPointsLabel}>today</Text>
           </View>
         </View>
+        <View style={styles.syncRow}>
+          <Text style={styles.syncText} accessibilityLiveRegion="polite">{SYNC_MESSAGES[syncStatus]}</Text>
+          {syncStatus === 'error' ? (
+            <Pressable onPress={syncNow} accessibilityRole="button" hitSlop={8}>
+              <Text style={styles.syncRetry}>Retry</Text>
+            </Pressable>
+          ) : null}
+        </View>
 
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>Today's Progress</Text>
@@ -308,6 +325,9 @@ const styles = StyleSheet.create({
   pointsCard: { backgroundColor: COLORS.blue, borderRadius: 22, paddingHorizontal: 20, paddingVertical: 18, flexDirection: 'row', alignItems: 'center' },
   pointsLabel: { color: '#BDD0E1', fontSize: 12, fontWeight: '800', letterSpacing: 1.1 },
   totalPoints: { color: COLORS.white, fontSize: 29, fontWeight: '800', marginTop: 2 },
+  syncRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -8, paddingHorizontal: 4 },
+  syncText: { flex: 1, color: COLORS.muted, fontSize: 12 },
+  syncRetry: { color: COLORS.blue, fontSize: 12, fontWeight: '800' },
   todayPoints: { marginLeft: 'auto', alignItems: 'center', backgroundColor: '#286493', borderRadius: 16, paddingHorizontal: 15, paddingVertical: 9 },
   todayPointsValue: { color: COLORS.white, fontSize: 18, fontWeight: '800' },
   todayPointsLabel: { color: '#D7E4EF', fontSize: 11, marginTop: 1 },
