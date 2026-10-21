@@ -61,6 +61,7 @@ async function setup(meters = 0) {
   };
   // Stands in for the synced points ledger: an in-memory list with the same update() contract.
   context.mergeRecords = (a, b) => [...a, ...b];
+  context.mergeWalks = (a, b) => [...a, ...b];
   // Signed-in accounts use the Firestore ledger; here it's the same in-memory list.
   context.useCloudLedger = (...args) => context.useSyncedList(...args);
   context.useSyncedList = () => {

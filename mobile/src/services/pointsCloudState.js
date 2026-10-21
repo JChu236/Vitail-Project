@@ -63,3 +63,18 @@ export function listKey(value) {
 export function spentPoints(claims) {
   return asList(claims).reduce((sum, claim) => sum + (validClaim(claim) ? claim.points : 0), 0);
 }
+
+// Saved walks (one record per walk, for History): one entry per ID, oldest first.
+export function validWalk(walk) {
+  return isObject(walk) && typeof walk.id === 'string' && walk.id === `walk:${walk.startedAt}`
+    && /^\d{4}-\d{2}-\d{2}$/.test(walk.date)
+    && Number.isFinite(walk.startedAt) && Number.isFinite(walk.endedAt) && walk.endedAt >= walk.startedAt
+    && Number.isFinite(walk.meters) && walk.meters >= 0 && walk.meters <= 60000
+    && Number.isFinite(walk.seconds) && walk.seconds >= 0 && Number.isFinite(walk.steps) && walk.steps >= 0;
+}
+
+export function mergeWalks(a, b) {
+  const byId = new Map();
+  for (const walk of [...asList(a), ...asList(b)]) if (validWalk(walk) && !byId.has(walk.id)) byId.set(walk.id, walk);
+  return [...byId.values()].sort((x, y) => x.startedAt - y.startedAt);
+}

@@ -8,7 +8,7 @@ test('history groups mixed records newest first by local day without changing da
   const local = (day, hour) => new Date(2026, 9, day, hour).getTime();
   const records = [{ id: 'walk', type: 'walk', atMs: local(1, 23) }, { id: 'claim', type: 'claim', atMs: local(2, 0) }, { id: 'legacy', type: 'legacy-claim', atMs: local(1, 12) }];
   const before = structuredClone(records);
-  assert.equal(historyDay(local(1, 23)).label, '2026 Oct 01');
+  assert.equal(historyDay(local(1, 23)).label, 'Thu 1 Oct 2026', 'Australian-style heading');
   const rows = groupHistoryRows(records);
   assert.deepEqual(rows.map(r => r.id), ['date:2026-10-02', 'claim', 'date:2026-10-01', 'walk', 'legacy']);
   assert.deepEqual(records, before);

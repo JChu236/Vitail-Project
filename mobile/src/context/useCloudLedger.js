@@ -10,7 +10,7 @@ import { db } from '../services/firebase';
 // firebase/firestore.rules can check every change on the server.
 //
 // Same shape as useSyncedList: { ready, items, itemsRef, update, add, error, syncStatus, syncNow }.
-// `kind` is 'awards' or 'claims'; `sort` orders the list the way the app expects.
+// `kind` is 'awards', 'claims' or 'walks'; `sort` orders the list the way the app expects.
 
 const CLAIM_TIMEOUT_MS = 15000;
 const tzOffsetMin = () => -new Date().getTimezoneOffset();
@@ -18,6 +18,10 @@ const tzOffsetMin = () => -new Date().getTimezoneOffset();
 function fromAwardDoc(snapshot) {
   const data = snapshot.data({ serverTimestamps: 'estimate' });
   return { id: snapshot.id, type: data.type, points: data.points, date: data.date, at: data.at?.toMillis?.() ?? Date.now() };
+}
+
+function fromWalkDoc(snapshot) {
+  return { id: snapshot.id, ...snapshot.data() };
 }
 
 function fromClaimDoc(snapshot) {
@@ -41,13 +45,14 @@ export default function useCloudLedger({ storageId, kind, enabled, sort }) {
   useEffect(() => {
     if (!enabled) return undefined;
     return onSnapshot(collection(db, 'users', storageId, kind), { includeMetadataChanges: true }, (snapshot) => {
-      const list = sortRef.current(snapshot.docs.map(kind === 'awards' ? fromAwardDoc : fromClaimDoc));
+      const fromDoc = { awards: fromAwardDoc, claims: fromClaimDoc, walks: fromWalkDoc }[kind];
+      const list = sortRef.current(snapshot.docs.map(fromDoc));
       itemsRef.current = list;
       setItems(list);
       setReady(true);
       setSyncStatus((s) => (snapshot.metadata.hasPendingWrites ? 'pending' : s === 'error' ? s : 'synced'));
     }, () => {
-      setError(kind === 'claims' ? 'Could not load your reward claims.' : 'Could not load your points.');
+      setError({ claims: 'Could not load your reward claims.', walks: 'Could not load your walk history.' }[kind] || 'Could not load your points.');
       setSyncStatus('error');
     });
   }, [enabled, storageId, kind]);
@@ -60,6 +65,15 @@ export default function useCloudLedger({ storageId, kind, enabled, sort }) {
       type: record.type, points: record.points, date: record.date, at: serverTimestamp(), tzOffsetMin: tzOffsetMin(),
     });
     batch.set(wallet(), { awarded: increment(record.points), lastAward: record.id }, { merge: true });
+    return batch.commit();
+  }
+
+  // One record per finished walk, for History. Points still come from the day's
+  // total distance, so the rules only check the walk's shape and timing.
+  function saveWalk(walk) {
+    const { id, ...fields } = walk;
+    const batch = writeBatch(db);
+    batch.set(itemDoc(id), { ...fields, tzOffsetMin: tzOffsetMin() });
     return batch.commit();
   }
 
@@ -81,6 +95,7 @@ export default function useCloudLedger({ storageId, kind, enabled, sort }) {
       const previous = old.get(key(item));
       let write = null;
       if (!previous && kind === 'awards') write = saveAward(item);
+      else if (!previous && kind === 'walks') write = saveWalk(item);
       else if (previous && kind === 'claims' && previous.status === 'ready' && item.status === 'collected') write = collectClaim(item.claimId);
       write?.catch(() => setSyncStatus('error'));
     }

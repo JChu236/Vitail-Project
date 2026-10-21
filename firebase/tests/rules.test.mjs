@@ -228,3 +228,30 @@ test('deletion: nobody can mark or delete another user\'s account', async () => 
   await assertFails(updateDoc(doc(as('mallory'), 'users/alice'), { deleting: true }));
   await assertFails(deleteDoc(doc(as('mallory'), path('alice', 'walkState', 'summary'))));
 });
+
+// ---- Walk records ----
+
+const walkRecord = (startedAt, extra = {}) => ({
+  date: new Date(startedAt + TZ * 60000).toISOString().slice(0, 10), startedAt, endedAt: startedAt + 30 * 60000,
+  seconds: 1800, meters: 2400.5, steps: 3100, tzOffsetMin: TZ, ...extra,
+});
+
+test('walk records: a recent walk can be saved once, and only by its owner', async () => {
+  const start = Date.now() - 45 * 60000;
+  const ref = doc(as('alice'), path('alice', 'walks', `walk:${start}`));
+  await assertSucceeds(setDoc(ref, walkRecord(start)));
+  await assertFails(updateDoc(ref, { meters: 50000 }));
+  await assertFails(deleteDoc(ref));
+  await assertFails(setDoc(doc(as('mallory'), path('alice', 'walks', `walk:${start + 1}`)), walkRecord(start + 1)));
+});
+
+test('walk records: old, future, oversized or mislabelled walks are rejected', async () => {
+  const db = as('alice');
+  const save = (start, extra = {}, id = `walk:${start}`) => setDoc(doc(db, path('alice', 'walks', id)), walkRecord(start, extra));
+  const now = Date.now();
+  await assertFails(save(now - 5 * 86400000), 'more than 3 days ago');
+  await assertFails(save(now - 3600000, { endedAt: now + 3600000 }), 'ends in the future');
+  await assertFails(save(now - 3600000, { meters: 70000 }), 'over 60 km');
+  await assertFails(save(now - 3600000, {}, 'walk:123'), 'ID does not match start time');
+  await assertFails(save(now - 3600000, { points: 40 }), 'extra fields like points');
+});

@@ -73,6 +73,23 @@ service cloud.firestore {
           + pointsChange(after, before, d0) + pointsChange(after, before, d1) + pointsChange(after, before, d2);
     }
 
+    // ---- Walk records ---------------------------------------------------------
+
+    // One record per finished walk, shown in History. Points come from the day's
+    // total in walkState/summary, so this only checks the record is sensible and recent.
+    function walkRecordOk(walkId) {
+      let w = request.resource.data;
+      let now = request.time.toMillis();
+      return w.keys().hasOnly(['date', 'startedAt', 'endedAt', 'seconds', 'meters', 'steps', 'tzOffsetMin'])
+        && w.startedAt is int && w.endedAt is int && walkId == 'walk:' + string(w.startedAt)
+        && w.startedAt <= w.endedAt && w.endedAt <= now + 60000 && w.startedAt >= now - 3 * 86400000
+        && w.seconds is int && w.seconds >= 0 && w.seconds <= 86400
+        && w.meters is number && w.meters >= 0 && w.meters <= 60000
+        && w.steps is int && w.steps >= 0 && w.steps <= 200000
+        && validTz(w.tzOffsetMin)
+        && w.date in [dayKey(w.tzOffsetMin, 0), dayKey(w.tzOffsetMin, 1), dayKey(w.tzOffsetMin, 2)];
+    }
+
     // ---- Awards -------------------------------------------------------------
 
     // Amounts and record IDs for awards the app may create itself. Vet check,
@@ -167,6 +184,12 @@ service cloud.firestore {
       match /walkState/{legacy} {
         allow read: if signedIn(uid) && legacy in ['points', 'claims'];
         allow delete: if signedIn(uid) && legacy in ['points', 'claims'] && deleting(uid);
+      }
+
+      match /walks/{walkId} {
+        allow read: if signedIn(uid);
+        allow create: if signedIn(uid) && !deleting(uid) && walkRecordOk(walkId);
+        allow delete: if signedIn(uid) && deleting(uid);
       }
 
       match /awards/{awardId} {

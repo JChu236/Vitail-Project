@@ -6,22 +6,23 @@ import { useWalk } from '../context/WalkContext';
 import { useRewards } from '../context/RewardContext';
 import DogAvatarButton from '../components/DogAvatarButton';
 import HistoryCalendar from '../components/HistoryCalendar';
-import { formatDateTyping, normalizeDateInput } from '../services/historyCalendar';
-import { EMPTY_HISTORY_RANGE, compileHistoryRange, matchesHistoryRange } from '../services/historyFilters';
+import RangeSlider from '../components/RangeSlider';
+import { formatDateTyping, fromIsoDate, normalizeDateInput, toIsoDate } from '../services/historyCalendar';
+import { EMPTY_HISTORY_RANGE, compileHistoryRange, matchesHistoryRange, rangeIsActive, sliderMax } from '../services/historyFilters';
 import { groupHistoryRows } from '../services/historyGroups';
-import { bonusLabel, buildHistoryEntries, formatHistoryTime, matchesHistoryTab } from '../services/historyEntries';
+import { bonusLabel, buildHistoryEntries, formatDuration, formatHistoryTime, matchesHistoryTab } from '../services/historyEntries';
 import { COLORS } from '../theme/colors';
 
 const TABS = [['all', 'All'], ['walk', 'Walks'], ['claim', 'Claims']];
-const RANGE_FIELDS = [
-  ['from', 'From date', 'YYYY-MM-DD'],
-  ['to', 'To date (inclusive)', 'YYYY-MM-DD'],
-  ['minPoints', 'Minimum points', 'e.g. -20'],
-  ['maxPoints', 'Maximum points', 'e.g. 40'],
+const DATE_FIELDS = [
+  ['from', 'From date'],
+  ['to', 'To date (inclusive)'],
 ];
+const POINT_KINDS = [['earned', 'Points earned'], ['spent', 'Points spent']];
+const SLIDER_STEP = 10;
 
 export default function PointsHistoryScreen({ navigation }) {
-  const { walkDays, pointRecords, ready: walkReady, error } = useWalk();
+  const { walkDays, walks, pointRecords, ready: walkReady, error } = useWalk();
   const { claims, balance, ready: rewardsReady } = useRewards();
   const ready = walkReady && rewardsReady;
   const [filter, setFilter] = useState('all');
@@ -33,15 +34,28 @@ export default function PointsHistoryScreen({ navigation }) {
   const [calendarField, setCalendarField] = useState(null);
   const scrollY = useRef(new Animated.Value(0)).current;
   const listRef = useRef(null);
-  const rangeActive = Object.values(rangeInput).some((value) => value.trim() !== '');
+  const rangeActive = rangeIsActive(rangeInput);
+  // Slider runs from 0 to the balance rounded up to the next 100 (at least 1000).
+  const pointsTop = sliderMax(balance);
 
   const morph = (expanded, collapsed) => scrollY.interpolate({ inputRange: [0, 140], outputRange: [expanded, collapsed], extrapolate: 'clamp' });
   const scrollToTop = () => { scrollY.setValue(0); listRef.current?.scrollToOffset({ offset: 0, animated: false }); };
   const selectFilter = (next) => { setFilter(next); scrollToTop(); };
-  const openRange = () => { setDraftRange({ ...rangeInput }); setRangeError(''); setCalendarField(null); setRangeOpen(true); };
+  const openRange = () => {
+    setDraftRange({ ...rangeInput, max: rangeInput.max ?? pointsTop, min: Math.min(rangeInput.min, pointsTop) });
+    setRangeError(''); setCalendarField(null); setRangeOpen(true);
+  };
+  // Ticking one box unticks the other; ticking the ticked one clears the points filter.
+  const toggleKind = (kind) => setDraftRange((previous) => ({
+    ...previous, kind: previous.kind === kind ? null : kind, min: 0, max: pointsTop,
+  }));
   const applyRange = () => {
     try {
-      const normalized = { ...draftRange, from: normalizeDateInput(draftRange.from), to: normalizeDateInput(draftRange.to) };
+      const normalized = {
+        ...draftRange, from: normalizeDateInput(draftRange.from), to: normalizeDateInput(draftRange.to),
+        // Without a points box ticked there's no points limit.
+        ...(draftRange.kind ? {} : { min: 0, max: null }),
+      };
       setRange(compileHistoryRange(normalized));
       setRangeInput(normalized);
       setRangeError('');
@@ -50,7 +64,7 @@ export default function PointsHistoryScreen({ navigation }) {
     } catch (failure) { setRangeError(failure.message); }
   };
 
-  const records = buildHistoryEntries({ walkDays, awards: pointRecords, claims })
+  const records = buildHistoryEntries({ walkDays, walks, awards: pointRecords, claims })
     .filter((entry) => matchesHistoryTab(entry, filter))
     .filter((entry) => matchesHistoryRange(entry, range));
   const groupedRows = groupHistoryRows(records);
@@ -123,12 +137,16 @@ export default function PointsHistoryScreen({ navigation }) {
     }
     if (item.type === 'walk') {
       return (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Open walk details, ${item.date}, ${item.points} points`}
-          onPress={() => navigation.navigate('WalkDetails', { date: item.date })} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Open walk details, ${formatHistoryTime(item.atMs)}, ${item.points} points`}
+          onPress={() => navigation.navigate('WalkDetails', item.earlier ? { date: item.date } : { walkId: item.walkId })}
+          style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
           <View style={styles.row}>
-            <Text style={styles.cardTitle}>Walk</Text>
+            <Text style={styles.cardTitle}>{item.earlier ? 'Earlier walking' : 'Walk'}</Text>
             <Text style={styles.earned}>+{item.points} pts</Text>
           </View>
+          {item.earlier
+            ? <Text style={styles.detail}>Walking recorded before walks were saved one by one</Text>
+            : <Text style={styles.detail}>Started: {formatHistoryTime(item.atMs)} · {formatDuration(item.seconds)}</Text>}
           <Text style={styles.detail}>Distance: {Math.floor(item.meters).toLocaleString()} m</Text>
           <Text style={styles.link}>View details ›</Text>
         </Pressable>
@@ -176,7 +194,7 @@ export default function PointsHistoryScreen({ navigation }) {
       <FlatList ref={listRef} data={groupedRows} keyExtractor={(row) => row.id} contentContainerStyle={styles.list}
         onScroll={({ nativeEvent }) => scrollY.setValue(Math.max(0, nativeEvent.contentOffset.y))} scrollEventThrottle={16}
         ListHeaderComponent={header} stickyHeaderIndices={[0]}
-        ListFooterComponent={<View>{records.length ? <Text style={styles.note}>Times use your device timezone. Walks are totalled per day.</Text> : null}<Animated.View style={{ height: morph(0, 78) }} /></View>}
+        ListFooterComponent={<View>{records.length ? <Text style={styles.note}>Times use your device timezone. Each walk shows the points it added that day (walking points max out at 40 a day).</Text> : null}<Animated.View style={{ height: morph(0, 78) }} /></View>}
         ListEmptyComponent={<Text style={styles.note}>{emptyText}</Text>}
         renderItem={renderItem} />
 
@@ -185,39 +203,56 @@ export default function PointsHistoryScreen({ navigation }) {
           <SafeAreaView style={styles.rangeDialog} edges={['bottom']}>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.rangeForm}>
               <Text accessibilityRole="header" style={styles.rangeTitle}>Date & points</Text>
-              <Text style={styles.note}>Dates use your device timezone. Leave a limit blank for any value.</Text>
-              {RANGE_FIELDS.map(([key, label, placeholder]) => {
-                const isDate = key === 'from' || key === 'to';
-                return (
-                  <View key={key} style={styles.rangeField}>
-                    <Text style={styles.detail}>{label}</Text>
-                    <View style={styles.dateInputRow}>
-                      <TextInput accessibilityLabel={label} value={draftRange[key]} placeholder={placeholder} placeholderTextColor={COLORS.muted}
-                        autoCapitalize="none" autoCorrect={false} style={[styles.rangeInput, styles.dateInput]}
-                        onFocus={() => setCalendarField(null)}
-                        onChangeText={(value) => { setDraftRange((previous) => ({ ...previous, [key]: isDate ? formatDateTyping(value) : value })); setRangeError(''); }}
-                        onBlur={() => { if (isDate) setDraftRange((previous) => ({ ...previous, [key]: normalizeDateInput(previous[key]) })); }} />
-                      {isDate ? (
-                        <Pressable accessibilityRole="button" accessibilityLabel={`Choose ${label.toLowerCase()} in calendar`} accessibilityState={{ expanded: calendarField === key }}
-                          onPress={() => { Keyboard.dismiss(); setCalendarField((previous) => (previous === key ? null : key)); }} style={styles.calendarIcon}>
-                          <Svg width={24} height={24} viewBox="0 0 24 24">
-                            <Path d="M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2zM7 2v5M17 2v5M3 10h18" fill="none" stroke={COLORS.primary} strokeWidth={1.8} strokeLinejoin="round" />
-                          </Svg>
-                        </Pressable>
-                      ) : null}
-                    </View>
-                    {calendarField === key ? (
-                      <HistoryCalendar key={key} value={normalizeDateInput(draftRange[key])}
-                        onSelect={(date) => { setDraftRange((previous) => ({ ...previous, [key]: date })); setRangeError(''); setCalendarField(null); }}
-                        onClose={() => setCalendarField(null)} />
-                    ) : null}
+              <Text style={styles.note}>Dates are DD/MM/YYYY in your device timezone. Leave a date blank for any.</Text>
+              {DATE_FIELDS.map(([key, label]) => (
+                <View key={key} style={styles.rangeField}>
+                  <Text style={styles.detail}>{label}</Text>
+                  <View style={styles.dateInputRow}>
+                    <TextInput accessibilityLabel={label} value={draftRange[key]} placeholder="DD/MM/YYYY" placeholderTextColor={COLORS.muted}
+                      keyboardType="number-pad" autoCorrect={false} style={[styles.rangeInput, styles.dateInput]} maxLength={10}
+                      onFocus={() => setCalendarField(null)}
+                      onChangeText={(value) => { setDraftRange((previous) => ({ ...previous, [key]: formatDateTyping(value) })); setRangeError(''); }}
+                      onBlur={() => setDraftRange((previous) => ({ ...previous, [key]: normalizeDateInput(previous[key]) }))} />
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Choose ${label.toLowerCase()} in calendar`} accessibilityState={{ expanded: calendarField === key }}
+                      onPress={() => { Keyboard.dismiss(); setCalendarField((previous) => (previous === key ? null : key)); }} style={styles.calendarIcon}>
+                      <Svg width={24} height={24} viewBox="0 0 24 24">
+                        <Path d="M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2zM7 2v5M17 2v5M3 10h18" fill="none" stroke={COLORS.primary} strokeWidth={1.8} strokeLinejoin="round" />
+                      </Svg>
+                    </Pressable>
                   </View>
-                );
-              })}
-              <Text style={styles.note}>Earned points are positive; spending is negative.</Text>
+                  {calendarField === key ? (
+                    <HistoryCalendar key={key} value={toIsoDate(draftRange[key])}
+                      onSelect={(iso) => { setDraftRange((previous) => ({ ...previous, [key]: fromIsoDate(iso) })); setRangeError(''); setCalendarField(null); }}
+                      onClose={() => setCalendarField(null)} />
+                  ) : null}
+                </View>
+              ))}
+
+              <Text style={[styles.detail, styles.pointsHeading]}>Points</Text>
+              <Text style={styles.note}>Tick one to filter by how many points were earned or spent.</Text>
+              <View style={styles.kindRow}>
+                {POINT_KINDS.map(([kind, label]) => {
+                  const checked = draftRange.kind === kind;
+                  return (
+                    <Pressable key={kind} accessibilityRole="checkbox" accessibilityState={{ checked }} aria-checked={checked} accessibilityLabel={label}
+                      onPress={() => toggleKind(kind)} style={[styles.kindOption, checked && styles.kindOptionChecked]}>
+                      <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
+                        {checked ? <Text style={styles.checkmark}>✓</Text> : null}
+                      </View>
+                      <Text style={styles.kindLabel}>{label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {draftRange.kind ? (
+                <RangeSlider min={0} max={pointsTop} step={SLIDER_STEP}
+                  low={draftRange.min} high={draftRange.max ?? pointsTop}
+                  label={draftRange.kind === 'earned' ? 'Points earned' : 'Points spent'}
+                  onChange={(low, high) => setDraftRange((previous) => ({ ...previous, min: low, max: high }))} />
+              ) : null}
               {rangeError ? <Text accessibilityRole="alert" style={styles.error}>{rangeError}</Text> : null}
               <View style={styles.rangeActions}>
-                <Pressable accessibilityRole="button" onPress={() => { setDraftRange({ ...EMPTY_HISTORY_RANGE }); setRangeError(''); setCalendarField(null); }} style={styles.actionButton}>
+                <Pressable accessibilityRole="button" onPress={() => { setDraftRange({ ...EMPTY_HISTORY_RANGE, max: pointsTop }); setRangeError(''); setCalendarField(null); }} style={styles.actionButton}>
                   <Text style={styles.link}>Reset</Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" onPress={() => setRangeOpen(false)} style={styles.actionButton}>
@@ -276,6 +311,14 @@ const styles = StyleSheet.create({
   rangeForm: { padding: 20 },
   rangeTitle: { fontSize: 22, fontWeight: '800', color: COLORS.ink },
   rangeField: { marginTop: 12 },
+  pointsHeading: { marginTop: 16, fontWeight: '800' },
+  kindRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  kindOption: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.white },
+  kindOptionChecked: { borderColor: COLORS.primary, backgroundColor: COLORS.primarySoft },
+  checkbox: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: COLORS.muted, alignItems: 'center', justifyContent: 'center' },
+  checkboxChecked: { borderColor: COLORS.primary, backgroundColor: COLORS.primary },
+  checkmark: { color: COLORS.white, fontSize: 14, fontWeight: '900', lineHeight: 16 },
+  kindLabel: { color: COLORS.ink, fontSize: 14, fontWeight: '700', flexShrink: 1 },
   dateInputRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   dateInput: { flex: 1 },
   rangeInput: { minHeight: 46, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginTop: 4, fontSize: 16, color: COLORS.ink, backgroundColor: COLORS.white },

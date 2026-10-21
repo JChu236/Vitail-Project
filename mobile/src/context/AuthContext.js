@@ -118,7 +118,7 @@ export function AuthProvider({ children }) {
     try {
       const userDoc = doc(db, 'users', uid);
       await setDoc(userDoc, { deleting: true }, { merge: true });
-      for (const kind of ['awards', 'claims']) {
+      for (const kind of ['awards', 'claims', 'walks']) {
         const snapshot = await getDocs(collection(db, 'users', uid, kind));
         await Promise.all(snapshot.docs.map((d) => deleteDoc(d.ref)));
       }
