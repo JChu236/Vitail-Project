@@ -198,7 +198,7 @@ export default function MainScreen({ navigation }) {
 
         <Pressable
           style={({ pressed }) => [styles.pointsCard, pressed && styles.pointsCardPressed]}
-          onPress={() => navigation.navigate('Rewards')}
+          onPress={() => navigation.navigate('Rewards', { from: 'balance' })}
           accessibilityRole="button"
           accessibilityLabel="View and redeem rewards"
         >

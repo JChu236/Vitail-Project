@@ -329,7 +329,8 @@ export default function RewardClaimScreen() {
     >
       <View style={styles.header}>
         <View style={styles.headerCopy}>
-          <Text style={styles.title}>Walk Complete</Text>
+          {/* "Walk Complete" only straight after ending a walk; otherwise it's a normal visit. */}
+          <Text style={styles.title}>{route.params?.from === 'walk' ? 'Walk Complete' : 'Claim a Reward'}</Text>
           <Text style={styles.subtitle}>Choose a cafe</Text>
         </View>
         <DogAvatarButton />
