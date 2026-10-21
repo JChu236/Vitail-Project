@@ -5,6 +5,7 @@ import LoadingScreen from './src/screens/LoadingScreen';
 import DogSetupScreen from './src/screens/DogSetupScreen';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { WalkProvider } from './src/context/WalkContext';
+import { RewardProvider } from './src/context/RewardContext';
 import { DogProfileProvider } from './src/context/DogProfileContext';
 import { SettingsProvider } from './src/context/SettingsContext';
 import { UserProfileProvider } from './src/context/UserProfileContext';
@@ -40,8 +41,10 @@ function Gate() {
           <DogSetupScreen />
         ) : (
           <WalkProvider key={storageId} storageId={storageId}>
-            <NotificationScheduler />
-            <AppNavigator />
+            <RewardProvider storageId={storageId}>
+              <NotificationScheduler />
+              <AppNavigator />
+            </RewardProvider>
           </WalkProvider>
         )}
       </DogProfileProvider>
