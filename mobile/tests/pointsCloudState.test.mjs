@@ -6,7 +6,7 @@ const dataUrl = (source) => `data:text/javascript;base64,${Buffer.from(source).t
 const mathUrl = dataUrl(await readFile(new URL('../src/services/walkMath.js', import.meta.url), 'utf8'));
 const rulesUrl = dataUrl((await readFile(new URL('../src/services/pointsRules.js', import.meta.url), 'utf8'))
   .replace("'./walkMath'", `'${mathUrl}'`));
-const { mergeRecords, mergeClaims, spentPoints, validClaim } = await import(dataUrl(
+const { mergeRecords, mergeClaims, spentPoints, validClaim, listKey } = await import(dataUrl(
   (await readFile(new URL('../src/services/pointsCloudState.js', import.meta.url), 'utf8')).replace("'./pointsRules'", `'${rulesUrl}'`),
 ));
 const { dayKey } = await import(mathUrl);
@@ -47,4 +47,14 @@ test('every valid claim spends its points, collected or not', () => {
   assert.equal(spentPoints([claim('A'), claim('B', { status: 'collected', points: 300 }), { junk: true }]), 480);
   assert.equal(spentPoints(undefined), 0);
   assert.equal(validClaim(claim('C', { points: -5 })), false);
+});
+
+test('a list read back from the cloud matches the phone copy even with fields in a different order', () => {
+  const local = [record('goal:2026-10-21', 'daily_goal', 20)];
+  // Firestore hands map fields back sorted by name, not in the order they were written.
+  const fromCloud = local.map((r) => Object.fromEntries(Object.entries(r).sort(([a], [b]) => (a < b ? -1 : 1))));
+  assert.notEqual(JSON.stringify(fromCloud), JSON.stringify(local));
+  assert.equal(listKey(fromCloud), listKey(local));
+  assert.notEqual(listKey([...local, record('vet-1', 'vet_check', 200)]), listKey(local));
+  assert.equal(listKey([claim('A')]), listKey(mergeClaims([], [claim('A')])));
 });
