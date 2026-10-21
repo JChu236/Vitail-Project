@@ -1,0 +1,16 @@
+{
+  "src/context/RewardContext.js": "b4fe08ff28e55ef8dceab8e364dc56d18271e2a3858e11eeb6af199b3d41c8fc",
+  "src/screens/RewardClaimScreen.js": "c13dc79685483124ac101bc7fe37d7e67c04733ed92bb102fb4f02380de57ced",
+  "src/screens/PointsHistoryScreen.js": "b010dda5c17389cdae97e75cef611e87c577149ced5305db214c02aa38dc0698",
+  "src/screens/MapScreen.js": "69e05730da5932b6a88ca8fd48583b56ba62519281aff3d8de7b6143539c5a86",
+  "src/context/AuthContext.js": "13391cef9f6001950f0a274467fa7cf8e9481fb8e56b3b14928289abc63bac3f",
+  "src/context/DogProfileContext.js": "20304b11b74561a199c807f8f0dfd6749b506b42ac7aa4234d9735d57f14a142",
+  "src/services/firebase.js": "4d7ac1c9dc662df0d3eb964cad378e7f6330b513952f5d5f73e78cb659dd8766",
+  "src/screens/DogProfileScreen.js": "321c640187f0f44ba5a22e6a525c67bdedf45e84f9c4405ad151f0d4bad7d75c",
+  "src/screens/DogSetupScreen.js": "93083648b61a86a7a3aee47c1bfbe59f69f87fa03ee914e3a94dddcce23f2df7",
+  "src/screens/LoginScreen.js": "5af19016bcdf059b8888bee0e273cbe44789d0a1725c5e1dc471f34ca700cc86",
+  "src/screens/LoadingScreen.js": "2c2271e916d78727611c47ae7f2a257fb8f6518739174778afd7ab7c48392782",
+  "src/screens/SettingsScreen.js": "70607457bc4b7c2aa34bad5dee9416367e50345ffbd72194688704176e441dcf",
+  "app.json": "07f4b574a9e68cf62ceec30d0ec8a70b8423f2ffa9f082a97862fdfc9bf6c706",
+  "index.js": "3cc816440c81db1b45a7d796c25ee6b45e19cfa2d64f1f934e42b1384c82d90b"
+}

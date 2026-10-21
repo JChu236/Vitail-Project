@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Vitail",
+    "slug": "vitail",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": [["expo-location", { "locationWhenInUsePermission": "Allow Vitail to track your walk distance and calculate walking points." }]],
+    "android": {
+      "package": "com.vitail.app"
+    }
+  }
+}
