@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useWalk } from '../context/WalkContext';
 import { useDogProfile } from '../context/DogProfileContext';
-import { useUserProfile } from '../context/UserProfileContext';
 import { useRewards } from '../context/RewardContext';
 import {
   Pressable,
@@ -14,6 +13,7 @@ import {
 import DailyGoalSlider from '../components/DailyGoalSlider';
 import DogAvatarButton from '../components/DogAvatarButton';
 import { Ionicons } from '@expo/vector-icons';
+import { COLORS } from '../theme/colors';
 import { suggestWalkGoal, suggestWalkGoalRange } from '../services/walkGoal';
 
 // Only claim "saved to your account" once Firestore has confirmed the upload.
@@ -25,27 +25,9 @@ const SYNC_MESSAGES = {
   error: 'Can’t reach the cloud. Walks are saved on this device and will upload automatically.',
 };
 
-const COLORS = {
-  parchment: '#F0EEE9',
-  blue: '#0F4C81',
-  copper: '#CD533B',
-  moss: '#8EA604',
-  ink: '#263238',
-  muted: '#687078',
-  card: '#FFFCF7',
-  track: '#DDD9D0',
-  white: '#FFFFFF',
-};
 
-// 5am-12pm -> morning, 12pm-7pm -> afternoon, 7pm-5am -> night.
-function getGreeting() {
-  const hour = new Date().getHours();
-  if (hour >= 5 && hour < 12) return 'GOOD MORNING';
-  if (hour >= 12 && hour < 19) return 'GOOD AFTERNOON';
-  return 'GOOD NIGHT';
-}
 
-function ProgressBar({ value, color = COLORS.blue }) {
+function ProgressBar({ value, color = COLORS.primary }) {
   const percentage = `${Math.min(Math.max(value, 0), 1) * 100}%`;
 
   return (
@@ -67,7 +49,6 @@ export default function MainScreen({ navigation }) {
   } = useWalk();
   const { dog } = useDogProfile();
   const { balance } = useRewards();
-  const { name: userName } = useUserProfile();
 
   const [editingGoal, setEditingGoal] = useState(false);
   const [goalDraft, setGoalDraft] = useState(dailyGoal);
@@ -107,18 +88,14 @@ export default function MainScreen({ navigation }) {
   const goalProgress = walkedKm / dailyGoal;
   const distanceRemaining = Math.max(dailyGoal - walkedKm, 0);
   const goalComplete = todayActive;
-  const greetingName = userName;
-  const greeting = getGreeting();
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.greetingRow}>
           <View style={styles.greetingCopy}>
-            <Text style={styles.eyebrow}>{greeting}</Text>
-            <Text style={styles.greeting}>Hello{greetingName ? `, ${greetingName}` : ''}!</Text>
-            <Text style={styles.subGreeting}>
-              Ready for a walk with <Text style={styles.dogName}>{dog.name}</Text>?
+            <Text style={styles.greeting}>
+              Let's go walk with <Text style={styles.dogName}>{dog.name}</Text>
             </Text>
           </View>
           <DogAvatarButton size={64} />
@@ -211,7 +188,7 @@ export default function MainScreen({ navigation }) {
             </View>
           ) : (
             <>
-              <ProgressBar value={goalProgress} color={goalComplete ? COLORS.moss : COLORS.copper} />
+              <ProgressBar value={goalProgress} color={goalComplete ? COLORS.success : COLORS.primary} />
               <Text style={styles.helperText}>Complete your personal goal for +20 pts</Text>
             </>
           )}
@@ -248,8 +225,8 @@ export default function MainScreen({ navigation }) {
             <Text style={styles.helperText}>Verification rewards: +{dailyVerificationPoints} pts (separate)</Text>
           ) : null}
           <View style={styles.activityRow}>
-            <View style={[styles.activityIcon, styles.activityIconBlue]}>
-              <Ionicons name="paw" size={20} color={COLORS.blue} />
+            <View style={[styles.activityIcon, styles.activityIconPrimary]}>
+              <Ionicons name="paw" size={20} color={COLORS.primary} />
             </View>
             <View style={styles.activityCopy}>
               <Text style={styles.activityTitle}>Walking</Text>
@@ -259,8 +236,8 @@ export default function MainScreen({ navigation }) {
           </View>
           <View style={styles.divider} />
           <View style={styles.activityRow}>
-            <View style={[styles.activityIcon, styles.activityIconMoss]}>
-              <Ionicons name="flag" size={20} color="#697806" />
+            <View style={[styles.activityIcon, styles.activityIconPrimary]}>
+              <Ionicons name="flag" size={20} color={COLORS.primary} />
             </View>
             <View style={styles.activityCopy}>
               <Text style={styles.activityTitle}>Daily Goal</Text>
@@ -274,8 +251,8 @@ export default function MainScreen({ navigation }) {
           </View>
           <View style={styles.divider} />
           <View style={styles.activityRow}>
-            <View style={[styles.activityIcon, styles.activityIconBlue]}>
-              <Ionicons name="location" size={20} color={COLORS.blue} />
+            <View style={[styles.activityIcon, styles.activityIconSecondary]}>
+              <Ionicons name="location" size={20} color={COLORS.secondary} />
             </View>
             <View style={styles.activityCopy}>
               <Text style={styles.activityTitle}>Venue Check-in</Text>
@@ -287,10 +264,10 @@ export default function MainScreen({ navigation }) {
 
         <View style={styles.streakCard}>
           <View style={styles.flameCircle}>
-            <Ionicons name="flame" size={26} color={COLORS.copper} />
+            <Ionicons name="flame-outline" size={30} color={COLORS.primary} />
           </View>
           <View style={styles.streakCopy}>
-            <Text style={styles.streakTitle}>{streak} day streak</Text>
+            <Text style={styles.streakTitle}>{streak}-day streak</Text>
             <Text style={styles.streakCaption}>
               {todayActive ? 'Goal met today' : "Hit today's goal to keep it"}
             </Text>
@@ -306,12 +283,10 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 32, gap: 16 },
   greetingRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 2 },
   greetingCopy: { flex: 1 },
-  eyebrow: { color: COLORS.copper, fontSize: 12, fontWeight: '800', letterSpacing: 1.4 },
-  greeting: { color: COLORS.ink, fontSize: 28, fontWeight: '800', marginTop: 4 },
-  subGreeting: { color: COLORS.muted, fontSize: 16, marginTop: 5 },
-  dogName: { color: COLORS.blue, fontWeight: '800' },
+  greeting: { color: COLORS.ink, fontSize: 28, fontWeight: '800', lineHeight: 34 },
+  dogName: { color: COLORS.primary },
   walkCard: { overflow: 'hidden', backgroundColor: COLORS.card, borderRadius: 28, padding: 22, paddingTop: 24, shadowColor: '#51483C', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
-  cardLabel: { color: COLORS.blue, fontSize: 13, fontWeight: '800', letterSpacing: 1.2 },
+  cardLabel: { color: COLORS.primary, fontSize: 13, fontWeight: '800', letterSpacing: 1.2 },
   distanceRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 3, marginBottom: 12 },
   distance: { color: COLORS.ink, fontSize: 48, fontWeight: '800', letterSpacing: -1.5 },
   distanceUnit: { color: COLORS.muted, fontSize: 21, fontWeight: '700' },
@@ -319,9 +294,9 @@ const styles = StyleSheet.create({
   progressFill: { height: '100%', borderRadius: 10 },
   progressMeta: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
   walkMeta: { flex: 1, color: COLORS.muted, fontSize: 13 },
-  pointsPill: { backgroundColor: '#E6EBCB', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
-  pointsPillText: { color: '#617005', fontSize: 13, fontWeight: '800' },
-  startButton: { minHeight: 58, borderRadius: 20, backgroundColor: COLORS.blue, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 20, shadowColor: COLORS.blue, shadowOpacity: 0.24, shadowRadius: 8, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
+  pointsPill: { backgroundColor: COLORS.primarySoft, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
+  pointsPillText: { color: COLORS.primary, fontSize: 13, fontWeight: '800' },
+  startButton: { minHeight: 58, borderRadius: 20, backgroundColor: COLORS.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 20, shadowColor: COLORS.primary, shadowOpacity: 0.24, shadowRadius: 8, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
   startButtonPressed: { opacity: 0.86, transform: [{ scale: 0.99 }] },
   startIcon: { marginRight: 9 },
   startButtonText: { color: COLORS.white, fontSize: 18, fontWeight: '800' },
@@ -332,43 +307,43 @@ const styles = StyleSheet.create({
   goalValue: { color: COLORS.ink, fontSize: 24, fontWeight: '800', marginTop: 3 },
   goalTotal: { color: COLORS.muted, fontSize: 15, fontWeight: '600' },
   goalHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  goalBadge: { backgroundColor: '#F7E4DE', borderRadius: 16, paddingHorizontal: 11, paddingVertical: 7 },
-  goalBadgeComplete: { backgroundColor: '#E6EBCB' },
-  goalBadgeText: { color: COLORS.copper, fontSize: 12, fontWeight: '800' },
-  goalBadgeTextComplete: { color: '#617005' },
+  goalBadge: { backgroundColor: COLORS.primarySoft, borderRadius: 16, paddingHorizontal: 11, paddingVertical: 7 },
+  goalBadgeComplete: { backgroundColor: COLORS.successSoft },
+  goalBadgeText: { color: COLORS.primary, fontSize: 12, fontWeight: '800' },
+  goalBadgeTextComplete: { color: COLORS.successText },
   goalSliderWrap: { marginTop: 4, marginBottom: 2 },
-  editPill: { backgroundColor: '#DDEAF3', borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  editPillText: { color: COLORS.blue, fontSize: 13, fontWeight: '800' },
+  editPill: { backgroundColor: COLORS.primarySoft, borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  editPillText: { color: COLORS.primary, fontSize: 13, fontWeight: '800' },
   editActions: { flexDirection: 'row', gap: 8 },
   ghostBtn: { borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7, backgroundColor: '#EFE9DF' },
   ghostBtnText: { color: COLORS.muted, fontSize: 13, fontWeight: '800' },
-  primaryBtn: { borderRadius: 16, paddingHorizontal: 15, paddingVertical: 7, backgroundColor: COLORS.blue },
+  primaryBtn: { borderRadius: 16, paddingHorizontal: 15, paddingVertical: 7, backgroundColor: COLORS.primary },
   primaryBtnText: { color: COLORS.white, fontSize: 13, fontWeight: '800' },
   pressed: { opacity: 0.75 },
   helperText: { color: COLORS.muted, fontSize: 12, marginTop: 9 },
-  pointsCard: { backgroundColor: COLORS.blue, borderRadius: 22, paddingHorizontal: 20, paddingVertical: 18, flexDirection: 'row', alignItems: 'center' },
+  pointsCard: { backgroundColor: COLORS.primary, borderRadius: 22, paddingHorizontal: 20, paddingVertical: 18, flexDirection: 'row', alignItems: 'center' },
   pointsCardPressed: { opacity: 0.9 },
-  pointsLabel: { color: '#BDD0E1', fontSize: 12, fontWeight: '800', letterSpacing: 1.1 },
+  pointsLabel: { color: COLORS.primarySoft, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 },
   totalPoints: { color: COLORS.white, fontSize: 29, fontWeight: '800', marginTop: 2 },
   syncRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -8, paddingHorizontal: 4 },
   syncText: { flex: 1, color: COLORS.muted, fontSize: 12 },
-  syncRetry: { color: COLORS.blue, fontSize: 12, fontWeight: '800' },
-  todayPoints: { marginLeft: 'auto', alignItems: 'center', backgroundColor: '#286493', borderRadius: 16, paddingHorizontal: 15, paddingVertical: 9 },
+  syncRetry: { color: COLORS.primary, fontSize: 12, fontWeight: '800' },
+  todayPoints: { marginLeft: 'auto', alignItems: 'center', backgroundColor: 'rgba(255, 255, 255, 0.18)', borderRadius: 16, paddingHorizontal: 15, paddingVertical: 9 },
   todayPointsValue: { color: COLORS.white, fontSize: 18, fontWeight: '800' },
-  todayPointsLabel: { color: '#D7E4EF', fontSize: 11, marginTop: 1 },
+  todayPointsLabel: { color: COLORS.primarySoft, fontSize: 11, marginTop: 1 },
   activityRow: { flexDirection: 'row', alignItems: 'center', marginTop: 15 },
   activityIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: 11 },
-  activityIconBlue: { backgroundColor: '#DDEAF3' },
-  activityIconMoss: { backgroundColor: '#E9ECCF' },
+  activityIconPrimary: { backgroundColor: COLORS.primarySoft },
+  activityIconSecondary: { backgroundColor: COLORS.secondarySoft },
   activityCopy: { flex: 1 },
   activityTitle: { color: COLORS.ink, fontSize: 15, fontWeight: '700' },
   activityCaption: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
-  activityPoints: { color: COLORS.blue, fontSize: 13, fontWeight: '800' },
-  activityPending: { color: COLORS.copper },
+  activityPoints: { color: COLORS.secondary, fontSize: 13, fontWeight: '800' },
+  activityPending: { color: COLORS.primary },
   divider: { height: 1, backgroundColor: '#E8E3DA', marginTop: 15, marginLeft: 51 },
-  streakCard: { borderRadius: 22, backgroundColor: '#F5DED7', borderWidth: 1, borderColor: '#EDC9BE', padding: 17, flexDirection: 'row', alignItems: 'center' },
-  flameCircle: { width: 50, height: 50, borderRadius: 18, backgroundColor: COLORS.card, alignItems: 'center', justifyContent: 'center' },
-  streakCopy: { marginLeft: 13, flex: 1 },
-  streakTitle: { color: '#7D3024', fontSize: 18, fontWeight: '800' },
-  streakCaption: { color: '#8E574F', fontSize: 13, marginTop: 3 },
+  streakCard: { borderRadius: 26, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, paddingVertical: 20, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center' },
+  flameCircle: { width: 36, alignItems: 'center', justifyContent: 'center' },
+  streakCopy: { marginLeft: 16, flex: 1 },
+  streakTitle: { color: COLORS.ink, fontSize: 18, fontWeight: '800' },
+  streakCaption: { color: COLORS.muted, fontSize: 14, marginTop: 4 },
 });

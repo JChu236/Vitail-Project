@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../services/firebase';
+import { capitalizeFirst } from '../services/names';
 
 const DogProfileContext = createContext(null);
 
@@ -30,6 +31,7 @@ function migrateDog(saved) {
   if (!saved.breedId && !saved.breedName && saved.breed) {
     next.breedName = saved.breed;
   }
+  next.name = capitalizeFirst(next.name) || DEFAULT_DOG.name;
   return next;
 }
 
@@ -80,7 +82,8 @@ export function DogProfileProvider({ children, user }) {
 
   // extraFields: additional top-level fields to merge in the same Firestore
   // write (e.g. { dogProfileComplete: true } from onboarding). Ignored for guests.
-  async function saveDog(next, extraFields) {
+  async function saveDog(dogDetails, extraFields) {
+    const next = { ...dogDetails, name: capitalizeFirst(dogDetails.name) };
     setDog(next);
     if (user) {
       await setDoc(doc(db, 'users', user.uid), { dog: next, ...(extraFields || {}) }, { merge: true });

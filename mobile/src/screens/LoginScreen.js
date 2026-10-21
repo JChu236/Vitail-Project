@@ -13,18 +13,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Ellipse } from 'react-native-svg';
 import { useAuth } from '../context/AuthContext';
+import { COLORS } from '../theme/colors';
 
-const COLORS = {
-  parchment: '#F0EEE9',
-  blue: '#0F4C81',
-  copper: '#CD533B',
-  moss: '#8EA604',
-  ink: '#263238',
-  muted: '#687078',
-  card: '#FFFCF7',
-  track: '#DDD9D0',
-  white: '#FFFFFF',
-};
 
 function PawIcon({ size = 30, color = COLORS.white }) {
   return (
@@ -182,7 +172,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: COLORS.blue,
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -228,11 +218,11 @@ const styles = StyleSheet.create({
   submitButton: {
     minHeight: 58,
     borderRadius: 20,
-    backgroundColor: COLORS.blue,
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 6,
-    shadowColor: COLORS.blue,
+    shadowColor: COLORS.primary,
     shadowOpacity: 0.24,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 5 },
@@ -244,5 +234,5 @@ const styles = StyleSheet.create({
 
   toggleRow: { alignItems: 'center', marginTop: 4 },
   toggleText: { color: COLORS.muted, fontSize: 13 },
-  toggleLink: { color: COLORS.blue, fontWeight: '800' },
+  toggleLink: { color: COLORS.primary, fontWeight: '800' },
 });

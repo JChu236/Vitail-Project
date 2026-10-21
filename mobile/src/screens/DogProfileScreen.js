@@ -16,18 +16,8 @@ import { useAuth } from '../context/AuthContext';
 import { useDogProfile } from '../context/DogProfileContext';
 import BreedPicker from '../components/BreedPicker';
 import { resolveBreedTraits } from '../services/walkGoal';
+import { COLORS } from '../theme/colors';
 
-const COLORS = {
-  parchment: '#F0EEE9',
-  blue: '#0F4C81',
-  copper: '#CD533B',
-  moss: '#8EA604',
-  ink: '#263238',
-  muted: '#687078',
-  card: '#FFFCF7',
-  track: '#DDD9D0',
-  white: '#FFFFFF',
-};
 
 // Letters, spaces, apostrophes and hyphens only — no digits or other symbols.
 function sanitizeAlpha(text) {
@@ -116,7 +106,7 @@ export default function DogProfileScreen({ navigation }) {
   if (loadingProfile) {
     return (
       <SafeAreaView style={[styles.safeArea, styles.centerFill]} edges={['top', 'left', 'right']}>
-        <ActivityIndicator size="large" color={COLORS.blue} />
+        <ActivityIndicator size="large" color={COLORS.primary} />
       </SafeAreaView>
     );
   }
@@ -369,18 +359,18 @@ function Row({ label, value, last }) {
 }
 
 function energyColor(label) {
-  if (label === 'High') return COLORS.moss;
-  if (label === 'Moderate') return COLORS.blue;
+  if (label === 'High') return COLORS.success;
+  if (label === 'Moderate') return COLORS.secondary;
   return COLORS.copper;
 }
 function energyBadgeStyle(label) {
   if (label === 'High') return { backgroundColor: '#E6EBCB' };
-  if (label === 'Moderate') return { backgroundColor: '#DDEAF3' };
+  if (label === 'Moderate') return { backgroundColor: COLORS.secondarySoft };
   return { backgroundColor: '#F7E4DE' };
 }
 function energyBadgeTextStyle(label) {
   if (label === 'High') return { color: '#617005' };
-  if (label === 'Moderate') return { color: COLORS.blue };
+  if (label === 'Moderate') return { color: COLORS.secondary };
   return { color: COLORS.copper };
 }
 
@@ -417,7 +407,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.blue,
+    backgroundColor: COLORS.primary,
     borderWidth: 3,
     borderColor: COLORS.parchment,
     alignItems: 'center',
@@ -425,7 +415,7 @@ const styles = StyleSheet.create({
   },
   cameraGlyph: { color: COLORS.white, fontSize: 22, fontWeight: '800', lineHeight: 24 },
   name: { color: COLORS.ink, fontSize: 26, fontWeight: '800' },
-  breed: { color: COLORS.blue, fontSize: 16, fontWeight: '700', marginTop: 2 },
+  breed: { color: COLORS.primary, fontSize: 16, fontWeight: '700', marginTop: 2 },
   photoHint: { color: COLORS.muted, fontSize: 12, marginTop: 6, textAlign: 'center', paddingHorizontal: 24 },
   removePhotoText: { color: COLORS.copper, fontSize: 12, fontWeight: '700', marginTop: 4 },
 
@@ -442,12 +432,12 @@ const styles = StyleSheet.create({
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
   cardTitle: { color: COLORS.ink, fontSize: 18, fontWeight: '800', flex: 1 },
 
-  editPill: { backgroundColor: '#DDEAF3', borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7 },
-  editPillText: { color: COLORS.blue, fontSize: 13, fontWeight: '800' },
+  editPill: { backgroundColor: COLORS.primarySoft, borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7 },
+  editPillText: { color: COLORS.primary, fontSize: 13, fontWeight: '800' },
   editActions: { flexDirection: 'row', gap: 8 },
   ghostBtn: { borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7, backgroundColor: '#EFE9DF' },
   ghostBtnText: { color: COLORS.muted, fontSize: 13, fontWeight: '800' },
-  primaryBtn: { borderRadius: 16, paddingHorizontal: 15, paddingVertical: 7, backgroundColor: COLORS.blue, minWidth: 56, alignItems: 'center' },
+  primaryBtn: { borderRadius: 16, paddingHorizontal: 15, paddingVertical: 7, backgroundColor: COLORS.primary, minWidth: 56, alignItems: 'center' },
   primaryBtnText: { color: COLORS.white, fontSize: 13, fontWeight: '800' },
   lockPill: { backgroundColor: '#EFE9DF', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7 },
   lockPillText: { color: COLORS.muted, fontSize: 12, fontWeight: '800' },

@@ -20,18 +20,8 @@ import { useAuth } from '../context/AuthContext';
 import BreedPicker from '../components/BreedPicker';
 import DailyGoalSlider from '../components/DailyGoalSlider';
 import { suggestWalkGoal, suggestWalkGoalRange } from '../services/walkGoal';
+import { COLORS } from '../theme/colors';
 
-const COLORS = {
-  parchment: '#F0EEE9',
-  blue: '#0F4C81',
-  copper: '#CD533B',
-  moss: '#8EA604',
-  ink: '#263238',
-  muted: '#687078',
-  card: '#FFFCF7',
-  track: '#DDD9D0',
-  white: '#FFFFFF',
-};
 
 const EMPTY_FORM = {
   name: '',
@@ -386,7 +376,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: COLORS.blue,
+    backgroundColor: COLORS.primary,
     borderWidth: 2,
     borderColor: COLORS.parchment,
     alignItems: 'center',
@@ -448,11 +438,11 @@ const styles = StyleSheet.create({
   submitButton: {
     minHeight: 58,
     borderRadius: 20,
-    backgroundColor: COLORS.blue,
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 6,
-    shadowColor: COLORS.blue,
+    shadowColor: COLORS.primary,
     shadowOpacity: 0.24,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 5 },

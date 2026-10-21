@@ -1,18 +1,8 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import breedsData from '../data/breeds.json';
+import { COLORS } from '../theme/colors';
 
-const COLORS = {
-  parchment: '#F0EEE9',
-  blue: '#0F4C81',
-  copper: '#CD533B',
-  moss: '#8EA604',
-  ink: '#263238',
-  muted: '#687078',
-  card: '#FFFCF7',
-  track: '#DDD9D0',
-  white: '#FFFFFF',
-};
 
 const OTHER_ROW = { id: 'other', name: 'Other / not listed' };
 const SORTED_BREEDS = [...breedsData].sort((a, b) => a.name.localeCompare(b.name));
@@ -189,8 +179,8 @@ const styles = StyleSheet.create({
   emptyState: { color: COLORS.muted, fontSize: 13, marginBottom: 8 },
   row: { paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: '#EDE7DD' },
   rowText: { color: COLORS.ink, fontSize: 15 },
-  otherRow: { backgroundColor: '#DDEAF3', borderRadius: 12, borderBottomWidth: 0, paddingHorizontal: 10, marginTop: 6 },
-  otherRowText: { color: COLORS.blue, fontWeight: '800' },
+  otherRow: { backgroundColor: COLORS.primarySoft, borderRadius: 12, borderBottomWidth: 0, paddingHorizontal: 10, marginTop: 6 },
+  otherRowText: { color: COLORS.primary, fontWeight: '800' },
   otherForm: { gap: 12 },
   fieldLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.8 },
   input: {
@@ -213,12 +203,12 @@ const styles = StyleSheet.create({
     borderColor: COLORS.track,
     backgroundColor: COLORS.parchment,
   },
-  chipActive: { backgroundColor: COLORS.blue, borderColor: COLORS.blue },
+  chipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   chipText: { color: COLORS.muted, fontSize: 14, fontWeight: '700' },
   chipTextActive: { color: COLORS.white },
   otherActions: { flexDirection: 'row', gap: 8, marginTop: 8 },
   ghostBtn: { flex: 1, borderRadius: 16, paddingVertical: 12, alignItems: 'center', backgroundColor: '#EFE9DF' },
   ghostBtnText: { color: COLORS.muted, fontWeight: '800' },
-  primaryBtn: { flex: 1, borderRadius: 16, paddingVertical: 12, alignItems: 'center', backgroundColor: COLORS.blue },
+  primaryBtn: { flex: 1, borderRadius: 16, paddingVertical: 12, alignItems: 'center', backgroundColor: COLORS.primary },
   primaryBtnText: { color: COLORS.white, fontWeight: '800' },
 });

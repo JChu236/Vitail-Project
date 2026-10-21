@@ -15,17 +15,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useUserProfile, MAX_NAME_LENGTH } from '../context/UserProfileContext';
 import { pickSquarePhoto } from '../services/photoPicker';
+import { COLORS } from '../theme/colors';
 
-const COLORS = {
-  parchment: '#F0EEE9',
-  blue: '#0F4C81',
-  copper: '#CD533B',
-  ink: '#263238',
-  muted: '#687078',
-  card: '#FFFCF7',
-  track: '#DDD9D0',
-  white: '#FFFFFF',
-};
 
 export default function EditProfileScreen({ navigation }) {
   const { name, saveName, photoUri, setPhotoUri, email } = useUserProfile();
@@ -173,11 +164,11 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', marginBottom: 2 },
   photoWrap: { width: 140, height: 140, marginBottom: 12 },
   photo: { width: 140, height: 140, borderRadius: 70, borderWidth: 4, borderColor: COLORS.card },
-  photoPlaceholder: { backgroundColor: COLORS.blue, alignItems: 'center', justifyContent: 'center' },
+  photoPlaceholder: { backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   photoInitial: { color: COLORS.white, fontSize: 56, fontWeight: '800' },
   cameraBadge: {
     position: 'absolute', right: 2, bottom: 2, width: 40, height: 40, borderRadius: 20,
-    backgroundColor: COLORS.blue, borderWidth: 3, borderColor: COLORS.parchment,
+    backgroundColor: COLORS.primary, borderWidth: 3, borderColor: COLORS.parchment,
     alignItems: 'center', justifyContent: 'center',
   },
   cameraGlyph: { color: COLORS.white, fontSize: 22, fontWeight: '800', lineHeight: 24 },
@@ -206,7 +197,7 @@ const styles = StyleSheet.create({
   helperText: { color: COLORS.muted, fontSize: 12 },
 
   saveButton: {
-    minHeight: 54, borderRadius: 18, backgroundColor: COLORS.blue,
+    minHeight: 54, borderRadius: 18, backgroundColor: COLORS.primary,
     alignItems: 'center', justifyContent: 'center', marginTop: 4,
   },
   saveButtonDisabled: { opacity: 0.5 },

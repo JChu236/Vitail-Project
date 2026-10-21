@@ -115,7 +115,7 @@ export const LEAFLET_MAP_DOCUMENT = `
           maxZoom: 19,
           attribution: '&copy; OpenStreetMap contributors'
         }).addTo(map);
-        route = L.polyline([], { color: '#0F4C81', weight: 5, opacity: 0.9 }).addTo(map);
+        route = L.polyline([], { color: '#CD533B', weight: 5, opacity: 0.9 }).addTo(map);
         setTimeout(function () {
           map.invalidateSize();
           post('READY', { leafletVersion: L.version });

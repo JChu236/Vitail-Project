@@ -1,12 +1,6 @@
 import { Text, View, StyleSheet } from 'react-native';
+import { COLORS } from '../theme/colors';
 
-const COLORS = {
-  blue: '#0F4C81',
-  copper: '#CD533B',
-  ink: '#263238',
-  muted: '#687078',
-  track: '#DDD9D0',
-};
 
 // Up to 3 decimals (enough for 0.125 steps), trimmed of trailing zeros.
 function formatKm(value) {
@@ -43,7 +37,7 @@ export default function DailyGoalSlider({ minKm, maxKm, suggestedKm, valueKm, on
           style={{
             width: '100%',
             margin: 0,
-            accentColor: COLORS.blue,
+            accentColor: COLORS.primary,
             cursor: 'pointer',
             position: 'relative',
             zIndex: 1,

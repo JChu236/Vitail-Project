@@ -3,15 +3,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRewards } from '../context/RewardContext';
 import { useNavigation } from '@react-navigation/native';
 import DogAvatarButton from '../components/DogAvatarButton';
+import { COLORS } from '../theme/colors';
 
-const COLORS = {
-  parchment: '#F0EEE9',
-  ink: '#263238',
-  muted: '#687078',
-  card: '#FFFCF7',
-  blue: '#0F4C81',
-  green: '#2E6B57',
-};
 
 const formatDate = (isoDate) =>
   new Date(isoDate).toLocaleDateString('en-AU', {
@@ -190,7 +183,7 @@ const styles = StyleSheet.create({
     paddingTop: 11,
     borderTopWidth: 1,
     borderTopColor: '#DDD9D0',
-    color: COLORS.blue,
+    color: COLORS.primary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -207,19 +200,19 @@ const styles = StyleSheet.create({
     width: 9,
     height: 9,
     borderRadius: 5,
-    backgroundColor: COLORS.blue,
+    backgroundColor: COLORS.primary,
     marginRight: 7,
   },
   collectedDot: {
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.successText,
   },
   status: {
-    color: COLORS.blue,
+    color: COLORS.primary,
     fontSize: 13,
     fontWeight: '800',
   },
   collectedText: {
-    color: COLORS.green,
+    color: COLORS.successText,
   },
   date: {
     color: COLORS.muted,
@@ -253,7 +246,7 @@ const styles = StyleSheet.create({
   },
   claimId: {
     marginTop: 5,
-    color: COLORS.blue,
+    color: COLORS.primary,
     fontSize: 15,
     fontWeight: '900',
     letterSpacing: 1,

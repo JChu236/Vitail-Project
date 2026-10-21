@@ -3,6 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { COLORS } from '../theme/colors';
 
 import MainScreen from '../screens/MainScreen';
 import MapScreen from '../screens/MapScreen';
@@ -30,13 +31,13 @@ function Tabs() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: '#0F4C81',
+        tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: '#8B8A86',
         // Labels under the icons on every device (tablets/web would otherwise put them beside).
         tabBarLabelPosition: 'below-icon',
         tabBarStyle: {
-          backgroundColor: '#FFFCF7',
-          borderTopColor: '#E2DED5',
+          backgroundColor: COLORS.parchment,
+          borderTopColor: COLORS.border,
           // The library's 28px icon box + label need ~53px; add the device's bottom inset on top.
           height: 68 + bottom,
           paddingTop: 7,

@@ -4,6 +4,7 @@ import { updateProfile } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { useAuth } from './AuthContext';
+import { capitalizeFirst } from '../services/names';
 
 const UserProfileContext = createContext(null);
 
@@ -38,10 +39,10 @@ export function UserProfileProvider({ children, user }) {
 
   // The Firestore profile doc is tracked live by AuthContext, so a saved name
   // shows up everywhere as soon as the write lands.
-  const name = user ? (profile?.name || user.displayName || '') : guestName;
+  const name = capitalizeFirst(user ? (profile?.name || user.displayName || '') : guestName);
 
   async function saveName(next) {
-    const trimmed = next.trim().slice(0, MAX_NAME_LENGTH);
+    const trimmed = capitalizeFirst(next).slice(0, MAX_NAME_LENGTH);
     if (!user) {
       setGuestName(trimmed);
       await AsyncStorage.setItem(guestNameKey, trimmed);

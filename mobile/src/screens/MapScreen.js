@@ -4,11 +4,9 @@ import { StyleSheet, View, Text, ScrollView, ImageBackground, Pressable } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import DogAvatarButton from '../components/DogAvatarButton';
+import { Ionicons } from '@expo/vector-icons';
+import { COLORS } from '../theme/colors';
 
-const COLORS = {
-  parchment: '#F0EEE9', blue: '#0F4C81', copper: '#CD533B',
-  ink: '#263238', muted: '#687078', card: '#FFFCF7', white: '#FFFFFF', track: '#DDD9D0',
-};
 
 
 const RING_SIZE = 184;
@@ -61,7 +59,7 @@ export default function MapScreen() {
               />
               <Circle
                 cx={RING_SIZE / 2} cy={RING_SIZE / 2} r={RADIUS}
-                stroke={COLORS.blue} strokeWidth={STROKE} fill="none"
+                stroke={COLORS.primary} strokeWidth={STROKE} fill="none"
                 strokeDasharray={CIRCUMFERENCE}
                 strokeDashoffset={dashoffset}
                 strokeLinecap="round"
@@ -110,7 +108,7 @@ export default function MapScreen() {
                             }
 }}
         >
-          <Text style={styles.buttonIcon}>🐾</Text>
+          <Ionicons name="paw" size={20} color={COLORS.white} style={styles.buttonIcon} />
           <Text style={styles.buttonText}>{isWalking ? 'Stop Walk' : ready ? 'Start Walk' : 'Loading Walks…'}</Text>
         </Pressable>
       </ScrollView>
@@ -130,9 +128,10 @@ const styles = StyleSheet.create({
   map: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   mapImage: { borderRadius: 22 },
   pin: {
-    width: 22, height: 22, borderRadius: 11, backgroundColor: COLORS.blue,
+    // The user's location stays blue, the colour people expect for "you are here".
+    width: 22, height: 22, borderRadius: 11, backgroundColor: COLORS.secondary,
     borderWidth: 3, borderColor: COLORS.white,
-    shadowColor: COLORS.blue, shadowOpacity: 0.4, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4,
+    shadowColor: COLORS.secondary, shadowOpacity: 0.4, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4,
   },
   trackerCard: {
     backgroundColor: COLORS.white, borderRadius: 22, paddingVertical: 28, paddingHorizontal: 20, alignItems: 'center',
@@ -142,19 +141,19 @@ const styles = StyleSheet.create({
   ringCenter: { width: RING_INNER, height: RING_INNER, alignItems: 'center', justifyContent: 'center' },
   ringPercent: { color: COLORS.ink, fontSize: 34, lineHeight: 40, fontWeight: '800', includeFontPadding: false, textAlign: 'center' },
   ringLabel: { color: COLORS.muted, fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 1.5, marginTop: 4, includeFontPadding: false, textAlign: 'center' },
-  ringSub: { color: COLORS.blue, fontSize: 14, lineHeight: 18, fontWeight: '700', includeFontPadding: false, textAlign: 'center', marginBottom: 20 },
+  ringSub: { color: COLORS.primary, fontSize: 14, lineHeight: 18, fontWeight: '700', includeFontPadding: false, textAlign: 'center', marginBottom: 20 },
   statsRow: { flexDirection: 'row', justifyContent: 'space-around', alignSelf: 'stretch' },
   stat: { alignItems: 'center' },
   statValue: { color: COLORS.ink, fontSize: 26, fontWeight: '800' },
-  statValueAccent: { color: COLORS.blue },
+  statValueAccent: { color: COLORS.primary },
   statLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '700', letterSpacing: 1.2, marginTop: 4 },
   caption: { color: COLORS.muted, fontSize: 14, textAlign: 'center' },
   button: {
-    minHeight: 58, borderRadius: 20, backgroundColor: COLORS.blue,
+    minHeight: 58, borderRadius: 20, backgroundColor: COLORS.primary,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    shadowColor: COLORS.blue, shadowOpacity: 0.24, shadowRadius: 8, shadowOffset: { width: 0, height: 5 }, elevation: 4,
+    shadowColor: COLORS.primary, shadowOpacity: 0.24, shadowRadius: 8, shadowOffset: { width: 0, height: 5 }, elevation: 4,
   },
   buttonPressed: { opacity: 0.86, transform: [{ scale: 0.99 }] },
-  buttonIcon: { fontSize: 20, marginRight: 9 },
+  buttonIcon: { marginRight: 9 },
   buttonText: { color: COLORS.white, fontSize: 18, fontWeight: '800' },
 });

@@ -141,7 +141,7 @@ function SwipeToCollect({ onComplete, disabled = false }) {
   );
   const swipeTextColor = slideX.interpolate({
     inputRange: [0, Math.max(maxSlide, 1)],
-    outputRange: ['#0F4C81', '#FFFFFF'],
+    outputRange: ['#CD533B', '#FFFFFF'],
     extrapolate: 'clamp',
   });
 
@@ -472,7 +472,7 @@ const styles = StyleSheet.create({
   },
   selectedCafe: {
     borderWidth: 2,
-    borderColor: '#0F4C81',
+    borderColor: '#CD533B',
   },
   pressed: {
     opacity: 0.8,
@@ -499,7 +499,7 @@ const styles = StyleSheet.create({
   },
   balanceCard: {
     marginTop: 16,
-    backgroundColor: '#0F4C81',
+    backgroundColor: '#CD533B',
     borderRadius: 18,
     paddingHorizontal: 18,
     paddingVertical: 14,
@@ -508,7 +508,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   balanceLabel: {
-    color: '#BDD0E1',
+    color: '#F7E4DE',
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 1.1,
@@ -527,16 +527,16 @@ const styles = StyleSheet.create({
     marginTop: 6,
     fontSize: 14,
     fontWeight: '700',
-    color: '#0F4C81',
+    color: '#CD533B',
   },
   selectedReward: {
     borderWidth: 2,
-    borderColor: '#0F4C81',
+    borderColor: '#CD533B',
   },
   confirmButton: {
     minHeight: 56,
     borderRadius: 18,
-    backgroundColor: '#0F4C81',
+    backgroundColor: '#CD533B',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
@@ -555,14 +555,14 @@ const styles = StyleSheet.create({
     marginTop: 28,
     minHeight: 58,
     borderRadius: 18,
-    backgroundColor: '#0F4C81',
+    backgroundColor: '#CD533B',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
   collectedBanner: {
-    backgroundColor: '#2E6B57',
+    backgroundColor: '#617005',
   },
   statusIcon: {
     color: '#FFFFFF',
@@ -591,7 +591,7 @@ const styles = StyleSheet.create({
     width: 66,
     height: 66,
     borderRadius: 33,
-    backgroundColor: '#0F4C81',
+    backgroundColor: '#CD533B',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 22,
@@ -623,7 +623,7 @@ const styles = StyleSheet.create({
   },
   claimIdBox: {
     marginTop: 8,
-    backgroundColor: '#0F4C81',
+    backgroundColor: '#CD533B',
     borderRadius: 10,
     paddingHorizontal: 18,
     paddingVertical: 12,
@@ -690,7 +690,7 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     marginTop: 18,
     borderWidth: 2,
-    borderColor: '#0F4C81',
+    borderColor: '#CD533B',
     backgroundColor: '#FFFCF7',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -699,7 +699,7 @@ const styles = StyleSheet.create({
     opacity: 0.55,
   },
   swipeText: {
-    color: '#0F4C81',
+    color: '#CD533B',
     fontSize: 17,
     fontWeight: '800',
     textAlign: 'center',
@@ -710,7 +710,7 @@ const styles = StyleSheet.create({
     left: 0,
     top: 0,
     bottom: 0,
-    backgroundColor: '#0F4C81',
+    backgroundColor: '#CD533B',
     borderRadius: 32,
   },
   swipeThumb: {
@@ -720,7 +720,7 @@ const styles = StyleSheet.create({
     width: 58,
     height: 58,
     borderRadius: 29,
-    backgroundColor: '#0F4C81',
+    backgroundColor: '#CD533B',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 2,
@@ -731,7 +731,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   swipeThumbDisabled: {
-    backgroundColor: '#2E6B57',
+    backgroundColor: '#617005',
   },
   swipeThumbIcon: {
     color: '#FFFFFF',
@@ -746,12 +746,12 @@ const styles = StyleSheet.create({
     minHeight: 52,
     borderRadius: 18,
     borderWidth: 2,
-    borderColor: '#0F4C81',
+    borderColor: '#CD533B',
     alignItems: 'center',
     justifyContent: 'center',
   },
   secondaryButtonText: {
-    color: '#0F4C81',
+    color: '#CD533B',
     fontSize: 16,
     fontWeight: '800',
   },
