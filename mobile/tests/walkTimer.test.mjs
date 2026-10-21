@@ -59,6 +59,20 @@ async function setup(meters = 0) {
       setGoal: (km) => setGoal({ km, at: 1 }),
     };
   };
+  // Stands in for the synced points ledger: an in-memory list with the same update() contract.
+  context.mergeRecords = (a, b) => [...a, ...b];
+  context.useSyncedList = () => {
+    const [, rerender] = context.useState(0);
+    const list = context.useRef([]);
+    return {
+      ready: true, items: list.current, itemsRef: list, error: '', syncStatus: 'local', syncNow() {},
+      update(change) {
+        const next = change(list.current);
+        if (next !== list.current) { list.current = next; rerender((n) => n + 1); }
+        return next;
+      },
+    };
+  };
   vm.createContext(context);
   vm.runInContext(compiled, context);
   function render() {

@@ -1,21 +1,23 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Pedometer } from 'expo-sensors';
 import { dayKey, distanceMeters, measureSegment, validCoordinate, validFix, walkingPoints, walkStreak } from '../services/walkMath';
-import { awardPoints, dailyActivityPoints, validPointsLedger } from '../services/pointsRules';
+import { awardPoints, dailyActivityPoints } from '../services/pointsRules';
+import { mergeRecords } from '../services/pointsCloudState';
 import { watchWalkLocation } from '../services/walkLocation';
 import useWalkStorage from './useWalkStorage';
+import useSyncedList from './useSyncedList';
 
 const WalkContext = createContext(null);
 const emptySession = () => ({ meters: 0, startedAt: null, seconds: 0, steps: 0, path: [] });
 
 export function WalkProvider({ children, storageId }) {
   const storage = useWalkStorage(storageId);
-  // Goal, check-in and verification awards (see POINTS_RULES.md). Kept on this device for now.
-  const [pointRecords, setPointRecords] = useState([]);
-  const [pointsReady, setPointsReady] = useState(false);
-  const recordsRef = useRef([]);
+  // Goal, check-in and verification awards (see POINTS_RULES.md), synced like walks.
+  const points = useSyncedList({
+    storageId, localKey: `vitail:points:v1:${storageId}`, docId: 'points', merge: mergeRecords,
+  });
+  const pointRecords = points.items;
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
   const [session, setSession] = useState(emptySession);
@@ -32,43 +34,35 @@ export function WalkProvider({ children, storageId }) {
   const subscription = useRef(null);
   const anchor = useRef(null);
   const lastFixAt = useRef(0);
-  const pointsWrites = useRef(Promise.resolve());
-  const pointsKey = `vitail:points:v1:${storageId}`;
-  const { state: { days, goal }, recordDistance, syncNow } = storage;
-  const ready = storage.ready && pointsReady;
+  const { state: { days, goal }, recordDistance } = storage;
+  const ready = storage.ready && points.ready;
   const goalKm = goal.km;
 
-  useEffect(() => {
-    let mounted = true;
-    AsyncStorage.getItem(pointsKey).then((raw) => {
-      const records = raw ? JSON.parse(raw) : [];
-      if (!validPointsLedger(records)) throw new Error('Invalid saved point records');
-      if (mounted) { recordsRef.current = records; setPointRecords(records); setPointsReady(true); }
-    }).catch(() => { if (mounted) setError('Could not load saved points. Reload before walking to protect your daily points.'); });
-    return () => {
-      mounted = false;
-      active.current = false;
-      generation.current += 1;
-      subscription.current?.remove();
-      stepSubscription.current?.remove();
-    };
-  }, [pointsKey]);
-
-  useEffect(() => {
-    if (!pointsReady) return;
-    const snapshot = JSON.stringify(pointRecords);
-    pointsWrites.current = pointsWrites.current.then(() => AsyncStorage.setItem(pointsKey, snapshot))
-      .catch(() => setError('Points could not be saved on this device.'));
-  }, [pointRecords, pointsReady, pointsKey]);
+  useEffect(() => () => {
+    active.current = false;
+    generation.current += 1;
+    subscription.current?.remove();
+    stepSubscription.current?.remove();
+  }, []);
 
   function setDailyGoalKm(km) {
     storage.setGoal(km, dayKey());
   }
 
+  function syncNow() {
+    storage.syncNow();
+    points.syncNow();
+  }
+
   function commitReward(event) {
-    const result = awardPoints(recordsRef.current, event);
-    if (result.awarded) { recordsRef.current = result.records; setPointRecords(result.records); }
-    return { awarded: result.awarded, reason: result.reason };
+    // awardPoints checks the limits against the latest ledger, including other phones' awards.
+    let outcome = { awarded: 0, reason: null };
+    points.update((records) => {
+      const result = awardPoints(records, event);
+      outcome = { awarded: result.awarded, reason: result.reason };
+      return result.awarded ? result.records : records;
+    });
+    return outcome;
   }
 
   // Goal and check-in awards have their own flows below; this is for verified events only.
@@ -206,10 +200,13 @@ export function WalkProvider({ children, storageId }) {
 
   const { streak, todayActive } = walkStreak(metersByDay, goalKmFor, today);
   const todayRecords = pointRecords.filter((r) => r.date === today);
-  return <WalkContext.Provider value={{ ready, status, error: error || storage.error, session, position,
+  // One status for the Home screen: the least-synced of walks and points.
+  const SYNC_ORDER = ['error', 'syncing', 'pending', 'synced', 'local'];
+  const syncStatus = [storage.syncStatus, points.syncStatus].sort((a, b) => SYNC_ORDER.indexOf(a) - SYNC_ORDER.indexOf(b))[0];
+  return <WalkContext.Provider value={{ ready, status, error: error || storage.error || points.error, session, position,
     startWalk, stopWalk, pauseWalk, resumeWalk, pedometerStatus, isPaused: status === 'paused', clearError: () => setError(''),
     isWalking: status !== 'idle', dailyMeters, dailyPoints: walkingPoints(dailyMeters), streak, todayActive,
-    dailyGoalKm: goalKm, setDailyGoalKm, syncStatus: storage.syncStatus, syncNow,
+    dailyGoalKm: goalKm, setDailyGoalKm, syncStatus, syncNow,
     claimVerifiedReward, claimVenueCheckIn, pointRecords,
     dailyActivityPoints: dailyActivityPoints(dailyMeters, pointRecords, today),
     dailyGoalPoints: todayRecords.some((r) => r.type === 'daily_goal') ? 20 : 0,
