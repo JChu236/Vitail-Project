@@ -109,7 +109,7 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Permanently deletes the account and everything saved for it: walks, points,
+  // Permanently deletes the account and everything saved for it: walks, points, check-ins,
   // claims, profile and dog, in Firestore and on this phone. The Firestore rules
   // only allow this after the profile is marked `deleting` (see firestore.rules).
   const deleteAccount = async (password) => {
@@ -118,7 +118,7 @@ export function AuthProvider({ children }) {
     try {
       const userDoc = doc(db, 'users', uid);
       await setDoc(userDoc, { deleting: true }, { merge: true });
-      for (const kind of ['awards', 'claims', 'walks']) {
+      for (const kind of ['awards', 'claims', 'walks', 'checkins']) {
         const snapshot = await getDocs(collection(db, 'users', uid, kind));
         await Promise.all(snapshot.docs.map((d) => deleteDoc(d.ref)));
       }

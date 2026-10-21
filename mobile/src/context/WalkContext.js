@@ -5,11 +5,13 @@ import { dayKey, distanceMeters, measureSegment, validCoordinate, validFix, walk
 import { awardPoints, dailyActivityPoints, STREAK_BONUSES, STREAK_BONUS_TYPES, streakBonusMessage } from '../services/pointsRules';
 import { mergeRecords, mergeWalks } from '../services/pointsCloudState';
 import { watchWalkLocation } from '../services/walkLocation';
+import { CHECKIN_TYPES, checkinAwardId, checkinBlockReason, makeCheckinId, normalizeReference, validReference } from '../services/checkins';
 import useWalkStorage from './useWalkStorage';
 import useSyncedList from './useSyncedList';
 import useCloudLedger from './useCloudLedger';
 
 const sortAwards = (list) => [...list].sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1));
+const sortCheckins = (list) => [...list].sort((x, y) => y.submittedAt - x.submittedAt);
 
 const WalkContext = createContext(null);
 const emptySession = () => ({ meters: 0, startedAt: null, seconds: 0, steps: 0, path: [] });
@@ -30,6 +32,9 @@ export function WalkProvider({ children, storageId }) {
   });
   const cloudWalks = useCloudLedger({ storageId, kind: 'walks', enabled: !isGuest, sort: (list) => mergeWalks([], list) });
   const walkRecords = isGuest ? localWalks : cloudWalks;
+  // Vet check / council registration check-ins (signed-in accounts only: the team
+  // reviews each one, so they need an account to be checked against).
+  const checkinList = useCloudLedger({ storageId, kind: 'checkins', enabled: !isGuest, sort: sortCheckins });
   const pointRecords = points.items;
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
@@ -97,6 +102,32 @@ export function WalkProvider({ children, storageId }) {
       return { awarded: 0, reason: 'A fresh GPS fix inside the venue geofence is required' };
     }
     return commitReward({ type: 'venue_checkin', id: `venue:${venue.id}:${dayKey()}`, venueId: venue.id, verified: true });
+  }
+
+  // Once the team approves a check-in, add its points (once; the rules check the
+  // check-in really is approved). Yearly limits still apply via awardPoints.
+  const checkins = checkinList.items;
+  useEffect(() => {
+    if (!ready || isGuest || !checkinList.ready) return;
+    for (const checkin of checkins) {
+      if (checkin.status !== 'approved' || !CHECKIN_TYPES[checkin.type]) continue;
+      commitReward({
+        type: checkin.type, id: checkinAwardId(checkin.id), checkinId: checkin.id, verified: true,
+        ...(checkin.type === 'council_registration' ? { cycleId: checkin.reference } : {}),
+      });
+    }
+  }, [ready, isGuest, checkinList.ready, checkins]);
+
+  // Sends a vet check-up or council registration reference number for review.
+  async function submitCheckin(type, reference) {
+    if (isGuest) throw new Error('Sign in to claim vet and council points.');
+    if (!ready || !checkinList.ready) throw new Error('Still loading. Try again in a moment.');
+    const blocked = checkinBlockReason(type, checkins, pointRecords);
+    if (blocked) throw new Error(blocked);
+    if (!validReference(reference)) throw new Error('Enter the reference number: 3 to 40 letters, numbers, spaces, / or -.');
+    const checkin = { id: makeCheckinId(type), type, reference: normalizeReference(reference) };
+    await checkinList.submit(checkin);
+    return checkin;
   }
 
   // date -> meters across every phone; days from other phones come from the cloud copy.
@@ -245,7 +276,8 @@ export function WalkProvider({ children, storageId }) {
     startWalk, stopWalk, pauseWalk, resumeWalk, pedometerStatus, isPaused: status === 'paused', clearError: () => setError(''),
     isWalking: status !== 'idle', dailyMeters, dailyPoints: walkingPoints(dailyMeters), streak, todayActive,
     dailyGoalKm: goalKm, setDailyGoalKm, syncStatus, syncNow,
-    claimVerifiedReward, claimVenueCheckIn, pointRecords, walkDays: metersByDay, goalKmFor, walks: walkRecords.items,
+    claimVerifiedReward, claimVenueCheckIn, pointRecords, checkins, checkinsReady: !isGuest && checkinList.ready, checkinsError: checkinList.error, submitCheckin,
+    checkinBlockReason: (type) => checkinBlockReason(type, checkins, pointRecords), walkDays: metersByDay, goalKmFor, walks: walkRecords.items,
     dailyActivityPoints: dailyActivityPoints(dailyMeters, pointRecords, today),
     dailyGoalPoints: todayRecords.some((r) => r.type === 'daily_goal') ? 20 : 0,
     dailyCheckInPoints: todayRecords.some((r) => r.type === 'venue_checkin') ? 12 : 0,

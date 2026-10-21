@@ -92,19 +92,51 @@ service cloud.firestore {
 
     // ---- Awards -------------------------------------------------------------
 
-    // Amounts and record IDs for awards the app may create itself. Vet check,
-    // council registration and venue check-in need a trusted verifier first.
+    // Amounts and record IDs for awards the app may create itself: the daily goal
+    // and streak bonuses, plus vet check and council registration points once the
+    // team has approved the matching check-in (see Check-ins below). Venue
+    // check-ins still need a trusted verifier first.
     function awardOk(uid, awardId) {
       let a = request.resource.data;
-      let amounts = {'daily_goal': 20, 'streak_7': 20, 'streak_30': 100};
-      let ids = {'streak_7': 'streak:7', 'streak_30': 'streak:30'};
       let w = walletPath(uid);
-      return a.keys().hasOnly(['type', 'points', 'date', 'at', 'tzOffsetMin'])
-        && a.type in amounts && a.points == amounts[a.type]
+      return a.keys().hasOnly(['type', 'points', 'date', 'at', 'tzOffsetMin', 'checkinId', 'cycleId'])
         && a.at == request.time && validTz(a.tzOffsetMin)
         && a.date in [dayKey(a.tzOffsetMin, 0), dayKey(a.tzOffsetMin, 1)]
-        && awardId == (a.type == 'daily_goal' ? 'goal:' + a.date : ids[a.type])
+        && (bonusAwardOk(a, awardId) || checkinAwardOk(uid, a, awardId))
         && getAfter(w).data.get('awarded', 0) == (exists(w) ? get(w).data.get('awarded', 0) : 0) + a.points;
+    }
+
+    function bonusAwardOk(a, awardId) {
+      let amounts = {'daily_goal': 20, 'streak_7': 20, 'streak_30': 100};
+      let ids = {'streak_7': 'streak:7', 'streak_30': 'streak:30'};
+      return a.type in amounts && a.points == amounts[a.type]
+        && !('checkinId' in a) && !('cycleId' in a)
+        && awardId == (a.type == 'daily_goal' ? 'goal:' + a.date : ids[a.type]);
+    }
+
+    // One award per approved check-in, for the check-in's type and amount.
+    function checkinAwardOk(uid, a, awardId) {
+      let amounts = {'vet_check': 200, 'council_registration': 300};
+      let checkin = /databases/$(database)/documents/users/$(uid)/checkins/$(a.get('checkinId', '-'));
+      return a.type in amounts && a.points == amounts[a.type]
+        && a.checkinId is string && awardId == 'checkin:' + a.checkinId
+        && exists(checkin) && get(checkin).data.status == 'approved' && get(checkin).data.type == a.type
+        && (a.type != 'council_registration' || a.get('cycleId', '') == get(checkin).data.reference);
+    }
+
+    // ---- Check-ins ----------------------------------------------------------
+
+    // Vet check and council registration requests. The app can only send them as
+    // 'pending' with a reference number; a team member reviews each one in the
+    // Firebase console and sets `status` to 'approved' or 'rejected' (the console
+    // isn't bound by these rules). Users can't change a check-in once sent.
+    function checkinOk(checkinId) {
+      let c = request.resource.data;
+      return c.keys().hasOnly(['type', 'reference', 'status', 'submittedAt', 'tzOffsetMin'])
+        && c.type in ['vet_check', 'council_registration']
+        && c.reference is string && c.reference.matches('[A-Za-z0-9][A-Za-z0-9 /-]{2,39}')
+        && c.status == 'pending' && c.submittedAt == request.time && validTz(c.tzOffsetMin)
+        && checkinId.matches('(vet|council)-[0-9]{13}');
     }
 
     // ---- Claims -------------------------------------------------------------
@@ -195,6 +227,12 @@ service cloud.firestore {
       match /awards/{awardId} {
         allow read: if signedIn(uid);
         allow create: if signedIn(uid) && !deleting(uid) && awardOk(uid, awardId);
+        allow delete: if signedIn(uid) && deleting(uid);
+      }
+
+      match /checkins/{checkinId} {
+        allow read: if signedIn(uid);
+        allow create: if signedIn(uid) && !deleting(uid) && checkinOk(checkinId);
         allow delete: if signedIn(uid) && deleting(uid);
       }
 

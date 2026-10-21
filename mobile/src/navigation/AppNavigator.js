@@ -15,6 +15,8 @@ import EditProfileScreen from '../screens/EditProfileScreen';
 import ChangePasswordScreen from '../screens/ChangePasswordScreen';
 import DeleteAccountScreen from '../screens/DeleteAccountScreen';
 import WalkDetailsScreen from '../screens/WalkDetailsScreen';
+import CheckInsScreen from '../screens/CheckInsScreen';
+import CheckInFormScreen from '../screens/CheckInFormScreen';
 
 const Tab = createBottomTabNavigator();
 const RootStack = createNativeStackNavigator();
@@ -73,6 +75,8 @@ export default function AppNavigator() {
       <RootStack.Navigator screenOptions={{ headerShown: false }}>
         <RootStack.Screen name="Main" component={Tabs} />
         <RootStack.Screen name="WalkDetails" component={WalkDetailsScreen} />
+        <RootStack.Screen name="CheckIns" component={CheckInsScreen} />
+        <RootStack.Screen name="CheckInForm" component={CheckInFormScreen} />
         <RootStack.Screen
           name="DogProfile"
           component={DogProfileScreen}

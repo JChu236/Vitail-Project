@@ -1,7 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Animated,
-  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,14 +7,21 @@ import {
   View,
 } from 'react-native';
 import { useRewards } from '../context/RewardContext';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import DogAvatarButton from '../components/DogAvatarButton';
+import SwipeToConfirm from '../components/SwipeToConfirm';
+import { getCurrentLocation } from '../services/currentLocation';
+import { CLAIM_RADIUS_M, cafeProximity, formatDistance } from '../services/rewardDistance';
 
+// Placeholder cafes near the University of Melbourne until the real partner cafes
+// are added. Rewards can only be claimed within CLAIM_RADIUS_M of the cafe's
+// location. Prices must match rewardPrice() in firebase/firestore.rules.
 const CAFES = [
   {
     id: 'paws-and-brew',
     name: 'Cafe1',
-    distanceKm: 0.4,
+    latitude: -37.7983,
+    longitude: 144.9610,
     rewards: [
       { id: 'coffee', name: 'Regular Coffee', points: 300 },
       { id: 'dog-treat', name: 'Dog Treat', points: 180 },
@@ -25,7 +30,8 @@ const CAFES = [
   {
     id: 'green-leaf',
     name: 'Cafe2',
-    distanceKm: 0.8,
+    latitude: -37.8001,
+    longitude: 144.9668,
     rewards: [
       { id: 'green-tea', name: 'Green Tea', points: 250 },
       { id: 'snack', name: 'Snack', points: 200 },
@@ -34,13 +40,20 @@ const CAFES = [
   {
     id: 'corner-cafe',
     name: 'Cafe3',
-    distanceKm: 1.1,
+    latitude: -37.8045,
+    longitude: 144.9631,
     rewards: [
       { id: 'latte', name: 'Latte', points: 350 },
       { id: 'cookie', name: 'Cookie', points: 150 },
     ],
   },
 ];
+
+function locationHelp(status) {
+  if (status === 'denied') return 'Allow location access for Vitail so we can confirm you’re at the cafe.';
+  if (status === 'off') return 'Turn on location services so we can confirm you’re at the cafe.';
+  return 'We couldn’t find your location. Check location is on and try again.';
+}
 
 const formatDate = (isoDate) =>
   new Date(isoDate).toLocaleDateString('en-AU', {
@@ -49,134 +62,6 @@ const formatDate = (isoDate) =>
     year: 'numeric',
   });
 
-
-function SwipeToCollect({ onComplete, disabled = false }) {
-  const [trackWidth, setTrackWidth] = useState(0);
-  const [completing, setCompleting] = useState(false);
-  const slideX = useRef(new Animated.Value(0)).current;
-  const maxSlideRef = useRef(0);
-  const completingRef = useRef(false);
-  const thumbSize = 58;
-  const horizontalPadding = 5;
-  const maxSlide = Math.max(
-    trackWidth - thumbSize - horizontalPadding * 2,
-    0
-  );
-  maxSlideRef.current = maxSlide;
-
-  const setCompletionState = (value) => {
-    completingRef.current = value;
-    setCompleting(value);
-  };
-
-  const resetSlider = () => {
-    setCompletionState(false);
-    Animated.spring(slideX, {
-      toValue: 0,
-      useNativeDriver: true,
-      friction: 7,
-      tension: 80,
-    }).start();
-  };
-
-  const finishCollection = () => {
-    const slideDistance = maxSlideRef.current;
-    if (disabled || completingRef.current || slideDistance <= 0) return;
-
-    setCompletionState(true);
-    Animated.timing(slideX, {
-      toValue: slideDistance,
-      duration: 180,
-      useNativeDriver: true,
-    }).start(({ finished }) => {
-      if (finished) onComplete();
-    });
-  };
-
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => !disabled && !completingRef.current,
-      onMoveShouldSetPanResponder: (_, gestureState) =>
-        !disabled && !completingRef.current && Math.abs(gestureState.dx) > 4,
-      onPanResponderMove: (_, gestureState) => {
-        const slideDistance = maxSlideRef.current;
-        if (disabled || completingRef.current || slideDistance <= 0) return;
-        const next = Math.min(Math.max(gestureState.dx, 0), slideDistance);
-        slideX.setValue(next);
-      },
-      onPanResponderRelease: (_, gestureState) => {
-        const slideDistance = maxSlideRef.current;
-        if (disabled || completingRef.current || slideDistance <= 0) return;
-
-        const releasePosition = Math.min(
-          Math.max(gestureState.dx, 0),
-          slideDistance
-        );
-        const threshold = slideDistance * 0.72;
-
-        if (releasePosition >= threshold) {
-          finishCollection();
-        } else {
-          resetSlider();
-        }
-      },
-      onPanResponderTerminate: resetSlider,
-    })
-  ).current;
-
-  const handleLayout = (event) => {
-    const width = event.nativeEvent.layout.width;
-    setTrackWidth(width);
-    maxSlideRef.current = Math.max(
-      width - thumbSize - horizontalPadding * 2,
-      0
-    );
-    slideX.setValue(0);
-    setCompletionState(false);
-  };
-
-  const progressWidth = Animated.add(
-    slideX,
-    thumbSize + horizontalPadding
-  );
-  const swipeTextColor = slideX.interpolate({
-    inputRange: [0, Math.max(maxSlide, 1)],
-    outputRange: ['#CD533B', '#FFFFFF'],
-    extrapolate: 'clamp',
-  });
-
-  return (
-    <View
-      style={[styles.swipeTrack, disabled && styles.swipeTrackDisabled]}
-      onLayout={handleLayout}
-      accessibilityRole="button"
-      accessibilityLabel={
-        disabled ? 'Reward already collected' : 'Swipe to collect reward'
-      }
-      accessibilityHint="Swipe the circle to the right to confirm collection"
-    >
-      <Animated.Text style={[styles.swipeText, { color: swipeTextColor }]}>
-        {completing ? 'Collecting…' : 'Swipe to collect'}
-      </Animated.Text>
-
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.swipeProgress, { width: progressWidth }]}
-      />
-
-      <Animated.View
-        {...panResponder.panHandlers}
-        style={[
-          styles.swipeThumb,
-          { transform: [{ translateX: slideX }] },
-          (disabled || completing) && styles.swipeThumbDisabled,
-        ]}
-      >
-        <Text style={styles.swipeThumbIcon}>›</Text>
-      </Animated.View>
-    </View>
-  );
-}
 
 export default function RewardClaimScreen() {
   const { ready, error, claims, createClaim, markCollected, balance, canAfford } = useRewards();
@@ -191,6 +76,49 @@ export default function RewardClaimScreen() {
   // The last "open this claim" request handled, so tapping the same claim again
   // in History reopens it, but later claim updates don't pull it back open.
   const handledOpen = useRef(null);
+  // Where the user is, to check they're at the cafe before claiming.
+  const [location, setLocation] = useState({ status: 'locating', fix: null });
+
+  const locate = useCallback(async () => {
+    try {
+      const fix = await getCurrentLocation();
+      setLocation({ status: 'ok', fix });
+      return fix;
+    } catch (e) {
+      setLocation((previous) => ({ status: e.code || 'unavailable', fix: previous.fix }));
+      return null;
+    }
+  }, []);
+
+  // Refresh the location while this screen is open.
+  useFocusEffect(useCallback(() => {
+    locate();
+    const timer = setInterval(locate, 20000);
+    return () => clearInterval(timer);
+  }, [locate]));
+
+  // Back goes to wherever the user came from.
+  const origin = route.params?.claimId ? 'Points History'
+    : { walk: 'Map', history: 'Points History', balance: 'Home' }[route.params?.from] || 'Home';
+  const originLabel = { Map: 'Map', 'Points History': 'History', Home: 'Home' }[origin];
+  function goBack() {
+    setActiveClaim(null);
+    setSelectedCafe(null);
+    setSelectedReward(null);
+    setClaimError('');
+    navigation.navigate(origin);
+  }
+  const backButton = (
+    <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel={`Back to ${originLabel}`} hitSlop={8} style={styles.backButton}>
+      <Text style={styles.backText}>‹ {originLabel}</Text>
+    </Pressable>
+  );
+
+  const proximity = (cafe) => (location.fix ? cafeProximity(cafe, location.fix) : null);
+  const cafes = CAFES.map((cafe) => ({ ...cafe, proximity: proximity(cafe) }))
+    .sort((a, b) => (a.proximity?.meters ?? Infinity) - (b.proximity?.meters ?? Infinity));
+  const selectedProximity = selectedCafe ? proximity(selectedCafe) : null;
+  const atSelectedCafe = !!selectedProximity?.near;
 
   // History can open this screen with a claimId. Rehydrate the exact claim
   // so the user returns to the same swipe-to-collect UI rather than creating
@@ -222,6 +150,14 @@ export default function RewardClaimScreen() {
     setSubmitting(true);
     setClaimError('');
     try {
+      const fix = await locate();
+      const here = fix ? cafeProximity(selectedCafe, fix) : null;
+      if (!here?.near) {
+        setClaimError(here
+          ? `You're ${formatDistance(here.meters)} from ${selectedCafe.name}. You can claim this once you're there.`
+          : `We couldn't confirm you're at ${selectedCafe.name}. ${locationHelp(location.status)}`);
+        return;
+      }
       const claim = await createClaim({
         cafe: selectedCafe,
         reward: selectedReward,
@@ -258,6 +194,7 @@ export default function RewardClaimScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        {backButton}
         <View style={[styles.statusBanner, collected && styles.collectedBanner]}>
           <Text style={styles.statusIcon}>{collected ? '✓' : '○'}</Text>
           <Text style={styles.statusText}>
@@ -301,7 +238,7 @@ export default function RewardClaimScreen() {
               collected when you receive it.
             </Text>
 
-            <SwipeToCollect onComplete={collectReward} />
+            <SwipeToConfirm onComplete={collectReward} />
           </>
         ) : (
           <View style={styles.successCard}>
@@ -347,6 +284,7 @@ export default function RewardClaimScreen() {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
+      {backButton}
       <View style={styles.header}>
         <View style={styles.headerCopy}>
           {/* "Walk Complete" only straight after ending a walk; otherwise it's a normal visit. */}
@@ -364,9 +302,22 @@ export default function RewardClaimScreen() {
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {claimError ? <Text style={styles.error}>{claimError}</Text> : null}
 
+      <View style={[styles.locationNote, location.status === 'ok' && styles.locationNoteOk]} accessibilityLiveRegion="polite">
+        <Text style={styles.locationNoteText}>
+          {location.status === 'ok' || location.fix
+            ? `Rewards are claimed at the cafe. Once you're there (within ${CLAIM_RADIUS_M} m), you can claim.`
+            : location.status === 'locating' ? 'Finding your location…' : locationHelp(location.status)}
+        </Text>
+        {location.status !== 'ok' && location.status !== 'locating' ? (
+          <Pressable onPress={locate} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.locationRetry}>Try again</Text>
+          </Pressable>
+        ) : null}
+      </View>
+
       <Text style={styles.sectionTitle}>Nearby Cafes</Text>
 
-      {CAFES.map((cafe) => (
+      {cafes.map((cafe) => (
         <Pressable
           key={cafe.id}
           style={({ pressed }) => [
@@ -376,12 +327,15 @@ export default function RewardClaimScreen() {
           ]}
           onPress={() => chooseCafe(cafe)}
         >
-          <View>
+          <View style={styles.cafeCopy}>
             <Text style={styles.cafeName}>{cafe.name}</Text>
             <Text style={styles.distance}>
-              {cafe.distanceKm.toFixed(1)} km away
+              {cafe.proximity ? `${formatDistance(cafe.proximity.meters)} away` : 'Distance unknown'}
             </Text>
           </View>
+          {cafe.proximity?.near ? (
+            <View style={styles.herePill}><Text style={styles.herePillText}>You're here</Text></View>
+          ) : null}
         </Pressable>
       ))}
 
@@ -421,19 +375,30 @@ export default function RewardClaimScreen() {
       ) : null}
 
       {selectedReward ? (
-        <Pressable
-          disabled={!ready || submitting || !canAfford(selectedReward.points)}
-          style={({ pressed }) => [
-            styles.confirmButton,
-            (!ready || submitting || !canAfford(selectedReward.points)) && styles.disabledButton,
-            pressed && styles.pressed,
-          ]}
-          onPress={confirmReward}
-        >
-          <Text style={styles.confirmButtonText}>
-            {!ready ? 'Loading claims…' : submitting ? 'Confirming…' : 'Claim Reward'}
-          </Text>
-        </Pressable>
+        <>
+          <Pressable
+            disabled={!ready || submitting || !canAfford(selectedReward.points) || !atSelectedCafe}
+            style={({ pressed }) => [
+              styles.confirmButton,
+              (!ready || submitting || !canAfford(selectedReward.points) || !atSelectedCafe) && styles.disabledButton,
+              pressed && styles.pressed,
+            ]}
+            onPress={confirmReward}
+          >
+            <Text style={styles.confirmButtonText}>
+              {!ready ? 'Loading claims…' : submitting ? 'Confirming…' : atSelectedCafe ? 'Claim Reward' : `Claim at ${selectedCafe.name}`}
+            </Text>
+          </Pressable>
+          {!atSelectedCafe ? (
+            <Text style={styles.claimHint}>
+              {selectedProximity?.imprecise
+                ? 'Your location isn’t precise enough yet to confirm you’re at the cafe. Try again in a moment.'
+                : selectedProximity
+                  ? `You're ${formatDistance(selectedProximity.meters)} from ${selectedCafe.name}. You can claim this once you're there.`
+                  : `We need your location to confirm you're at ${selectedCafe.name}.`}
+            </Text>
+          ) : null}
+        </>
       ) : null}
     </ScrollView>
   );
@@ -448,8 +413,61 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingBottom: 36,
   },
+  backButton: {
+    marginTop: 28,
+    minHeight: 40,
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+  },
+  backText: {
+    color: '#CD533B',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  locationNote: {
+    marginTop: 14,
+    backgroundColor: '#FFFCF7',
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    gap: 6,
+  },
+  locationNoteOk: {
+    backgroundColor: '#DDE6EE',
+  },
+  locationNoteText: {
+    color: '#263238',
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  locationRetry: {
+    color: '#CD533B',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  cafeCopy: {
+    flex: 1,
+  },
+  herePill: {
+    backgroundColor: '#E9EECF',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  herePillText: {
+    color: '#617005',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  claimHint: {
+    color: '#687078',
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+    marginTop: 10,
+  },
   header: {
-    marginTop: 40,
+    marginTop: 4,
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -484,6 +502,9 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 18,
     marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   cafeName: {
     fontSize: 17,
@@ -577,7 +598,7 @@ const styles = StyleSheet.create({
 
   // Too Good To Go-style claim detail
   statusBanner: {
-    marginTop: 28,
+    marginTop: 8,
     minHeight: 58,
     borderRadius: 18,
     backgroundColor: '#CD533B',
@@ -710,62 +731,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 20,
   },
-  swipeTrack: {
-    height: 64,
-    borderRadius: 32,
-    marginTop: 18,
-    borderWidth: 2,
-    borderColor: '#CD533B',
-    backgroundColor: '#FFFCF7',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  swipeTrackDisabled: {
-    opacity: 0.55,
-  },
-  swipeText: {
-    color: '#CD533B',
-    fontSize: 17,
-    fontWeight: '800',
-    textAlign: 'center',
-    zIndex: 1,
-  },
-  swipeProgress: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    backgroundColor: '#CD533B',
-    borderRadius: 32,
-  },
-  swipeThumb: {
-    position: 'absolute',
-    left: 5,
-    top: 1,
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: '#CD533B',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 2,
-    shadowColor: '#263238',
-    shadowOpacity: 0.16,
-    shadowRadius: 5,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
-  },
-  swipeThumbDisabled: {
-    backgroundColor: '#617005',
-  },
-  swipeThumbIcon: {
-    color: '#FFFFFF',
-    fontSize: 42,
-    lineHeight: 42,
-    fontWeight: '300',
-    marginTop: -4,
-  },
-
   historyButton: {
     marginTop: 14,
     minHeight: 52,

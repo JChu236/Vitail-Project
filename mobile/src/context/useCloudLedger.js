@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  collection, doc, increment, onSnapshot, runTransaction, serverTimestamp, writeBatch,
+  collection, doc, increment, onSnapshot, runTransaction, serverTimestamp, setDoc, writeBatch,
 } from 'firebase/firestore';
 import { db } from '../services/firebase';
 
@@ -10,14 +10,28 @@ import { db } from '../services/firebase';
 // firebase/firestore.rules can check every change on the server.
 //
 // Same shape as useSyncedList: { ready, items, itemsRef, update, add, error, syncStatus, syncNow }.
-// `kind` is 'awards', 'claims' or 'walks'; `sort` orders the list the way the app expects.
+// `kind` is 'awards', 'claims', 'walks' or 'checkins'; `sort` orders the list the way the app expects.
 
 const CLAIM_TIMEOUT_MS = 15000;
 const tzOffsetMin = () => -new Date().getTimezoneOffset();
 
 function fromAwardDoc(snapshot) {
   const data = snapshot.data({ serverTimestamps: 'estimate' });
-  return { id: snapshot.id, type: data.type, points: data.points, date: data.date, at: data.at?.toMillis?.() ?? Date.now() };
+  return {
+    id: snapshot.id, type: data.type, points: data.points, date: data.date, at: data.at?.toMillis?.() ?? Date.now(),
+    ...(data.checkinId ? { checkinId: data.checkinId } : {}), ...(data.cycleId ? { cycleId: data.cycleId } : {}),
+  };
+}
+
+// Vet check / council registration requests. `status` is changed by the team in
+// the Firebase console ('approved' or 'rejected'), optionally with a `reviewNote`.
+function fromCheckinDoc(snapshot) {
+  const data = snapshot.data({ serverTimestamps: 'estimate' });
+  return {
+    id: snapshot.id, type: data.type, reference: data.reference, status: data.status || 'pending',
+    submittedAt: data.submittedAt?.toMillis?.() ?? Date.now(),
+    ...(typeof data.reviewNote === 'string' && data.reviewNote ? { reviewNote: data.reviewNote } : {}),
+  };
 }
 
 function fromWalkDoc(snapshot) {
@@ -45,14 +59,14 @@ export default function useCloudLedger({ storageId, kind, enabled, sort }) {
   useEffect(() => {
     if (!enabled) return undefined;
     return onSnapshot(collection(db, 'users', storageId, kind), { includeMetadataChanges: true }, (snapshot) => {
-      const fromDoc = { awards: fromAwardDoc, claims: fromClaimDoc, walks: fromWalkDoc }[kind];
+      const fromDoc = { awards: fromAwardDoc, claims: fromClaimDoc, walks: fromWalkDoc, checkins: fromCheckinDoc }[kind];
       const list = sortRef.current(snapshot.docs.map(fromDoc));
       itemsRef.current = list;
       setItems(list);
       setReady(true);
       setSyncStatus((s) => (snapshot.metadata.hasPendingWrites ? 'pending' : s === 'error' ? s : 'synced'));
     }, () => {
-      setError({ claims: 'Could not load your reward claims.', walks: 'Could not load your walk history.' }[kind] || 'Could not load your points.');
+      setError({ claims: 'Could not load your reward claims.', walks: 'Could not load your walk history.', checkins: 'Could not load your check-ins.' }[kind] || 'Could not load your points.');
       setSyncStatus('error');
     });
   }, [enabled, storageId, kind]);
@@ -63,6 +77,8 @@ export default function useCloudLedger({ storageId, kind, enabled, sort }) {
     const batch = writeBatch(db);
     batch.set(itemDoc(record.id), {
       type: record.type, points: record.points, date: record.date, at: serverTimestamp(), tzOffsetMin: tzOffsetMin(),
+      // Vet check / council points: the approved check-in they're for (the rules check it).
+      ...(record.checkinId ? { checkinId: record.checkinId } : {}), ...(record.cycleId ? { cycleId: record.cycleId } : {}),
     });
     batch.set(wallet(), { awarded: increment(record.points), lastAward: record.id }, { merge: true });
     return batch.commit();
@@ -124,5 +140,22 @@ export default function useCloudLedger({ storageId, kind, enabled, sort }) {
     return { ...claim, status: 'ready', createdAt: new Date().toISOString(), collectedAt: null };
   }
 
-  return { ready: enabled ? ready : false, items, itemsRef, update, add, error, syncStatus, syncNow: () => {} };
+  // Sends a vet check / council registration check-in for the team to review.
+  // Needs a connection, like claims, so the owner knows it really arrived.
+  async function submit(checkin) {
+    if (kind !== 'checkins') throw new Error('submit() is only for check-ins');
+    const save = setDoc(itemDoc(checkin.id), {
+      type: checkin.type, reference: checkin.reference, status: 'pending', submittedAt: serverTimestamp(), tzOffsetMin: tzOffsetMin(),
+    });
+    const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), CLAIM_TIMEOUT_MS));
+    try {
+      await Promise.race([save, timeout]);
+    } catch (err) {
+      throw new Error(err?.message === 'timeout' || err?.code === 'unavailable'
+        ? 'You need to be online to send this. Check your connection and try again.'
+        : 'This could not be sent. Check the reference number and try again.');
+    }
+  }
+
+  return { ready: enabled ? ready : false, items, itemsRef, update, add, submit, error, syncStatus, syncNow: () => {} };
 }

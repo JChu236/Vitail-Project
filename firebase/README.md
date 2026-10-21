@@ -11,8 +11,12 @@ without needing paid Cloud Functions:
 - **Awards** (`users/{uid}/awards/{id}`): one record per award with a fixed ID
   (`goal:<date>`, `streak:7`, `streak:30`), a fixed amount (20 / 20 / 100) and
   the server's timestamp, so they can't be duplicated, inflated or back-dated.
-  Vet checks, council registration and venue check-ins can't be created by the
-  app until there's a trusted way to verify them.
+  Vet check (+200) and council registration (+300) points are only allowed for a
+  check-in the team has approved (`checkin:<checkinId>`, once each). Venue
+  check-ins can't be created by the app until there's a trusted way to verify them.
+- **Check-ins** (`users/{uid}/checkins/{checkinId}`): vet check-up and council
+  registration requests with the reference number the owner typed. The app can
+  only create them as `pending`; owners can't change or delete them.
 - **Claims** (`users/{uid}/claims/{claimId}`): the price must match the reward
   list, and the balance can't go below zero. Collecting can only change a claim
   from `ready` to `collected`, once. Claims can't be deleted.
@@ -21,6 +25,26 @@ without needing paid Cloud Functions:
 
 What the rules **can't** check is whether the GPS distance itself is real
 (e.g. a location-spoofing app). That needs a server or Firebase App Check.
+
+## Reviewing check-ins (vet and council points)
+
+Owners claim vet check-up and council registration points from **Home → Check
+in** by entering the reference number from their vet or council. Each one is
+saved as `users/{uid}/checkins/{checkinId}` with `status: "pending"`. To review:
+
+1. Firebase console → **Firestore Database → Data** → `users` → the user →
+   `checkins`. Pending ones have `status` = `pending`; `type` is `vet_check` or
+   `council_registration` and `reference` is the number they entered.
+2. Check the reference with the vet clinic or council.
+3. Edit the `status` field to `approved` (or `rejected`). Optionally add a
+   string field `reviewNote` with a short reason; the owner sees it in History.
+4. That's it. Next time the owner opens the app it adds the points (+200 or
+   +300) and shows them in History → Check-ins. The rules only allow this for an
+   approved check-in, once.
+
+Yearly limits (vet: twice a year, 60 days apart; council: once a year) are
+checked by the app before a check-in can be sent; reviewers should still reject
+obvious repeats.
 
 ## Publishing changes
 

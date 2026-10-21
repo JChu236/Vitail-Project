@@ -64,3 +64,28 @@ test('points filter: earned covers walks and bonuses, spent covers claims', () =
   assert.deepEqual(pick({ kind: 'earned', min: 0, max: 20 }), ['walk-day:2026-10-19', 'bonus:goal:2026-10-20']);
   assert.deepEqual(pick({ kind: 'spent', min: 0, max: 260 }), ['claim:VT2']);
 });
+
+test('check-ins: one row each with status, the points once added, and their own tab', () => {
+  const sent = new Date(2026, 9, 20, 9).getTime();
+  const checkins = [
+    { id: 'vet-1', type: 'vet_check', reference: 'INV-1', status: 'approved', submittedAt: sent },
+    { id: 'council-1', type: 'council_registration', reference: 'MEL-1', status: 'pending', submittedAt: sent + 1000 },
+    { id: 'vet-0', type: 'vet_check', reference: 'INV-0', status: 'rejected', submittedAt: sent - 1000, reviewNote: 'Not found' },
+  ];
+  const awards = [
+    { id: 'checkin:vet-1', type: 'vet_check', points: 200, date: '2026-10-21', at: sent + 86400000, checkinId: 'vet-1' },
+    { id: 'venue:park:2026-10-21', type: 'venue_checkin', points: 12, date: '2026-10-21', at: sent, venueId: 'park' },
+    { id: 'goal:2026-10-21', type: 'daily_goal', points: 20, date: '2026-10-21', at: sent },
+  ];
+  const entries = buildHistoryEntries({ awards, checkins });
+  const rows = entries.filter((e) => matchesHistoryTab(e, 'checkin'));
+  assert.deepEqual(rows.map((e) => [e.checkinType, e.status, e.points]), [
+    ['vet_check', 'approved', 200], ['council_registration', 'pending', null], ['vet_check', 'rejected', null], ['venue_checkin', 'approved', 12],
+  ]);
+  assert.equal(rows[2].reviewNote, 'Not found');
+  assert.ok(!entries.some((e) => e.type === 'bonus' && (e.bonusType === 'vet_check' || e.bonusType === 'venue_checkin')), 'not listed twice');
+  assert.ok(entries.some((e) => e.type === 'bonus' && e.bonusType === 'daily_goal'));
+  assert.ok(!entries.filter((e) => matchesHistoryTab(e, 'walk')).some((e) => e.type === 'checkin'));
+  const earned = compileHistoryRange({ ...EMPTY_HISTORY_RANGE, kind: 'earned', min: 100, max: 1000 });
+  assert.deepEqual(entries.filter((e) => matchesHistoryRange(e, earned)).map((e) => e.id), ['checkin:vet-1'], 'only added points count');
+});

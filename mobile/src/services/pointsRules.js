@@ -72,6 +72,7 @@ export function awardPoints(records, event, now = Date.now()) {
     if (sameYear.some(r => r.type === event.type)) return reject('Annual registration cap reached');
   }
   const record = { id: event.id, type: event.type, points: AMOUNTS[event.type], at: now, date,
-    ...(event.venueId ? { venueId: event.venueId } : {}), ...(event.cycleId ? { cycleId: event.cycleId } : {}) };
+    ...(event.venueId ? { venueId: event.venueId } : {}), ...(event.cycleId ? { cycleId: event.cycleId } : {}),
+    ...(event.checkinId ? { checkinId: event.checkinId } : {}) };
   return { records: [...records, record], awarded: record.points, reason: null };
 }

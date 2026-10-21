@@ -13,6 +13,7 @@ import {
 import DailyGoalSlider from '../components/DailyGoalSlider';
 import DogAvatarButton from '../components/DogAvatarButton';
 import { Ionicons } from '@expo/vector-icons';
+import { nameFontSize } from '../services/names';
 import { COLORS } from '../theme/colors';
 import { suggestWalkGoal, suggestWalkGoalRange } from '../services/walkGoal';
 
@@ -41,13 +42,19 @@ function ProgressBar({ value, color = COLORS.primary }) {
   );
 }
 
+function greetingSize(name) {
+  const fontSize = nameFontSize(name, 28, 10, 18);
+  return { fontSize, lineHeight: Math.round(fontSize * 1.22) };
+}
+
 export default function MainScreen({ navigation }) {
   const {
     dailyMeters, dailyPoints, startWalk, isWalking, ready, error, streak, todayActive,
     dailyGoalKm: dailyGoal, setDailyGoalKm, syncStatus, syncNow,
     dailyActivityPoints, dailyVerificationPoints, dailyGoalPoints, dailyCheckInPoints,
-    dailyStreakBonusPoints, streakMessage,
+    dailyStreakBonusPoints, streakMessage, checkins,
   } = useWalk();
+  const pendingCheckins = checkins.filter((c) => c.status === 'pending').length;
   const { dog } = useDogProfile();
   const { balance } = useRewards();
 
@@ -95,7 +102,8 @@ export default function MainScreen({ navigation }) {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.greetingRow}>
           <View style={styles.greetingCopy}>
-            <Text style={styles.greeting}>
+            {/* Long names shrink the greeting rather than run off the screen. */}
+            <Text style={[styles.greeting, greetingSize(dog.name)]}>
               Let's go walk with <Text style={styles.dogName}>{dog.name}</Text>
             </Text>
           </View>
@@ -232,6 +240,26 @@ export default function MainScreen({ navigation }) {
           ) : null}
         </View>
 
+        {/* Check-ins: vet, council, and (soon) dog parks, restaurants and cafes. */}
+        <Pressable
+          onPress={() => navigation.navigate('CheckIns')}
+          style={({ pressed }) => [styles.checkinCard, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={`Check in for bonus points${pendingCheckins ? `, ${pendingCheckins} waiting for review` : ''}`}
+        >
+          <View style={[styles.activityIcon, styles.activityIconPrimary]}>
+            <Ionicons name="checkmark-done" size={20} color={COLORS.primary} />
+          </View>
+          <View style={styles.activityCopy}>
+            <Text style={styles.activityTitle}>Check in</Text>
+            <Text style={styles.activityCaption}>
+              {pendingCheckins ? `${pendingCheckins} waiting for review` : 'Vet, council, dog parks & cafes'}
+            </Text>
+          </View>
+          <Text style={styles.checkinPoints}>Up to +300</Text>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
+        </Pressable>
+
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>Today's Progress</Text>
           <Text style={styles.helperText}>Daily Activity: {dailyActivityPoints} / 72 pts</Text>
@@ -259,11 +287,11 @@ export default function MainScreen({ navigation }) {
             <View style={styles.activityCopy}>
               <Text style={styles.activityTitle}>Daily Goal</Text>
               <Text style={styles.activityCaption}>
-                {goalComplete ? 'Goal complete' : `${Math.round(goalProgress * 100)}% complete`}
+                {goalComplete ? 'Goal complete' : `${walkedKm.toFixed(2)} / ${Number(dailyGoal.toFixed(2))} km · +20 pts when done`}
               </Text>
             </View>
             <Text style={[styles.activityPoints, !dailyGoalPoints && styles.activityPending]}>
-              {dailyGoalPoints ? '+20 pts' : 'In progress'}
+              {dailyGoalPoints ? '+20 pts' : `${Math.min(100, Math.round(goalProgress * 100))}%`}
             </Text>
           </View>
           <View style={styles.divider} />
@@ -329,6 +357,8 @@ const styles = StyleSheet.create({
   pointsCardPressed: { opacity: 0.9 },
   pointsLabel: { color: COLORS.primarySoft, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 },
   totalPoints: { color: COLORS.white, fontSize: 29, fontWeight: '800', marginTop: 2 },
+  checkinCard: { backgroundColor: COLORS.card, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  checkinPoints: { color: COLORS.primary, fontSize: 13, fontWeight: '800', marginRight: 2 },
   syncRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -8, paddingHorizontal: 4 },
   syncText: { flex: 1, color: COLORS.muted, fontSize: 12 },
   syncRetry: { color: COLORS.primary, fontSize: 12, fontWeight: '800' },

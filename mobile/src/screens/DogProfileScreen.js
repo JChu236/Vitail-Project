@@ -21,6 +21,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { resolveBreedTraits } from '../services/walkGoal';
 import { ageInMonths, birthdayError, formatDogAge } from '../services/dogAge';
 import { fromIsoDate, toIsoDate } from '../services/historyCalendar';
+import { MAX_DOG_NAME, nameFontSize } from '../services/names';
 import { COLORS } from '../theme/colors';
 
 
@@ -158,7 +159,7 @@ export default function DogProfileScreen({ navigation }) {
             </View>
           </Pressable>
 
-          <Text style={styles.name}>{dog.name}</Text>
+          <Text style={[styles.name, { fontSize: nameFontSize(dog.name, 26, 16, 17) }]}>{dog.name}</Text>
           <Text style={styles.breed}>
             {dog.breedId === 'other' ? (dog.customBreedName || 'Other / not listed') : dog.breedName}
           </Text>
@@ -219,6 +220,7 @@ export default function DogProfileScreen({ navigation }) {
                   value={draft.name}
                   onChangeText={(v) => setDraft((d) => ({ ...d, name: sanitizeAlpha(v) }))}
                   placeholder="Dog's name"
+                  maxLength={MAX_DOG_NAME}
                   placeholderTextColor={COLORS.muted}
                   autoCapitalize="words"
                 />
@@ -450,7 +452,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: '#EDE7DD' },
   rowLabel: { color: COLORS.muted, fontSize: 14 },
-  rowValue: { color: COLORS.ink, fontSize: 15, fontWeight: '700' },
+  rowValue: { color: COLORS.ink, fontSize: 15, fontWeight: '700', flexShrink: 1, textAlign: 'right', marginLeft: 12 },
 
   form: { gap: 14 },
   field: { gap: 6 },
