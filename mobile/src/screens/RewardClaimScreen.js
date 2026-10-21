@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useRewards } from '../context/RewardContext';
-import { useRoute } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import DogAvatarButton from '../components/DogAvatarButton';
 
 const CAFES = [
@@ -181,28 +181,34 @@ function SwipeToCollect({ onComplete, disabled = false }) {
 export default function RewardClaimScreen() {
   const { ready, error, claims, createClaim, markCollected, balance, canAfford } = useRewards();
   const route = useRoute();
+  const navigation = useNavigation();
 
   const [selectedCafe, setSelectedCafe] = useState(null);
   const [selectedReward, setSelectedReward] = useState(null);
   const [activeClaim, setActiveClaim] = useState(null);
   const [claimError, setClaimError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  // The last "open this claim" request handled, so tapping the same claim again
+  // in History reopens it, but later claim updates don't pull it back open.
+  const handledOpen = useRef(null);
 
   // History can open this screen with a claimId. Rehydrate the exact claim
   // so the user returns to the same swipe-to-collect UI rather than creating
   // a new claim.
   useEffect(() => {
     const claimId = route.params?.claimId;
-    if (!claimId || !ready) return;
+    const request = `${claimId}|${route.params?.openedAt}`;
+    if (!claimId || !ready || handledOpen.current === request) return;
 
     const claim = claims.find((item) => item.claimId === claimId);
     if (claim) {
+      handledOpen.current = request;
       setActiveClaim(claim);
       setSelectedCafe(null);
       setSelectedReward(null);
       setClaimError('');
     }
-  }, [route.params?.claimId, claims, ready]);
+  }, [route.params?.claimId, route.params?.openedAt, claims, ready]);
 
   function chooseCafe(cafe) {
     setSelectedCafe(cafe);
@@ -306,6 +312,20 @@ export default function RewardClaimScreen() {
             </Text>
           </View>
         )}
+
+        <Pressable
+          style={({ pressed }) => [styles.historyButton, pressed && styles.historyButtonPressed]}
+          onPress={() => {
+            // Leave the claim view so the next visit starts from the cafe list.
+            setActiveClaim(null);
+            setSelectedCafe(null);
+            setSelectedReward(null);
+            navigation.navigate('Points History');
+          }}
+          accessibilityRole="button"
+        >
+          <Text style={styles.historyButtonText}>Back to History</Text>
+        </Pressable>
 
         <Pressable
           style={styles.secondaryButton}
@@ -746,6 +766,22 @@ const styles = StyleSheet.create({
     marginTop: -4,
   },
 
+  historyButton: {
+    marginTop: 14,
+    minHeight: 52,
+    borderRadius: 18,
+    backgroundColor: '#263238',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  historyButtonPressed: {
+    opacity: 0.85,
+  },
+  historyButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '800',
+  },
   secondaryButton: {
     marginTop: 14,
     minHeight: 52,
