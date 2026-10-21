@@ -50,3 +50,34 @@ test('registration allows one per year and never repeats the same cycle', () => 
   assert.equal(awardPoints(first.records, event('council_registration', 'b', { cycleId: 'cycle1' }), at(1, 1, 2027)).awarded, 0);
   assert.equal(awardPoints(first.records, event('council_registration', 'b', { cycleId: 'cycle2' }), at(1, 1, 2027)).awarded, 300);
 });
+
+const { STREAK_BONUSES, nextStreakBonus, streakBonusMessage } = await import(`data:text/javascript;base64,${Buffer.from(rules).toString('base64')}`);
+
+test('streak bonuses pay 20 and 100 once per account, outside the 72 daily cap', () => {
+  assert.deepEqual(STREAK_BONUSES.map((b) => [b.days, b.points]), [[7, 20], [30, 100]]);
+  const seven = awardPoints([], event('streak_7', 'streak:7'), at(1, 7));
+  assert.equal(seven.awarded, 20);
+  assert.equal(awardPoints(seven.records, event('streak_7', 'streak:7:again'), at(3, 1)).awarded, 0, 'never twice, even on a later streak');
+  assert.equal(dailyActivityPoints(5000, seven.records, '2026-01-07'), 40, 'not part of Daily Activity');
+  assert.equal(awardPoints([], event('streak_7', 'x', { verified: false }), at(1, 7)).awarded, 0);
+  assert.equal(nextStreakBonus(seven.records).days, 30);
+  const both = awardPoints(seven.records, event('streak_30', 'streak:30'), at(1, 30)).records;
+  assert.equal(nextStreakBonus(both), null);
+  assert.equal(validPointsLedger(both), true);
+});
+
+test('streak card nudges at halfway and in the last two days, until the bonus is earned', () => {
+  const msg = (streak, records = [], today = '2026-01-10') => streakBonusMessage(streak, records, today);
+  assert.deepEqual([0, 1, 2, 3].map((s) => msg(s)), [null, null, null, null]);
+  assert.equal(msg(4), 'Halfway to your 7-day bonus: +20 pts');
+  assert.equal(msg(5), '2 more days to your 7-day bonus: +20 pts');
+  assert.equal(msg(6), '1 more day to your 7-day bonus: +20 pts');
+  const seven = awardPoints([], event('streak_7', 'streak:7'), at(1, 10)).records;
+  assert.equal(msg(7, seven), '7-day bonus earned: +20 pts', 'celebrated on the day it is earned');
+  assert.equal(msg(8, seven, '2026-01-11'), null, 'then back to the usual caption');
+  assert.equal(msg(15, seven, '2026-01-18'), 'Halfway to your 30-day bonus: +100 pts');
+  assert.equal(msg(28, seven, '2026-01-31'), '2 more days to your 30-day bonus: +100 pts');
+  assert.equal(msg(4, seven, '2026-03-01'), null, 'no 7-day nudge again once it has been earned');
+  const both = awardPoints(seven, event('streak_30', 'streak:30'), at(2, 9)).records;
+  assert.equal(msg(29, both, '2026-03-10'), null);
+});

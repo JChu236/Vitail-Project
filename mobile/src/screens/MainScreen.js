@@ -46,6 +46,7 @@ export default function MainScreen({ navigation }) {
     dailyMeters, dailyPoints, startWalk, isWalking, ready, error, streak, todayActive,
     dailyGoalKm: dailyGoal, setDailyGoalKm, syncStatus, syncNow,
     dailyActivityPoints, dailyVerificationPoints, dailyGoalPoints, dailyCheckInPoints,
+    dailyStreakBonusPoints, streakMessage,
   } = useWalk();
   const { dog } = useDogProfile();
   const { balance } = useRewards();
@@ -165,11 +166,12 @@ export default function MainScreen({ navigation }) {
                   accessibilityRole="button"
                   accessibilityLabel="Edit daily goal"
                 >
-                  <Text style={styles.editPillText}>✎</Text>
+                  <Ionicons name="pencil" size={15} color={COLORS.primary} />
                 </Pressable>
                 <View style={[styles.goalBadge, goalComplete && styles.goalBadgeComplete]}>
+                  {goalComplete ? <Ionicons name="checkmark" size={14} color={COLORS.successText} /> : null}
                   <Text style={[styles.goalBadgeText, goalComplete && styles.goalBadgeTextComplete]}>
-                    {goalComplete ? '✓ Complete' : `${Math.round(distanceRemaining * 1000)} m to go`}
+                    {goalComplete ? 'Complete' : `${Math.round(distanceRemaining * 1000)} m to go`}
                   </Text>
                 </View>
               </View>
@@ -189,7 +191,7 @@ export default function MainScreen({ navigation }) {
           ) : (
             <>
               <ProgressBar value={goalProgress} color={goalComplete ? COLORS.success : COLORS.primary} />
-              <Text style={styles.helperText}>Complete your personal goal for +20 pts</Text>
+              <Text style={styles.helperText}>Hit your goal for +20 pts</Text>
             </>
           )}
         </View>
@@ -205,7 +207,7 @@ export default function MainScreen({ navigation }) {
             <Text style={styles.totalPoints}>{balance.toLocaleString()} pts</Text>
           </View>
           <View style={styles.todayPoints}>
-            <Text style={styles.todayPointsValue}>+{dailyActivityPoints + dailyVerificationPoints}</Text>
+            <Text style={styles.todayPointsValue}>+{dailyActivityPoints + dailyVerificationPoints + dailyStreakBonusPoints}</Text>
             <Text style={styles.todayPointsLabel}>today</Text>
           </View>
         </Pressable>
@@ -223,6 +225,9 @@ export default function MainScreen({ navigation }) {
           <Text style={styles.helperText}>Daily Activity: {dailyActivityPoints} / 72 pts</Text>
           {dailyVerificationPoints > 0 ? (
             <Text style={styles.helperText}>Verification rewards: +{dailyVerificationPoints} pts (separate)</Text>
+          ) : null}
+          {dailyStreakBonusPoints > 0 ? (
+            <Text style={styles.helperText}>Streak bonus: +{dailyStreakBonusPoints} pts (separate)</Text>
           ) : null}
           <View style={styles.activityRow}>
             <View style={[styles.activityIcon, styles.activityIconPrimary]}>
@@ -269,7 +274,7 @@ export default function MainScreen({ navigation }) {
           <View style={styles.streakCopy}>
             <Text style={styles.streakTitle}>{streak}-day streak</Text>
             <Text style={styles.streakCaption}>
-              {todayActive ? 'Goal met today' : "Hit today's goal to keep it"}
+              {streakMessage || (todayActive ? 'Goal met today' : "Hit today's goal to keep it")}
             </Text>
           </View>
         </View>
@@ -307,13 +312,12 @@ const styles = StyleSheet.create({
   goalValue: { color: COLORS.ink, fontSize: 24, fontWeight: '800', marginTop: 3 },
   goalTotal: { color: COLORS.muted, fontSize: 15, fontWeight: '600' },
   goalHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  goalBadge: { backgroundColor: COLORS.primarySoft, borderRadius: 16, paddingHorizontal: 11, paddingVertical: 7 },
+  goalBadge: { backgroundColor: COLORS.primarySoft, borderRadius: 16, paddingHorizontal: 11, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 4 },
   goalBadgeComplete: { backgroundColor: COLORS.successSoft },
   goalBadgeText: { color: COLORS.primary, fontSize: 12, fontWeight: '800' },
   goalBadgeTextComplete: { color: COLORS.successText },
   goalSliderWrap: { marginTop: 4, marginBottom: 2 },
   editPill: { backgroundColor: COLORS.primarySoft, borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  editPillText: { color: COLORS.primary, fontSize: 13, fontWeight: '800' },
   editActions: { flexDirection: 'row', gap: 8 },
   ghostBtn: { borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7, backgroundColor: '#EFE9DF' },
   ghostBtnText: { color: COLORS.muted, fontSize: 13, fontWeight: '800' },

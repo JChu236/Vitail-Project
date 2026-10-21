@@ -2,7 +2,34 @@ import { dayKey, walkingPoints } from './walkMath';
 
 export const DAILY_ACTIVITY_CAP = 72;
 export const DEFAULT_GOAL_KM = 4;
-const AMOUNTS = { daily_goal: 20, venue_checkin: 12, vet_check: 200, council_registration: 300 };
+const AMOUNTS = {
+  daily_goal: 20, venue_checkin: 12, vet_check: 200, council_registration: 300, streak_7: 20, streak_30: 100,
+};
+
+// Streak milestones: each pays once per account, on top of the daily cap.
+export const STREAK_BONUSES = Object.freeze([
+  { days: 7, type: 'streak_7', points: AMOUNTS.streak_7 },
+  { days: 30, type: 'streak_30', points: AMOUNTS.streak_30 },
+]);
+export const STREAK_BONUS_TYPES = STREAK_BONUSES.map((b) => b.type);
+
+// The next milestone this account hasn't earned yet, or null once both are done.
+export function nextStreakBonus(records) {
+  return STREAK_BONUSES.find((bonus) => !records.some((r) => r.type === bonus.type)) || null;
+}
+
+// Streak card message while a bonus is still to be earned: at the halfway point,
+// in the last 2 days, and on the day it's earned. Null means show the usual caption.
+export function streakBonusMessage(streak, records, today) {
+  const earnedToday = STREAK_BONUSES.find((b) => records.some((r) => r.type === b.type && r.date === today));
+  if (earnedToday) return `${earnedToday.days}-day bonus earned: +${earnedToday.points} pts`;
+  const bonus = nextStreakBonus(records);
+  if (!bonus || streak >= bonus.days) return null;
+  const left = bonus.days - streak;
+  if (left <= 2) return `${left} more day${left === 1 ? '' : 's'} to your ${bonus.days}-day bonus: +${bonus.points} pts`;
+  if (streak === Math.ceil(bonus.days / 2)) return `Halfway to your ${bonus.days}-day bonus: +${bonus.points} pts`;
+  return null;
+}
 const SIXTY_DAYS = 60 * 24 * 60 * 60 * 1000;
 
 export function validPointsLedger(records) {
@@ -25,6 +52,7 @@ export function awardPoints(records, event, now = Date.now()) {
   if (!Number.isFinite(now) || !event || !AMOUNTS[event.type] || typeof event.id !== 'string' || !event.id.trim()) return reject('Invalid reward');
   if (event.verified !== true) return reject('Verification required');
   if (records.some(r => r.id === event.id)) return reject('Already claimed');
+  if (STREAK_BONUS_TYPES.includes(event.type) && records.some(r => r.type === event.type)) return reject('Streak bonus already earned');
   const date = dayKey(now);
   const sameDay = records.filter(r => r.date === date);
   if (event.type === 'daily_goal' && sameDay.some(r => r.type === event.type)) return reject('Daily goal already rewarded');
