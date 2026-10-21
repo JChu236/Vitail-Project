@@ -12,6 +12,12 @@
           "locationWhenInUsePermission": "Allow Vitail to track your walk distance and calculate walking points."
         }
       ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Allow Vitail to count your steps during a walk."
+        }
+      ],
       "@react-native-community/datetimepicker"
     ],
     "android": {

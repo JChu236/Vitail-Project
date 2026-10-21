@@ -61,6 +61,7 @@ export default function MainScreen({ navigation }) {
   const {
     dailyMeters, dailyPoints, totalPoints, startWalk, isWalking, ready, error, streak, todayActive,
     dailyGoalKm: dailyGoal, setDailyGoalKm, syncStatus, syncNow,
+    dailyActivityPoints, dailyVerificationPoints, dailyGoalPoints, dailyCheckInPoints,
   } = useWalk();
   const { dog } = useDogProfile();
   const { name: userName } = useUserProfile();
@@ -213,16 +214,21 @@ export default function MainScreen({ navigation }) {
           )}
         </View>
 
-        <View style={styles.pointsCard}>
+        <Pressable
+          style={({ pressed }) => [styles.pointsCard, pressed && styles.pointsCardPressed]}
+          onPress={() => navigation.navigate('Rewards')}
+          accessibilityRole="button"
+          accessibilityLabel="View and redeem rewards"
+        >
           <View>
             <Text style={styles.pointsLabel}>WALKING POINTS</Text>
             <Text style={styles.totalPoints}>{totalPoints.toLocaleString()} pts</Text>
           </View>
           <View style={styles.todayPoints}>
-            <Text style={styles.todayPointsValue}>+{dailyPoints}</Text>
+            <Text style={styles.todayPointsValue}>+{dailyActivityPoints + dailyVerificationPoints}</Text>
             <Text style={styles.todayPointsLabel}>today</Text>
           </View>
-        </View>
+        </Pressable>
         <View style={styles.syncRow}>
           <Text style={styles.syncText} accessibilityLiveRegion="polite">{SYNC_MESSAGES[syncStatus]}</Text>
           {syncStatus === 'error' ? (
@@ -234,6 +240,10 @@ export default function MainScreen({ navigation }) {
 
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>Today's Progress</Text>
+          <Text style={styles.helperText}>Daily Activity: {dailyActivityPoints} / 72 pts</Text>
+          {dailyVerificationPoints > 0 ? (
+            <Text style={styles.helperText}>Verification rewards: +{dailyVerificationPoints} pts (separate)</Text>
+          ) : null}
           <View style={styles.activityRow}>
             <View style={[styles.activityIcon, styles.activityIconBlue]}>
               <Text style={styles.activityEmoji}>🐾</Text>
@@ -255,9 +265,20 @@ export default function MainScreen({ navigation }) {
                 {goalComplete ? 'Goal complete' : `${Math.round(goalProgress * 100)}% complete`}
               </Text>
             </View>
-            <Text style={[styles.activityPoints, !goalComplete && styles.activityPending]}>
-              {goalComplete ? '+20 pts' : 'In progress'}
+            <Text style={[styles.activityPoints, !dailyGoalPoints && styles.activityPending]}>
+              {dailyGoalPoints ? '+20 pts' : 'In progress'}
             </Text>
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.activityRow}>
+            <View style={[styles.activityIcon, styles.activityIconBlue]}>
+              <Text style={styles.activityEmoji}>📍</Text>
+            </View>
+            <View style={styles.activityCopy}>
+              <Text style={styles.activityTitle}>Venue Check-in</Text>
+              <Text style={styles.activityCaption}>Verified geofence · once per day</Text>
+            </View>
+            <Text style={styles.activityPoints}>{dailyCheckInPoints} / 12 pts</Text>
           </View>
         </View>
 
@@ -323,6 +344,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.75 },
   helperText: { color: COLORS.muted, fontSize: 12, marginTop: 9 },
   pointsCard: { backgroundColor: COLORS.blue, borderRadius: 22, paddingHorizontal: 20, paddingVertical: 18, flexDirection: 'row', alignItems: 'center' },
+  pointsCardPressed: { opacity: 0.9 },
   pointsLabel: { color: '#BDD0E1', fontSize: 12, fontWeight: '800', letterSpacing: 1.1 },
   totalPoints: { color: COLORS.white, fontSize: 29, fontWeight: '800', marginTop: 2 },
   syncRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -8, paddingHorizontal: 4 },
