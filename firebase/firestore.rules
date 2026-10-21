@@ -1,0 +1,167 @@
+rules_version = '2';
+
+// Vitail Firestore security rules. Publish these in the Firebase console
+// (Firestore Database -> Rules) after changing them; see firebase/README.md.
+//
+// The app can't be trusted to calculate points, so these rules check every
+// write on Google's servers:
+//  - walk days can only change for today and the 2 days before, by the
+//    server's clock, and each day's points must match its distance;
+//  - point awards are one record each with a fixed ID and amount, so they
+//    can't be duplicated or inflated;
+//  - claims must match the reward's price and can't overspend the balance;
+//  - the wallet totals can only move together with an award or claim.
+// What they can't check is whether the GPS distance itself is real.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // UTC offset in minutes that the app sends with each write (e.g. 600 for Melbourne).
+    function validTz(tz) {
+      return tz is int && tz >= -840 && tz <= 840;
+    }
+
+    // 'YYYY-MM-DD' in the user's time zone, `back` days before now (server clock).
+    function dayKey(tz, back) {
+      let t = request.time + duration.value(tz, 'm') - duration.value(back, 'd');
+      return string(t.year()) + '-' + string(100 + t.month())[1:3] + '-' + string(100 + t.day())[1:3];
+    }
+
+    function walletPath(uid) {
+      return /databases/$(database)/documents/users/$(uid)/walkState/wallet;
+    }
+
+    // ---- Walks --------------------------------------------------------------
+
+    // Walking points: 8 per km, floored, capped at 40 for 5 km (see POINTS_RULES.md).
+    function dayOk(days, key) {
+      let day = days.get(key, null);
+      return day == null || (
+        day.meters is number && day.meters >= 0 && day.meters <= 60000
+        && ((day.meters >= 5000 && day.walkingPoints == 40)
+            || (day.meters < 5000 && day.walkingPoints == math.floor(day.meters * 8 / 1000))));
+    }
+
+    function pointsChange(after, before, key) {
+      return after.get(key, {}).get('walkingPoints', 0) - before.get(key, {}).get('walkingPoints', 0);
+    }
+
+    function summaryOk(before, beforeTotal) {
+      let data = request.resource.data;
+      let tz = data.tzOffsetMin;
+      let after = data.days;
+      let d0 = dayKey(tz, 0);
+      let d1 = dayKey(tz, 1);
+      let d2 = dayKey(tz, 2);
+      return data.keys().hasOnly(['schemaVersion', 'goal', 'days', 'totalWalkingPoints', 'updatedAt', 'tzOffsetMin'])
+        && validTz(tz) && after is map
+        && after.diff(before).affectedKeys().hasOnly([d0, d1, d2])
+        && dayOk(after, d0) && dayOk(after, d1) && dayOk(after, d2)
+        && data.totalWalkingPoints == beforeTotal
+          + pointsChange(after, before, d0) + pointsChange(after, before, d1) + pointsChange(after, before, d2);
+    }
+
+    // ---- Awards -------------------------------------------------------------
+
+    // Amounts and record IDs for awards the app may create itself. Vet check,
+    // council registration and venue check-in need a trusted verifier first.
+    function awardOk(uid, awardId) {
+      let a = request.resource.data;
+      let amounts = {'daily_goal': 20, 'streak_7': 20, 'streak_30': 100};
+      let ids = {'streak_7': 'streak:7', 'streak_30': 'streak:30'};
+      let w = walletPath(uid);
+      return a.keys().hasOnly(['type', 'points', 'date', 'at', 'tzOffsetMin'])
+        && a.type in amounts && a.points == amounts[a.type]
+        && a.at == request.time && validTz(a.tzOffsetMin)
+        && a.date in [dayKey(a.tzOffsetMin, 0), dayKey(a.tzOffsetMin, 1)]
+        && awardId == (a.type == 'daily_goal' ? 'goal:' + a.date : ids[a.type])
+        && getAfter(w).data.get('awarded', 0) == (exists(w) ? get(w).data.get('awarded', 0) : 0) + a.points;
+    }
+
+    // ---- Claims -------------------------------------------------------------
+
+    // Reward prices: must match CAFES in mobile/src/screens/RewardClaimScreen.js.
+    function rewardPrice(cafeId, rewardId) {
+      let catalog = {
+        'paws-and-brew': {'coffee': 300, 'dog-treat': 180},
+        'green-leaf': {'green-tea': 250, 'snack': 200},
+        'corner-cafe': {'latte': 350, 'cookie': 150}
+      };
+      return catalog.get(cafeId, {}).get(rewardId, -1);
+    }
+
+    function claimOk(uid, claimId) {
+      let c = request.resource.data;
+      let w = walletPath(uid);
+      return c.keys().hasOnly(['claimId', 'cafeId', 'cafeName', 'rewardId', 'rewardName', 'points', 'status', 'createdAt', 'collectedAt'])
+        && c.claimId == claimId && c.status == 'ready' && c.collectedAt == null
+        && c.createdAt == request.time
+        && c.points == rewardPrice(c.cafeId, c.rewardId)
+        && getAfter(w).data.get('spent', 0) == (exists(w) ? get(w).data.get('spent', 0) : 0) + c.points;
+    }
+
+    function collectOk() {
+      return resource.data.status == 'ready' && request.resource.data.status == 'collected'
+        && request.resource.data.collectedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'collectedAt']);
+    }
+
+    // ---- Wallet -------------------------------------------------------------
+
+    // Running totals. Each change must come with the award or claim it's for,
+    // created in the same write, and spending can't go past what was earned.
+    function walletOk(uid, before) {
+      let after = request.resource.data;
+      let awardedUp = after.get('awarded', 0) - before.get('awarded', 0);
+      let spentUp = after.get('spent', 0) - before.get('spent', 0);
+      let award = /databases/$(database)/documents/users/$(uid)/awards/$(after.get('lastAward', '-'));
+      let claim = /databases/$(database)/documents/users/$(uid)/claims/$(after.get('lastClaim', '-'));
+      let summary = /databases/$(database)/documents/users/$(uid)/walkState/summary;
+      let walked = exists(summary) ? get(summary).data.get('totalWalkingPoints', 0) : 0;
+      return after.keys().hasOnly(['awarded', 'spent', 'lastAward', 'lastClaim'])
+        && ((awardedUp > 0 && spentUp == 0
+              && !exists(award) && existsAfter(award) && getAfter(award).data.points == awardedUp)
+          || (spentUp > 0 && awardedUp == 0
+              && !exists(claim) && existsAfter(claim) && getAfter(claim).data.points == spentUp
+              && after.get('spent', 0) <= walked + after.get('awarded', 0)));
+    }
+
+    // ---- Paths --------------------------------------------------------------
+
+    match /users/{uid} {
+      // Profile: name, dog details, onboarding flag.
+      allow read, write: if signedIn(uid);
+
+      match /walkState/summary {
+        allow read: if signedIn(uid);
+        allow create: if signedIn(uid) && summaryOk({}, 0);
+        allow update: if signedIn(uid) && summaryOk(resource.data.get('days', {}), resource.data.get('totalWalkingPoints', 0));
+      }
+
+      match /walkState/wallet {
+        allow read: if signedIn(uid);
+        allow create: if signedIn(uid) && walletOk(uid, {});
+        allow update: if signedIn(uid) && walletOk(uid, resource.data);
+      }
+
+      // Lists written by the app before these rules (read-only now).
+      match /walkState/{legacy} {
+        allow read: if signedIn(uid) && legacy in ['points', 'claims'];
+      }
+
+      match /awards/{awardId} {
+        allow read: if signedIn(uid);
+        allow create: if signedIn(uid) && awardOk(uid, awardId);
+      }
+
+      match /claims/{claimId} {
+        allow read: if signedIn(uid);
+        allow create: if signedIn(uid) && claimOk(uid, claimId);
+        allow update: if signedIn(uid) && collectOk();
+      }
+    }
+  }
+}

@@ -34,8 +34,20 @@ verification. This repository has no veterinary or council verification flow yet
 A client boolean is not proof: production verification and enforcement across
 devices must be performed by a trusted backend.
 
-Storage remains per user on this device: existing `vitail:walk:v1` distances are
-retained and recomputed using the corrected formula. Other rewards use a separate
-`vitail:points:v1` ledger. Refresh preserves claims. Calendar dates use device local
-time. Changing devices or clearing storage requires server-backed records to keep
-limits globally enforced.
+Streak bonuses: +20 at a 7-day streak and +100 at 30 days, each once per account,
+outside the Daily Activity cap.
+
+## Storage and enforcement
+
+Guests keep walks, awards and claims on the device only. Signed-in accounts store
+them in Firestore, and the security rules in `firebase/firestore.rules` enforce the
+limits on Google's servers (see `firebase/README.md`):
+
+- walks can only change for today and the 2 days before, by the server's clock;
+- each award is its own record (`goal:<date>`, `streak:7`, `streak:30`) with a fixed
+  amount, so it can't be repeated or inflated;
+- claims must match the reward price and can't overspend the balance;
+- vet check, council registration and venue check-in can't be created by the app
+  until a trusted verifier exists, so `claimVerifiedReward` is refused by the rules.
+
+The rules can't tell whether GPS distance is genuine; that needs a server or App Check.

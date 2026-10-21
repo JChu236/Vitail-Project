@@ -67,6 +67,24 @@ export function changeGoal(journal, today, km, now, latestAt = 0) {
   return { ...journal, goal, goals: { ...journal.goals, [today]: goal } };
 }
 
+// The Firestore rules only accept changes to today and the 2 days before (by the
+// server's clock), so uploads keep the cloud's copy of every older day. Older
+// distance stays on this phone instead of being rejected.
+export const UPLOAD_WINDOW_DAYS = 3;
+
+export function limitToRecentDays(remote, merged, recentDates) {
+  const cloud = isObject(remote) ? remote : {};
+  const cloudDays = isObject(cloud.days) ? cloud.days : {};
+  const days = { ...cloudDays };
+  let totalWalkingPoints = Number.isFinite(cloud.totalWalkingPoints) ? cloud.totalWalkingPoints : 0;
+  for (const date of recentDates) {
+    if (!isObject(merged.days[date])) continue;
+    days[date] = merged.days[date];
+    totalWalkingPoints += merged.days[date].walkingPoints - (isObject(cloudDays[date]) ? cloudDays[date].walkingPoints || 0 : 0);
+  }
+  return { ...merged, days, totalWalkingPoints };
+}
+
 export function mergeWalkState(remote, journal) {
   const cloud = isObject(remote) ? remote : {};
   const days = { ...(isObject(cloud.days) ? cloud.days : {}) };

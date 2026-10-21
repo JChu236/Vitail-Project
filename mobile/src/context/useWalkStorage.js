@@ -3,8 +3,10 @@ import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { doc, onSnapshot, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { db } from '../services/firebase';
+import { dayKey } from '../services/walkMath';
 import {
-  DEFAULT_GOAL_KM, addDistance, changeGoal, journalFromLegacy, mergeWalkState, newDeviceId, validJournal,
+  DEFAULT_GOAL_KM, UPLOAD_WINDOW_DAYS, addDistance, changeGoal, journalFromLegacy, limitToRecentDays, mergeWalkState,
+  newDeviceId, validJournal,
 } from '../services/walkCloudState';
 
 const SYNC_INTERVAL_MS = 5000;
@@ -96,8 +98,12 @@ export default function useWalkStorage(storageId) {
         setSyncStatus((s) => (s === 'error' ? s : 'syncing'));
         const merged = await runTransaction(db, async (transaction) => {
           const snapshot = await transaction.get(ref);
-          const next = mergeWalkState(snapshot.exists() ? snapshot.data() : {}, journalToSend);
-          transaction.set(ref, { ...next, updatedAt: serverTimestamp() });
+          const cloud = snapshot.exists() ? snapshot.data() : {};
+          const now = Date.now();
+          const recent = [...Array(UPLOAD_WINDOW_DAYS).keys()].map((n) => dayKey(now - n * 86400000));
+          const next = limitToRecentDays(cloud, mergeWalkState(cloud, journalToSend), recent);
+          // The rules work out "today" from the server clock in this time zone.
+          transaction.set(ref, { ...next, tzOffsetMin: -new Date().getTimezoneOffset(), updatedAt: serverTimestamp() });
           return next;
         });
         if (disposed) return;

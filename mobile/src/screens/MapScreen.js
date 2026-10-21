@@ -102,7 +102,7 @@ export default function MapScreen() {
           style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
           disabled={!ready}
           onPress={() => { if (isWalking) { 
-                              stopWalk(); navigation.navigate('Rewards');
+                              stopWalk(); navigation.navigate('Rewards', { from: 'walk' });
                             } else {
                               startWalk();
                             }
