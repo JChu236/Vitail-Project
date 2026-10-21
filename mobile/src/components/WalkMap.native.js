@@ -105,7 +105,7 @@ export default function WalkMap({
       />
       {loading && !error ? (
         <View style={styles.overlay} pointerEvents="none">
-          <ActivityIndicator color="#0F4C81" />
+          <ActivityIndicator color="#CD533B" />
           <Text style={styles.overlayText}>Loading map…</Text>
         </View>
       ) : null}
@@ -137,8 +137,8 @@ const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 20, backgroundColor: '#DDD9D0' },
   overlayText: { color: '#687078', fontSize: 13, textAlign: 'center' },
   retry: { minWidth: 76, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#FFFCF7' },
-  retryText: { color: '#0F4C81', fontWeight: '800' },
+  retryText: { color: '#CD533B', fontWeight: '800' },
   locate: { position: 'absolute', right: 12, bottom: 12, width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', elevation: 5 },
-  locateText: { color: '#0F4C81', fontSize: 30, lineHeight: 34, fontWeight: '700' },
+  locateText: { color: '#CD533B', fontSize: 30, lineHeight: 34, fontWeight: '700' },
   disabled: { opacity: 0.45 },
 });

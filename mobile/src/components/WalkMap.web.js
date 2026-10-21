@@ -84,6 +84,6 @@ const styles = StyleSheet.create({
   error: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: '#DDD9D0' },
   errorText: { color: '#687078' },
   locate: { position: 'absolute', right: 12, bottom: 12, width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
-  locateText: { color: '#0F4C81', fontSize: 30, lineHeight: 34, fontWeight: '700' },
+  locateText: { color: '#CD533B', fontSize: 30, lineHeight: 34, fontWeight: '700' },
   disabled: { opacity: 0.45 },
 });

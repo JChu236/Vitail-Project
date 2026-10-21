@@ -1,7 +1,9 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { COLORS } from '../theme/colors';
 
 import MainScreen from '../screens/MainScreen';
 import MapScreen from '../screens/MapScreen';
@@ -14,24 +16,37 @@ import EditProfileScreen from '../screens/EditProfileScreen';
 const Tab = createBottomTabNavigator();
 const RootStack = createNativeStackNavigator();
 
+// Filled icon for the selected tab, outline for the rest.
+const TAB_ICONS = {
+  Home: ['home', 'home-outline'],
+  Map: ['map', 'map-outline'],
+  'Points History': ['time', 'time-outline'],
+  Settings: ['settings', 'settings-outline'],
+};
+
 function Tabs() {
+  // Sit above the iPhone home indicator / Android gesture bar instead of under it.
+  const { bottom } = useSafeAreaInsets();
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: '#0F4C81',
+        tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: '#8B8A86',
+        // Labels under the icons on every device (tablets/web would otherwise put them beside).
+        tabBarLabelPosition: 'below-icon',
         tabBarStyle: {
-          backgroundColor: '#FFFCF7',
-          borderTopColor: '#E2DED5',
-          height: 68,
+          backgroundColor: COLORS.parchment,
+          borderTopColor: COLORS.border,
+          // The library's 28px icon box + label need ~53px; add the device's bottom inset on top.
+          height: 68 + bottom,
           paddingTop: 7,
-          paddingBottom: 8,
+          paddingBottom: 8 + bottom,
         },
         tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
-        tabBarIcon: ({ color }) => {
-          const icons = { Home: '⌂', Map: '◇', 'Points History': '▤', Settings: '⚙' };
-          return <Text style={{ color, fontSize: 21, lineHeight: 23 }}>{icons[route.name]}</Text>;
+        tabBarIcon: ({ color, focused }) => {
+          const [filled, outline] = TAB_ICONS[route.name] || [];
+          return filled ? <Ionicons name={focused ? filled : outline} size={24} color={color} /> : null;
         },
       })}
     >
@@ -39,7 +54,12 @@ function Tabs() {
       <Tab.Screen name="Map" component={MapScreen} />
       <Tab.Screen name="Points History" component={PointsHistoryScreen} options={{ tabBarLabel: 'History' }} />
       <Tab.Screen name="Settings" component={SettingsScreen} />
-      <Tab.Screen name="Rewards" component={RewardClaimScreen} options={{ tabBarButton: () => null }} />
+      {/* Hidden, and takes no space, so the four visible tabs spread evenly across the bar. */}
+      <Tab.Screen
+        name="Rewards"
+        component={RewardClaimScreen}
+        options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }}
+      />
     </Tab.Navigator>
   );
 }

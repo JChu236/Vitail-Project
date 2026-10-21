@@ -1,14 +1,7 @@
 import { useRef, useState } from 'react';
 import { PanResponder, StyleSheet, Text, View } from 'react-native';
+import { COLORS } from '../theme/colors';
 
-const COLORS = {
-  blue: '#0F4C81',
-  copper: '#CD533B',
-  ink: '#263238',
-  muted: '#687078',
-  track: '#DDD9D0',
-  white: '#FFFFFF',
-};
 
 const THUMB_SIZE = 26;
 
@@ -108,7 +101,7 @@ const styles = StyleSheet.create({
   range: { color: COLORS.muted, fontSize: 12 },
   trackTouchArea: { height: 36, justifyContent: 'center' },
   trackBase: { position: 'absolute', left: 0, right: 0, height: 8, borderRadius: 4, backgroundColor: COLORS.track },
-  fill: { position: 'absolute', height: 8, borderRadius: 4, backgroundColor: COLORS.blue, left: 0 },
+  fill: { position: 'absolute', height: 8, borderRadius: 4, backgroundColor: COLORS.primary, left: 0 },
   suggestedMarker: { position: 'absolute', top: 4, width: 2, height: 16, backgroundColor: COLORS.copper },
   thumb: {
     position: 'absolute',
@@ -117,7 +110,7 @@ const styles = StyleSheet.create({
     borderRadius: THUMB_SIZE / 2,
     backgroundColor: COLORS.white,
     borderWidth: 3,
-    borderColor: COLORS.blue,
+    borderColor: COLORS.primary,
     shadowColor: '#000',
     shadowOpacity: 0.2,
     shadowRadius: 3,

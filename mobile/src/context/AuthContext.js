@@ -8,6 +8,7 @@ import {
 } from 'firebase/auth';
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../services/firebase';
+import { capitalizeFirst } from '../services/names';
 
 const AuthContext = createContext(undefined);
 
@@ -79,10 +80,10 @@ export function AuthProvider({ children }) {
     try {
       const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
       if (name) {
-        await updateProfile(credential.user, { displayName: name.trim() });
+        await updateProfile(credential.user, { displayName: capitalizeFirst(name) });
       }
       await setDoc(doc(db, 'users', credential.user.uid), {
-        name: name?.trim() || '',
+        name: capitalizeFirst(name),
         email: credential.user.email,
         createdAt: serverTimestamp(),
       });

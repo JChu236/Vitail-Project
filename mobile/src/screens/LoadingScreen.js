@@ -1,14 +1,11 @@
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { COLORS } from '../theme/colors';
 
-const COLORS = {
-  parchment: '#F0EEE9',
-  blue: '#0F4C81',
-};
 
 export default function LoadingScreen() {
   return (
     <View style={styles.container}>
-      <ActivityIndicator size="large" color={COLORS.blue} />
+      <ActivityIndicator size="large" color={COLORS.primary} />
     </View>
   );
 }

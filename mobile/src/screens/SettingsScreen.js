@@ -23,18 +23,9 @@ import {
   STREAK_ALERT_MINUTE,
 } from '../services/notifications';
 import DogAvatarButton from '../components/DogAvatarButton';
+import { Ionicons } from '@expo/vector-icons';
+import { COLORS } from '../theme/colors';
 
-const COLORS = {
-  parchment: '#F0EEE9',
-  blue: '#0F4C81',
-  copper: '#CD533B',
-  moss: '#8EA604',
-  ink: '#263238',
-  muted: '#687078',
-  card: '#FFFCF7',
-  track: '#DDD9D0',
-  white: '#FFFFFF',
-};
 
 function formatTime(hour, minute) {
   return new Date(2000, 0, 1, hour, minute).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -48,10 +39,19 @@ const LINKS = {
   about: 'https://vitail.online/',
 };
 
+// Outline icon at the start of each settings row.
+function RowIcon({ name }) {
+  return (
+    <View style={styles.rowIcon}>
+      <Ionicons name={name} size={20} color={COLORS.primary} />
+    </View>
+  );
+}
+
 function ToggleRow({ icon, label, caption, value, onValueChange, disabled = false }) {
   return (
     <View style={[styles.row, disabled && styles.rowDisabled]}>
-      <Text style={styles.rowIcon}>{icon}</Text>
+      <RowIcon name={icon} />
       <View style={styles.rowCopy}>
         <Text style={styles.toggleLabel}>{label}</Text>
         {caption ? <Text style={styles.rowCaption}>{caption}</Text> : null}
@@ -60,7 +60,7 @@ function ToggleRow({ icon, label, caption, value, onValueChange, disabled = fals
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
-        trackColor={{ false: COLORS.track, true: COLORS.blue }}
+        trackColor={{ false: COLORS.track, true: COLORS.primary }}
         thumbColor={COLORS.white}
       />
     </View>
@@ -86,10 +86,10 @@ function ReminderTimeRow({ hour, minute, onChange }) {
       accessibilityRole="button"
       accessibilityLabel={`Reminder time, ${formatTime(hour, minute)}`}
     >
-      <Text style={styles.rowIcon}>🕔</Text>
+      <RowIcon name="time-outline" />
       <Text style={styles.rowLabel}>Reminder time</Text>
       {Platform.OS === 'ios' ? (
-        <DateTimePicker value={value} mode="time" display="compact" onValueChange={handleChange} accentColor={COLORS.blue} />
+        <DateTimePicker value={value} mode="time" display="compact" onValueChange={handleChange} accentColor={COLORS.primary} />
       ) : (
         <Text style={styles.timeValue}>{formatTime(hour, minute)}</Text>
       )}
@@ -107,7 +107,7 @@ function LinkRow({ icon, label, onPress }) {
       onPress={onPress}
       accessibilityRole="button"
     >
-      <Text style={styles.rowIcon}>{icon}</Text>
+      <RowIcon name={icon} />
       <Text style={styles.rowLabel}>{label}</Text>
       <Text style={styles.chevron}>›</Text>
     </Pressable>
@@ -210,10 +210,10 @@ export default function SettingsScreen({ navigation }) {
 
         <Text style={styles.sectionLabel}>PREFERENCES</Text>
         <View style={styles.card}>
-          <ToggleRow icon="🔔" label="Push notifications" value={prefs.notifications} onValueChange={toggleNotifications} />
+          <ToggleRow icon="notifications-outline" label="Push notifications" value={prefs.notifications} onValueChange={toggleNotifications} />
           <View style={styles.divider} />
           <ToggleRow
-            icon="⏰"
+            icon="alarm-outline"
             label="Walk reminders"
             caption={prefs.notifications
               ? `Daily at ${formatTime(prefs.reminderHour, prefs.reminderMinute)} if you haven't walked yet`
@@ -230,7 +230,7 @@ export default function SettingsScreen({ navigation }) {
           ) : null}
           <View style={styles.divider} />
           <ToggleRow
-            icon="🔥"
+            icon="flame-outline"
             label="Streak alerts"
             caption={`At ${formatTime(STREAK_ALERT_HOUR, STREAK_ALERT_MINUTE)} if your streak is about to break`}
             value={prefs.streakAlerts}
@@ -239,7 +239,7 @@ export default function SettingsScreen({ navigation }) {
           />
           <View style={styles.divider} />
           <ToggleRow
-            icon="🌡️"
+            icon="thermometer-outline"
             label="Heat warnings"
             caption={`Morning alert on days over ${HOT_DAY_MAX_C}° (uses your location)`}
             value={prefs.heatWarnings}
@@ -250,11 +250,11 @@ export default function SettingsScreen({ navigation }) {
 
         <Text style={styles.sectionLabel}>SUPPORT</Text>
         <View style={styles.card}>
-          <LinkRow icon="❓" label="Help & FAQ" onPress={() => openLink(LINKS.help)} />
+          <LinkRow icon="help-circle-outline" label="Help & FAQ" onPress={() => openLink(LINKS.help)} />
           <View style={styles.divider} />
-          <LinkRow icon="🔒" label="Privacy policy" onPress={() => openLink(LINKS.privacy)} />
+          <LinkRow icon="lock-closed-outline" label="Privacy policy" onPress={() => openLink(LINKS.privacy)} />
           <View style={styles.divider} />
-          <LinkRow icon="🐾" label="About Vitail" onPress={() => openLink(LINKS.about)} />
+          <LinkRow icon="paw-outline" label="About Vitail" onPress={() => openLink(LINKS.about)} />
         </View>
 
         <Pressable
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     shadowColor: '#51483C', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
   },
   avatar: {
-    width: 56, height: 56, borderRadius: 20, backgroundColor: COLORS.blue,
+    width: 56, height: 56, borderRadius: 20, backgroundColor: COLORS.primary,
     alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
   },
   avatarText: { color: COLORS.white, fontSize: 24, fontWeight: '800' },
@@ -291,8 +291,8 @@ const styles = StyleSheet.create({
   accountCopy: { flex: 1, marginLeft: 14 },
   accountName: { color: COLORS.ink, fontSize: 18, fontWeight: '800' },
   accountEmail: { color: COLORS.muted, fontSize: 13, marginTop: 2 },
-  editButton: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14, backgroundColor: '#E7EEF4' },
-  editButtonText: { color: COLORS.blue, fontSize: 13, fontWeight: '800' },
+  editButton: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14, backgroundColor: COLORS.primarySoft },
+  editButtonText: { color: COLORS.primary, fontSize: 13, fontWeight: '800' },
 
   sectionLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, marginTop: 8, marginLeft: 4 },
   card: {
@@ -301,13 +301,13 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 15 },
   rowPressed: { opacity: 0.6 },
-  rowIcon: { fontSize: 18, width: 30 },
+  rowIcon: { width: 30 },
   rowDisabled: { opacity: 0.45 },
   rowCopy: { flex: 1, marginRight: 10 },
   toggleLabel: { color: COLORS.ink, fontSize: 15, fontWeight: '600' },
   rowLabel: { flex: 1, color: COLORS.ink, fontSize: 15, fontWeight: '600' },
   rowCaption: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
-  timeValue: { color: COLORS.blue, fontSize: 15, fontWeight: '800' },
+  timeValue: { color: COLORS.primary, fontSize: 15, fontWeight: '800' },
   chevron: { color: COLORS.muted, fontSize: 26, fontWeight: '400' },
   divider: { height: 1, backgroundColor: '#EDE8DF', marginLeft: 30 },
 
