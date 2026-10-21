@@ -23,6 +23,7 @@ import {
   STREAK_ALERT_MINUTE,
 } from '../services/notifications';
 import DogAvatarButton from '../components/DogAvatarButton';
+import { Ionicons } from '@expo/vector-icons';
 
 const COLORS = {
   parchment: '#F0EEE9',
@@ -48,10 +49,19 @@ const LINKS = {
   about: 'https://vitail.online/',
 };
 
+// Outline icon at the start of each settings row.
+function RowIcon({ name }) {
+  return (
+    <View style={styles.rowIcon}>
+      <Ionicons name={name} size={20} color={COLORS.blue} />
+    </View>
+  );
+}
+
 function ToggleRow({ icon, label, caption, value, onValueChange, disabled = false }) {
   return (
     <View style={[styles.row, disabled && styles.rowDisabled]}>
-      <Text style={styles.rowIcon}>{icon}</Text>
+      <RowIcon name={icon} />
       <View style={styles.rowCopy}>
         <Text style={styles.toggleLabel}>{label}</Text>
         {caption ? <Text style={styles.rowCaption}>{caption}</Text> : null}
@@ -86,7 +96,7 @@ function ReminderTimeRow({ hour, minute, onChange }) {
       accessibilityRole="button"
       accessibilityLabel={`Reminder time, ${formatTime(hour, minute)}`}
     >
-      <Text style={styles.rowIcon}>🕔</Text>
+      <RowIcon name="time-outline" />
       <Text style={styles.rowLabel}>Reminder time</Text>
       {Platform.OS === 'ios' ? (
         <DateTimePicker value={value} mode="time" display="compact" onValueChange={handleChange} accentColor={COLORS.blue} />
@@ -107,7 +117,7 @@ function LinkRow({ icon, label, onPress }) {
       onPress={onPress}
       accessibilityRole="button"
     >
-      <Text style={styles.rowIcon}>{icon}</Text>
+      <RowIcon name={icon} />
       <Text style={styles.rowLabel}>{label}</Text>
       <Text style={styles.chevron}>›</Text>
     </Pressable>
@@ -210,10 +220,10 @@ export default function SettingsScreen({ navigation }) {
 
         <Text style={styles.sectionLabel}>PREFERENCES</Text>
         <View style={styles.card}>
-          <ToggleRow icon="🔔" label="Push notifications" value={prefs.notifications} onValueChange={toggleNotifications} />
+          <ToggleRow icon="notifications-outline" label="Push notifications" value={prefs.notifications} onValueChange={toggleNotifications} />
           <View style={styles.divider} />
           <ToggleRow
-            icon="⏰"
+            icon="alarm-outline"
             label="Walk reminders"
             caption={prefs.notifications
               ? `Daily at ${formatTime(prefs.reminderHour, prefs.reminderMinute)} if you haven't walked yet`
@@ -230,7 +240,7 @@ export default function SettingsScreen({ navigation }) {
           ) : null}
           <View style={styles.divider} />
           <ToggleRow
-            icon="🔥"
+            icon="flame-outline"
             label="Streak alerts"
             caption={`At ${formatTime(STREAK_ALERT_HOUR, STREAK_ALERT_MINUTE)} if your streak is about to break`}
             value={prefs.streakAlerts}
@@ -239,7 +249,7 @@ export default function SettingsScreen({ navigation }) {
           />
           <View style={styles.divider} />
           <ToggleRow
-            icon="🌡️"
+            icon="thermometer-outline"
             label="Heat warnings"
             caption={`Morning alert on days over ${HOT_DAY_MAX_C}° (uses your location)`}
             value={prefs.heatWarnings}
@@ -250,11 +260,11 @@ export default function SettingsScreen({ navigation }) {
 
         <Text style={styles.sectionLabel}>SUPPORT</Text>
         <View style={styles.card}>
-          <LinkRow icon="❓" label="Help & FAQ" onPress={() => openLink(LINKS.help)} />
+          <LinkRow icon="help-circle-outline" label="Help & FAQ" onPress={() => openLink(LINKS.help)} />
           <View style={styles.divider} />
-          <LinkRow icon="🔒" label="Privacy policy" onPress={() => openLink(LINKS.privacy)} />
+          <LinkRow icon="lock-closed-outline" label="Privacy policy" onPress={() => openLink(LINKS.privacy)} />
           <View style={styles.divider} />
-          <LinkRow icon="🐾" label="About Vitail" onPress={() => openLink(LINKS.about)} />
+          <LinkRow icon="paw-outline" label="About Vitail" onPress={() => openLink(LINKS.about)} />
         </View>
 
         <Pressable
@@ -301,7 +311,7 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 15 },
   rowPressed: { opacity: 0.6 },
-  rowIcon: { fontSize: 18, width: 30 },
+  rowIcon: { width: 30 },
   rowDisabled: { opacity: 0.45 },
   rowCopy: { flex: 1, marginRight: 10 },
   toggleLabel: { color: COLORS.ink, fontSize: 15, fontWeight: '600' },

@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import DailyGoalSlider from '../components/DailyGoalSlider';
 import DogAvatarButton from '../components/DogAvatarButton';
+import { Ionicons } from '@expo/vector-icons';
 import { suggestWalkGoal, suggestWalkGoalRange } from '../services/walkGoal';
 
 // Only claim "saved to your account" once Firestore has confirmed the upload.
@@ -146,7 +147,7 @@ export default function MainScreen({ navigation }) {
             accessibilityRole="button"
             accessibilityLabel="Start Walk"
           >
-            <Text style={styles.startIcon}>🐾</Text>
+            <Ionicons name="paw" size={20} color={COLORS.white} style={styles.startIcon} />
             <Text style={styles.startButtonText}>{isWalking ? 'View Walk' : ready ? 'Start Walk' : 'Loading Walks…'}</Text>
           </Pressable>
           {error ? <Text accessibilityRole="alert" style={styles.helperText}>{error}</Text> : null}
@@ -248,7 +249,7 @@ export default function MainScreen({ navigation }) {
           ) : null}
           <View style={styles.activityRow}>
             <View style={[styles.activityIcon, styles.activityIconBlue]}>
-              <Text style={styles.activityEmoji}>🐾</Text>
+              <Ionicons name="paw" size={20} color={COLORS.blue} />
             </View>
             <View style={styles.activityCopy}>
               <Text style={styles.activityTitle}>Walking</Text>
@@ -259,7 +260,7 @@ export default function MainScreen({ navigation }) {
           <View style={styles.divider} />
           <View style={styles.activityRow}>
             <View style={[styles.activityIcon, styles.activityIconMoss]}>
-              <Text style={styles.activityEmoji}>◎</Text>
+              <Ionicons name="flag" size={20} color="#697806" />
             </View>
             <View style={styles.activityCopy}>
               <Text style={styles.activityTitle}>Daily Goal</Text>
@@ -274,7 +275,7 @@ export default function MainScreen({ navigation }) {
           <View style={styles.divider} />
           <View style={styles.activityRow}>
             <View style={[styles.activityIcon, styles.activityIconBlue]}>
-              <Text style={styles.activityEmoji}>📍</Text>
+              <Ionicons name="location" size={20} color={COLORS.blue} />
             </View>
             <View style={styles.activityCopy}>
               <Text style={styles.activityTitle}>Venue Check-in</Text>
@@ -286,12 +287,12 @@ export default function MainScreen({ navigation }) {
 
         <View style={styles.streakCard}>
           <View style={styles.flameCircle}>
-            <Text style={styles.flame}>🔥</Text>
+            <Ionicons name="flame" size={26} color={COLORS.copper} />
           </View>
           <View style={styles.streakCopy}>
             <Text style={styles.streakTitle}>{streak} day streak</Text>
             <Text style={styles.streakCaption}>
-              {todayActive ? 'Daily goal met — streak safe for today!' : "Hit today's daily goal to keep it going!"}
+              {todayActive ? 'Goal met today' : "Hit today's goal to keep it"}
             </Text>
           </View>
         </View>
@@ -322,7 +323,7 @@ const styles = StyleSheet.create({
   pointsPillText: { color: '#617005', fontSize: 13, fontWeight: '800' },
   startButton: { minHeight: 58, borderRadius: 20, backgroundColor: COLORS.blue, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 20, shadowColor: COLORS.blue, shadowOpacity: 0.24, shadowRadius: 8, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
   startButtonPressed: { opacity: 0.86, transform: [{ scale: 0.99 }] },
-  startIcon: { fontSize: 20, marginRight: 9 },
+  startIcon: { marginRight: 9 },
   startButtonText: { color: COLORS.white, fontSize: 18, fontWeight: '800' },
   sectionCard: { backgroundColor: COLORS.card, borderRadius: 22, padding: 19 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 13 },
@@ -359,7 +360,6 @@ const styles = StyleSheet.create({
   activityIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: 11 },
   activityIconBlue: { backgroundColor: '#DDEAF3' },
   activityIconMoss: { backgroundColor: '#E9ECCF' },
-  activityEmoji: { fontSize: 18, color: '#697806', fontWeight: '900' },
   activityCopy: { flex: 1 },
   activityTitle: { color: COLORS.ink, fontSize: 15, fontWeight: '700' },
   activityCaption: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
@@ -368,7 +368,6 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: '#E8E3DA', marginTop: 15, marginLeft: 51 },
   streakCard: { borderRadius: 22, backgroundColor: '#F5DED7', borderWidth: 1, borderColor: '#EDC9BE', padding: 17, flexDirection: 'row', alignItems: 'center' },
   flameCircle: { width: 50, height: 50, borderRadius: 18, backgroundColor: COLORS.card, alignItems: 'center', justifyContent: 'center' },
-  flame: { fontSize: 27 },
   streakCopy: { marginLeft: 13, flex: 1 },
   streakTitle: { color: '#7D3024', fontSize: 18, fontWeight: '800' },
   streakCaption: { color: '#8E574F', fontSize: 13, marginTop: 3 },

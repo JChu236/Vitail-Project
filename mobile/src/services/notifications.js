@@ -109,10 +109,10 @@ export async function syncNotifications({
     if (prefs.walkReminders && walkAt > now && !(i === 0 && walkedToday)) {
       const temp = heat ? forecast.hourly[hourKey(walkAt)] : undefined;
       if (temp >= HOT_WALK_C) {
-        await schedule(TYPES.walk, walkAt, `It's ${Math.round(temp)}° — careful walking ${name} 🌡️`,
+        await schedule(TYPES.walk, walkAt, `It's ${Math.round(temp)}° — careful walking ${name}`,
           'Hot pavement can burn paws. Check it with the back of your hand, or wait until it cools down.');
       } else {
-        await schedule(TYPES.walk, walkAt, `Time for a walk with ${name}! 🐾`,
+        await schedule(TYPES.walk, walkAt, `Time for a walk with ${name}!`,
           `No walk logged yet today — your ${dailyGoalKm} km goal is waiting.`);
       }
     }
@@ -121,7 +121,7 @@ export async function syncNotifications({
     const heatAt = at(i, HEAT_ALERT_HOUR);
     const max = heat ? forecast.dailyMax[dayKey(heatAt.getTime())] : undefined;
     if (max >= HOT_DAY_MAX_C && heatAt > now) {
-      await schedule(TYPES.heat, heatAt, `Hot day ahead — ${Math.round(max)}° 🌡️`,
+      await schedule(TYPES.heat, heatAt, `Hot day ahead — ${Math.round(max)}°`,
         `Walk ${name} early or after sunset, bring water, and keep off hot pavement.`);
     }
   }
@@ -130,7 +130,7 @@ export async function syncNotifications({
   // whether they walk today, so it gets scheduled on the next app open instead.
   const streakAt = at(0, STREAK_ALERT_HOUR, STREAK_ALERT_MINUTE);
   if (prefs.streakAlerts && !todayActive && streak >= MIN_STREAK_TO_ALERT && streakAt > now) {
-    await schedule(TYPES.streak, streakAt, `Keep ${name}'s ${streak}-day streak going! 🔥`,
-      `Hit today's ${dailyGoalKm} km goal before midnight to keep it alive.`);
+    await schedule(TYPES.streak, streakAt, `${streak}-day streak at risk`,
+      `Hit today's ${dailyGoalKm} km goal before midnight.`);
   }
 }
