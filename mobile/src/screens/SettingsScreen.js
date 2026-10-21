@@ -19,8 +19,6 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import {
   HOT_DAY_MAX_C,
   NOTIFICATIONS_SUPPORTED,
-  STREAK_ALERT_HOUR,
-  STREAK_ALERT_MINUTE,
 } from '../services/notifications';
 import DogAvatarButton from '../components/DogAvatarButton';
 import { Ionicons } from '@expo/vector-icons';
@@ -69,7 +67,7 @@ function ToggleRow({ icon, label, caption, value, onValueChange, disabled = fals
 
 // iOS shows a compact time pill that opens the native picker in place; Android
 // opens its clock dialog when the row is tapped. (Reminders can't be on on web.)
-function ReminderTimeRow({ hour, minute, onChange }) {
+function TimeRow({ label, hour, minute, onChange }) {
   const [androidOpen, setAndroidOpen] = useState(false);
   const value = new Date(2000, 0, 1, hour, minute);
 
@@ -84,10 +82,10 @@ function ReminderTimeRow({ hour, minute, onChange }) {
       onPress={() => Platform.OS === 'android' && setAndroidOpen(true)}
       disabled={Platform.OS !== 'android'}
       accessibilityRole="button"
-      accessibilityLabel={`Reminder time, ${formatTime(hour, minute)}`}
+      accessibilityLabel={`${label}, ${formatTime(hour, minute)}`}
     >
       <RowIcon name="time-outline" />
-      <Text style={styles.rowLabel}>Reminder time</Text>
+      <Text style={styles.rowLabel}>{label}</Text>
       {Platform.OS === 'ios' ? (
         <DateTimePicker value={value} mode="time" display="compact" onValueChange={handleChange} accentColor={COLORS.primary} />
       ) : (
@@ -118,7 +116,7 @@ export default function SettingsScreen({ navigation }) {
   const { user, signOut } = useAuth();
   const { name, photoUri } = useUserProfile();
   const {
-    prefs, setNotifications, setWalkReminders, setStreakAlerts, setHeatWarnings, setReminderTime,
+    prefs, setNotifications, setWalkReminders, setStreakAlerts, setHeatWarnings, setReminderTime, setStreakTime,
   } = useSettings();
 
   const showMessage = (title, message) => {
@@ -215,9 +213,7 @@ export default function SettingsScreen({ navigation }) {
           <ToggleRow
             icon="alarm-outline"
             label="Walk reminders"
-            caption={prefs.notifications
-              ? `Daily at ${formatTime(prefs.reminderHour, prefs.reminderMinute)} if you haven't walked yet`
-              : 'Turn on push notifications first'}
+            caption={prefs.notifications ? "Daily, if you haven't walked yet" : 'Turn on push notifications first'}
             value={prefs.walkReminders}
             onValueChange={setWalkReminders}
             disabled={!prefs.notifications}
@@ -225,18 +221,24 @@ export default function SettingsScreen({ navigation }) {
           {prefs.notifications && prefs.walkReminders ? (
             <>
               <View style={styles.divider} />
-              <ReminderTimeRow hour={prefs.reminderHour} minute={prefs.reminderMinute} onChange={setReminderTime} />
+              <TimeRow label="Reminder time" hour={prefs.reminderHour} minute={prefs.reminderMinute} onChange={setReminderTime} />
             </>
           ) : null}
           <View style={styles.divider} />
           <ToggleRow
             icon="flame-outline"
             label="Streak alerts"
-            caption={`At ${formatTime(STREAK_ALERT_HOUR, STREAK_ALERT_MINUTE)} if your streak is about to break`}
+            caption="If your streak is about to break"
             value={prefs.streakAlerts}
             onValueChange={setStreakAlerts}
             disabled={!prefs.notifications}
           />
+          {prefs.notifications && prefs.streakAlerts ? (
+            <>
+              <View style={styles.divider} />
+              <TimeRow label="Streak alert time" hour={prefs.streakHour} minute={prefs.streakMinute} onChange={setStreakTime} />
+            </>
+          ) : null}
           <View style={styles.divider} />
           <ToggleRow
             icon="thermometer-outline"

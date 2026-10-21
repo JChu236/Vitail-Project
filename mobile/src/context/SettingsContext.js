@@ -4,6 +4,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   REMINDER_HOUR,
   REMINDER_MINUTE,
+  STREAK_ALERT_HOUR,
+  STREAK_ALERT_MINUTE,
   hasNotificationPermission,
   requestNotificationPermission,
 } from '../services/notifications';
@@ -20,6 +22,8 @@ const DEFAULT_PREFS = {
   heatWarnings: false,
   reminderHour: REMINDER_HOUR,
   reminderMinute: REMINDER_MINUTE,
+  streakHour: STREAK_ALERT_HOUR,
+  streakMinute: STREAK_ALERT_MINUTE,
 };
 
 // Every notification type depends on notifications — with notifications off, they're all off too.
@@ -99,8 +103,12 @@ export function SettingsProvider({ children }) {
     save({ ...prefs, reminderHour: hour, reminderMinute: minute });
   }
 
+  function setStreakTime(hour, minute) {
+    save({ ...prefs, streakHour: hour, streakMinute: minute });
+  }
+
   const value = useMemo(
-    () => ({ prefs, setNotifications, setWalkReminders, setStreakAlerts, setHeatWarnings, setReminderTime }),
+    () => ({ prefs, setNotifications, setWalkReminders, setStreakAlerts, setHeatWarnings, setReminderTime, setStreakTime }),
     [prefs],
   );
 

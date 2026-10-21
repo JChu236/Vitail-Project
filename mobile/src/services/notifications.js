@@ -9,7 +9,8 @@ export const NOTIFICATIONS_SUPPORTED = Platform.OS !== 'web';
 // Default reminder time (after work, before dinner); users can change it in Settings.
 export const REMINDER_HOUR = 17;
 export const REMINDER_MINUTE = 30;
-// Late enough to be a last call, early enough to still fit a walk in.
+// Default streak alert time (users can change it in Settings): late enough to be a
+// last call, early enough to still fit a walk in.
 export const STREAK_ALERT_HOUR = 19;
 export const STREAK_ALERT_MINUTE = 30;
 // Hot-day heads-up goes out early so there's still time for a cool morning walk.
@@ -128,7 +129,7 @@ export async function syncNotifications({
 
   // Streak alert: today only. Whether tomorrow's streak is at risk depends on
   // whether they walk today, so it gets scheduled on the next app open instead.
-  const streakAt = at(0, STREAK_ALERT_HOUR, STREAK_ALERT_MINUTE);
+  const streakAt = at(0, prefs.streakHour ?? STREAK_ALERT_HOUR, prefs.streakMinute ?? STREAK_ALERT_MINUTE);
   if (prefs.streakAlerts && !todayActive && streak >= MIN_STREAK_TO_ALERT && streakAt > now) {
     await schedule(TYPES.streak, streakAt, `${streak}-day streak at risk`,
       `Hit today's ${dailyGoalKm} km goal before midnight.`);
