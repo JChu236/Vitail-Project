@@ -15,17 +15,18 @@ import { pickSquarePhoto } from '../services/photoPicker';
 import { useAuth } from '../context/AuthContext';
 import { useDogProfile } from '../context/DogProfileContext';
 import BreedPicker from '../components/BreedPicker';
+import BirthdayField from '../components/BirthdayField';
+import { DEFAULT_AVATAR_BG, DefaultAvatarIcon } from '../components/DogAvatarButton';
+import { Ionicons } from '@expo/vector-icons';
 import { resolveBreedTraits } from '../services/walkGoal';
+import { ageInMonths, birthdayError, formatDogAge } from '../services/dogAge';
+import { fromIsoDate, toIsoDate } from '../services/historyCalendar';
 import { COLORS } from '../theme/colors';
 
 
 // Letters, spaces, apostrophes and hyphens only — no digits or other symbols.
 function sanitizeAlpha(text) {
   return text.replace(/[^a-zA-Z\s'-]/g, '');
-}
-// Whole numbers only.
-function sanitizeInteger(text) {
-  return text.replace(/[^0-9]/g, '');
 }
 // Digits with at most one decimal point.
 function sanitizeDecimal(text) {
@@ -44,6 +45,7 @@ export default function DogProfileScreen({ navigation }) {
   const [draft, setDraft] = useState(dog);
   const [saving, setSaving] = useState(false);
   const [pickerVisible, setPickerVisible] = useState(false);
+  const [birthdayProblem, setBirthdayProblem] = useState('');
 
   const traits = useMemo(
     () => resolveBreedTraits({
@@ -64,7 +66,9 @@ export default function DogProfileScreen({ navigation }) {
   const sizeClass = traits.sizeClass;
 
   function startEditing() {
-    setDraft(dog);
+    // The birthday is edited as DD/MM/YYYY; the age is always worked out from it.
+    setDraft({ ...dog, birthday: fromIsoDate(dog.birthday) });
+    setBirthdayProblem('');
     setEditing(true);
   }
 
@@ -73,9 +77,16 @@ export default function DogProfileScreen({ navigation }) {
   }
 
   async function saveEditing() {
+    const birthday = toIsoDate(draft.birthday);
+    const problem = birthdayError(birthday);
+    if (problem) {
+      setBirthdayProblem(problem);
+      return;
+    }
     const next = {
       ...draft,
-      ageMonths: Number(draft.ageMonths) || 0,
+      birthday,
+      ageMonths: ageInMonths(birthday),
       weightKg: Number(draft.weightKg) || 0,
       customBreedName: draft.breedId === 'other' ? (draft.customBreedName || '').trim() : '',
       isBrachycephalic: draft.breedId === 'other' ? !!draft.isBrachycephalic : null,
@@ -139,11 +150,11 @@ export default function DogProfileScreen({ navigation }) {
               <Image source={{ uri: photoUri }} style={styles.photo} />
             ) : (
               <View style={[styles.photo, styles.photoPlaceholder]}>
-                <Text style={styles.photoFace}>🐶</Text>
+                <DefaultAvatarIcon size={76} />
               </View>
             )}
             <View style={styles.cameraBadge}>
-              <Text style={styles.cameraGlyph}>＋</Text>
+              <Ionicons name="camera" size={20} color={COLORS.white} />
             </View>
           </Pressable>
 
@@ -195,7 +206,7 @@ export default function DogProfileScreen({ navigation }) {
                 accessibilityRole="button"
                 accessibilityLabel="Edit details"
               >
-                <Text style={styles.editPillText}>✎ Edit</Text>
+                <Ionicons name="pencil" size={15} color={COLORS.primary} />
               </Pressable>
             )}
           </View>
@@ -221,15 +232,14 @@ export default function DogProfileScreen({ navigation }) {
                   </Text>
                 </Pressable>
               </Field>
-              <Field label="Age (months)">
-                <TextInput
-                  style={styles.input}
-                  value={String(draft.ageMonths)}
-                  onChangeText={(v) => setDraft((d) => ({ ...d, ageMonths: sanitizeInteger(v) }))}
-                  keyboardType="number-pad"
-                  placeholder="0"
-                  placeholderTextColor={COLORS.muted}
+              <Field label="Birthday">
+                <BirthdayField
+                  value={draft.birthday}
+                  onChange={(v) => { setDraft((d) => ({ ...d, birthday: v })); setBirthdayProblem(''); }}
+                  inputStyle={styles.input}
+                  error={!!birthdayProblem}
                 />
+                {birthdayProblem ? <Text style={styles.errorText}>{birthdayProblem}</Text> : null}
               </Field>
               <Field label="Weight (kg)">
                 <TextInput
@@ -258,14 +268,8 @@ export default function DogProfileScreen({ navigation }) {
                 label="Breed"
                 value={dog.breedId === 'other' ? (dog.customBreedName || 'Other / not listed') : dog.breedName}
               />
-              <Row
-                label="Age"
-                value={
-                  dog.ageMonths < 12
-                    ? `${dog.ageMonths} ${dog.ageMonths === 1 ? 'month' : 'months'}`
-                    : `${Math.floor(dog.ageMonths / 12)} ${Math.floor(dog.ageMonths / 12) === 1 ? 'year' : 'years'}`
-                }
-              />
+              <Row label="Birthday" value={dog.birthday ? fromIsoDate(dog.birthday) : 'Not set'} />
+              <Row label="Age" value={formatDogAge(dog.ageMonths)} />
               <Row label="Weight" value={`${dog.weightKg} kg`} last />
             </View>
           )}
@@ -276,7 +280,8 @@ export default function DogProfileScreen({ navigation }) {
           <View style={styles.cardHeader}>
             <Text style={styles.cardTitle}>Calculated</Text>
             <View style={styles.lockPill}>
-              <Text style={styles.lockPillText}>🔒 Auto</Text>
+              <Ionicons name="lock-closed" size={12} color={COLORS.muted} />
+              <Text style={styles.lockPillText}>Auto</Text>
             </View>
           </View>
 
@@ -398,8 +403,7 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', marginBottom: 2 },
   photoWrap: { width: 140, height: 140, marginBottom: 12 },
   photo: { width: 140, height: 140, borderRadius: 70, borderWidth: 4, borderColor: COLORS.card },
-  photoPlaceholder: { backgroundColor: '#E6D6BE', alignItems: 'center', justifyContent: 'center' },
-  photoFace: { fontSize: 64 },
+  photoPlaceholder: { backgroundColor: DEFAULT_AVATAR_BG, alignItems: 'center', justifyContent: 'center' },
   cameraBadge: {
     position: 'absolute',
     right: 2,
@@ -413,7 +417,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cameraGlyph: { color: COLORS.white, fontSize: 22, fontWeight: '800', lineHeight: 24 },
   name: { color: COLORS.ink, fontSize: 26, fontWeight: '800' },
   breed: { color: COLORS.primary, fontSize: 16, fontWeight: '700', marginTop: 2 },
   photoHint: { color: COLORS.muted, fontSize: 12, marginTop: 6, textAlign: 'center', paddingHorizontal: 24 },
@@ -432,14 +435,14 @@ const styles = StyleSheet.create({
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
   cardTitle: { color: COLORS.ink, fontSize: 18, fontWeight: '800', flex: 1 },
 
-  editPill: { backgroundColor: COLORS.primarySoft, borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7 },
-  editPillText: { color: COLORS.primary, fontSize: 13, fontWeight: '800' },
+  editPill: { backgroundColor: COLORS.primarySoft, borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  errorText: { color: COLORS.copper, fontSize: 12, fontWeight: '700' },
   editActions: { flexDirection: 'row', gap: 8 },
   ghostBtn: { borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7, backgroundColor: '#EFE9DF' },
   ghostBtnText: { color: COLORS.muted, fontSize: 13, fontWeight: '800' },
   primaryBtn: { borderRadius: 16, paddingHorizontal: 15, paddingVertical: 7, backgroundColor: COLORS.primary, minWidth: 56, alignItems: 'center' },
   primaryBtnText: { color: COLORS.white, fontSize: 13, fontWeight: '800' },
-  lockPill: { backgroundColor: '#EFE9DF', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7 },
+  lockPill: { backgroundColor: '#EFE9DF', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 5 },
   lockPillText: { color: COLORS.muted, fontSize: 12, fontWeight: '800' },
   pressed: { opacity: 0.75 },
 

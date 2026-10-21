@@ -19,7 +19,11 @@ import { useDogProfile } from '../context/DogProfileContext';
 import { useAuth } from '../context/AuthContext';
 import BreedPicker from '../components/BreedPicker';
 import DailyGoalSlider from '../components/DailyGoalSlider';
+import BirthdayField from '../components/BirthdayField';
+import { DEFAULT_AVATAR_BG, DefaultAvatarIcon } from '../components/DogAvatarButton';
 import { suggestWalkGoal, suggestWalkGoalRange } from '../services/walkGoal';
+import { ageInMonths, birthdayError } from '../services/dogAge';
+import { toIsoDate } from '../services/historyCalendar';
 import { COLORS } from '../theme/colors';
 
 
@@ -29,7 +33,7 @@ const EMPTY_FORM = {
   breedName: '',
   customBreedName: '',
   isBrachycephalic: false,
-  ageMonths: '',
+  birthday: '', // DD/MM/YYYY as typed
   weightKg: '',
   exerciseLevel: 'moderate',
 };
@@ -37,10 +41,6 @@ const EMPTY_FORM = {
 // Letters, spaces, apostrophes and hyphens only — no digits or other symbols.
 function sanitizeAlpha(text) {
   return text.replace(/[^a-zA-Z\s'-]/g, '');
-}
-// Whole numbers only.
-function sanitizeInteger(text) {
-  return text.replace(/[^0-9]/g, '');
 }
 // Digits with at most one decimal point.
 function sanitizeDecimal(text) {
@@ -54,8 +54,8 @@ function validate(form) {
   const errors = {};
   if (!form.name.trim()) errors.name = true;
   if (!form.breedId) errors.breedId = true;
-  const age = Number(form.ageMonths);
-  if (!form.ageMonths || !Number.isInteger(age) || age < 0) errors.ageMonths = true;
+  const birthdayProblem = birthdayError(toIsoDate(form.birthday));
+  if (birthdayProblem) errors.birthday = birthdayProblem;
   const weight = Number(form.weightKg);
   if (!form.weightKg || !Number.isFinite(weight) || weight <= 0) errors.weightKg = true;
   return errors;
@@ -110,14 +110,17 @@ export default function DogSetupScreen() {
     const nextErrors = validate(form);
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
-      setFormError('Please fill out every field before continuing.');
+      // A typed-but-wrong birthday gets its own message; otherwise something is blank.
+      setFormError(form.birthday.trim() && nextErrors.birthday
+        ? nextErrors.birthday
+        : 'Please fill out every field before continuing.');
       return;
     }
     setFormError(null);
     const traits = {
       breedId: form.breedId,
       isBrachycephalic: form.breedId === 'other' ? form.isBrachycephalic : undefined,
-      ageMonths: Number(form.ageMonths),
+      ageMonths: ageInMonths(toIsoDate(form.birthday)),
       weightKg: Number(form.weightKg),
       exerciseLevel: form.exerciseLevel,
     };
@@ -144,7 +147,8 @@ export default function DogSetupScreen() {
           breedName: form.breedName,
           customBreedName: form.breedId === 'other' ? form.customBreedName.trim() : '',
           isBrachycephalic: form.breedId === 'other' ? !!form.isBrachycephalic : null,
-          ageMonths: Number(form.ageMonths),
+          birthday: toIsoDate(form.birthday),
+          ageMonths: ageInMonths(toIsoDate(form.birthday)),
           weightKg: Number(form.weightKg),
           exerciseLevel: form.exerciseLevel,
         },
@@ -180,7 +184,7 @@ export default function DogSetupScreen() {
                     <Image source={{ uri: photoUri }} style={styles.photo} />
                   ) : (
                     <View style={[styles.photo, styles.photoPlaceholder]}>
-                      <Text style={styles.photoFace}>🐶</Text>
+                      <DefaultAvatarIcon size={54} />
                     </View>
                   )}
                   <View style={styles.cameraBadge}>
@@ -231,14 +235,12 @@ export default function DogSetupScreen() {
                   </Pressable>
                 </Field>
 
-                <Field label="Age (months)" error={errors.ageMonths}>
-                  <TextInput
-                    style={[styles.input, errors.ageMonths && styles.inputError]}
-                    value={form.ageMonths}
-                    onChangeText={(v) => setField('ageMonths', sanitizeInteger(v))}
-                    keyboardType="number-pad"
-                    placeholder="e.g. 36"
-                    placeholderTextColor={COLORS.muted}
+                <Field label="Birthday" error={errors.birthday}>
+                  <BirthdayField
+                    value={form.birthday}
+                    onChange={(v) => setField('birthday', v)}
+                    inputStyle={styles.input}
+                    error={!!errors.birthday}
                   />
                 </Field>
 
@@ -367,8 +369,7 @@ const styles = StyleSheet.create({
   header: { marginBottom: 20 },
   photoWrap: { width: 100, height: 100, alignSelf: 'center', marginBottom: 8 },
   photo: { width: 100, height: 100, borderRadius: 50, borderWidth: 3, borderColor: COLORS.card },
-  photoPlaceholder: { backgroundColor: '#E6D6BE', alignItems: 'center', justifyContent: 'center' },
-  photoFace: { fontSize: 44 },
+  photoPlaceholder: { backgroundColor: DEFAULT_AVATAR_BG, alignItems: 'center', justifyContent: 'center' },
   cameraBadge: {
     position: 'absolute',
     right: 0,

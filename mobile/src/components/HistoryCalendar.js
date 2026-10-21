@@ -5,7 +5,8 @@ import { COLORS } from '../theme/colors';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-export default function HistoryCalendar({ value, onSelect, onClose }) {
+// `max` (optional, YYYY-MM-DD): later days are greyed out and can't be picked.
+export default function HistoryCalendar({ value, onSelect, onClose, max }) {
   const [visible, setVisible] = useState(() => calendarMonth(value));
   const move = months => setVisible(previous => {
     const date = new Date(previous.year, previous.month + months, 1);
@@ -26,12 +27,13 @@ export default function HistoryCalendar({ value, onSelect, onClose }) {
       {WEEK.map(day => <View key={day} style={styles.cell}><Text style={styles.week}>{day}</Text></View>)}
       {monthCells(visible.year, visible.month).map((day, index) => {
         const date = day ? calendarDate(visible.year, visible.month, day) : '';
-        return day ? <Pressable key={index} accessibilityRole="button" accessibilityLabel={date} accessibilityState={{ selected: value === date }} onPress={() => onSelect(date)} style={[styles.cell, value === date && styles.selected]}><Text style={[styles.day, value === date && styles.selectedText]}>{day}</Text></Pressable> : <View key={index} style={styles.cell} />;
+        const disabled = !!max && date > max;
+        return day ? <Pressable key={index} accessibilityRole="button" accessibilityLabel={date} accessibilityState={{ selected: value === date, disabled }} disabled={disabled} onPress={() => onSelect(date)} style={[styles.cell, value === date && styles.selected]}><Text style={[styles.day, value === date && styles.selectedText, disabled && styles.disabledDay]}>{day}</Text></Pressable> : <View key={index} style={styles.cell} />;
       })}
     </View>
     <Pressable accessibilityRole="button" onPress={onClose} style={styles.close}><Text style={styles.link}>Close calendar</Text></Pressable>
   </View>;
 }
 const styles = StyleSheet.create({
-  calendar: { padding: 8, marginTop: 8, borderRadius: 14, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border }, navigation: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, control: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }, arrow: { fontSize: 30, color: COLORS.primary }, title: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '800', color: COLORS.ink }, yearControl: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 }, link: { fontSize: 13, color: COLORS.primary, fontWeight: '700' }, grid: { flexDirection: 'row', flexWrap: 'wrap' }, cell: { width: `${100 / 7}%`, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8 }, week: { fontSize: 11, color: COLORS.muted }, day: { fontSize: 15, color: COLORS.ink }, selected: { backgroundColor: COLORS.primary }, selectedText: { color: COLORS.white, fontWeight: '800' }, close: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  calendar: { padding: 8, marginTop: 8, borderRadius: 14, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border }, navigation: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, control: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }, arrow: { fontSize: 30, color: COLORS.primary }, title: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '800', color: COLORS.ink }, yearControl: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 }, link: { fontSize: 13, color: COLORS.primary, fontWeight: '700' }, grid: { flexDirection: 'row', flexWrap: 'wrap' }, cell: { width: `${100 / 7}%`, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8 }, week: { fontSize: 11, color: COLORS.muted }, day: { fontSize: 15, color: COLORS.ink }, selected: { backgroundColor: COLORS.primary }, selectedText: { color: COLORS.white, fontWeight: '800' }, disabledDay: { color: COLORS.track }, close: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

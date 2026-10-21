@@ -5,7 +5,8 @@ import { useDogProfile } from '../context/DogProfileContext';
 
 // The classic "no profile picture" placeholder — a grey circle with a generic
 // head-and-shoulders silhouette, shown until the dog's photo is set.
-function DefaultAvatarIcon({ size }) {
+export const DEFAULT_AVATAR_BG = '#E1E1E1';
+export function DefaultAvatarIcon({ size }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Circle cx={12} cy={9} r={4.2} fill="#9AA0A6" />
@@ -43,7 +44,7 @@ export default function DogAvatarButton({ size = 56, style }) {
 
 const styles = StyleSheet.create({
   avatar: { marginLeft: 12, backgroundColor: '#E6D6BE', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '3deg' }], overflow: 'hidden' },
-  avatarPlaceholder: { backgroundColor: '#E1E1E1' },
+  avatarPlaceholder: { backgroundColor: DEFAULT_AVATAR_BG },
   avatarImage: { width: '100%', height: '100%' },
   pressed: { opacity: 0.85 },
 });
