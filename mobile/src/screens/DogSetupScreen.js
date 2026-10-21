@@ -23,6 +23,7 @@ import BirthdayField from '../components/BirthdayField';
 import { DEFAULT_AVATAR_BG, DefaultAvatarIcon } from '../components/DogAvatarButton';
 import { suggestWalkGoal, suggestWalkGoalRange } from '../services/walkGoal';
 import { ageInMonths, birthdayError } from '../services/dogAge';
+import { formatMicrochip, normalizeMicrochip, validMicrochip } from '../services/microchip';
 import { toIsoDate } from '../services/historyCalendar';
 import { MAX_DOG_NAME } from '../services/names';
 import { COLORS } from '../theme/colors';
@@ -36,6 +37,7 @@ const EMPTY_FORM = {
   isBrachycephalic: false,
   birthday: '', // DD/MM/YYYY as typed
   weightKg: '',
+  microchip: '', // optional, 15 digits
   exerciseLevel: 'moderate',
 };
 
@@ -59,6 +61,7 @@ function validate(form) {
   if (birthdayProblem) errors.birthday = birthdayProblem;
   const weight = Number(form.weightKg);
   if (!form.weightKg || !Number.isFinite(weight) || weight <= 0) errors.weightKg = true;
+  if (form.microchip && !validMicrochip(form.microchip)) errors.microchip = 'A microchip ID is 15 digits.';
   return errors;
 }
 
@@ -66,7 +69,7 @@ function validate(form) {
 // skip it (no back button, no tab bar) until a complete profile is saved.
 // Two internal steps: dog details, then a suggested daily-goal slider.
 export default function DogSetupScreen() {
-  const { photoUri, setPhotoUri, saveDog } = useDogProfile();
+  const { photoUri, setPhotoUri, saveDog, submitMicrochip } = useDogProfile();
   const { user } = useAuth();
   const [step, setStep] = useState(1);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -112,9 +115,10 @@ export default function DogSetupScreen() {
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       // A typed-but-wrong birthday gets its own message; otherwise something is blank.
+      const required = ['name', 'breedId', 'birthday', 'weightKg'].some((key) => nextErrors[key]);
       setFormError(form.birthday.trim() && nextErrors.birthday
         ? nextErrors.birthday
-        : 'Please fill out every field before continuing.');
+        : required ? 'Please fill out every field before continuing.' : nextErrors.microchip);
       return;
     }
     setFormError(null);
@@ -140,6 +144,16 @@ export default function DogSetupScreen() {
   async function handleFinish() {
     setSaving(true);
     try {
+      // Optional microchip: sent for confirmation first, so a problem (e.g. a number
+      // already registered) can be fixed here before setup finishes.
+      if (form.microchip) {
+        try {
+          await submitMicrochip(form.microchip);
+        } catch (err) {
+          setFormError(`${err.message} You can also leave it blank and add it later in Dog Profile.`);
+          return;
+        }
+      }
       const storageId = user?.uid || 'guest';
       await saveDog(
         {
@@ -255,6 +269,21 @@ export default function DogSetupScreen() {
                     placeholder="e.g. 18.5"
                     placeholderTextColor={COLORS.muted}
                   />
+                </Field>
+
+                <Field label="Microchip ID (optional)" error={errors.microchip}>
+                  <TextInput
+                    style={[styles.input, errors.microchip && styles.inputError]}
+                    value={formatMicrochip(form.microchip)}
+                    onChangeText={(v) => setField('microchip', normalizeMicrochip(v))}
+                    keyboardType="number-pad"
+                    placeholder="15 digits, e.g. 985 141 000 123 456"
+                    placeholderTextColor={COLORS.muted}
+                    accessibilityLabel="Microchip ID, optional"
+                  />
+                  <Text style={styles.fieldHint}>
+                    Needed to claim rewards. It's on your dog's registration papers or from your vet. You can add it later in Dog Profile.
+                  </Text>
                 </Field>
 
                 <Pressable
@@ -428,6 +457,7 @@ const styles = StyleSheet.create({
     color: COLORS.ink,
   },
   inputError: { borderColor: COLORS.copper },
+  fieldHint: { color: COLORS.muted, fontSize: 12, lineHeight: 17 },
 
   notesBlock: { gap: 4 },
   noteText: { color: COLORS.muted, fontSize: 12, lineHeight: 17 },

@@ -12,7 +12,7 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import {
-  collection, deleteDoc, doc, getDocs, onSnapshot, serverTimestamp, setDoc,
+  collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, serverTimestamp, setDoc,
 } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth, db } from '../services/firebase';
@@ -126,6 +126,12 @@ export function AuthProvider({ children }) {
         }
         await Promise.all(snapshot.docs.map((d) => deleteDoc(d.ref)));
       }
+      // The dog's microchip record, and its ID so another account can use it.
+      const chip = await getDoc(doc(db, 'users', uid, 'verification', 'microchip'));
+      if (chip.exists() && chip.data().number) {
+        await deleteDoc(doc(db, 'microchips', chip.data().number)).catch(() => {});
+      }
+      await deleteDoc(doc(db, 'users', uid, 'verification', 'microchip'));
       for (const name of ['summary', 'wallet', 'points', 'claims']) {
         await deleteDoc(doc(db, 'users', uid, 'walkState', name));
       }
