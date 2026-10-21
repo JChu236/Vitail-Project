@@ -4,9 +4,17 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut as firebaseSignOut,
+  sendPasswordResetEmail,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  updatePassword,
+  deleteUser,
   updateProfile,
 } from 'firebase/auth';
-import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
+import {
+  collection, deleteDoc, doc, getDocs, onSnapshot, serverTimestamp, setDoc,
+} from 'firebase/firestore';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth, db } from '../services/firebase';
 import { capitalizeFirst } from '../services/names';
 
@@ -21,7 +29,12 @@ const ERROR_MESSAGES = {
   'auth/weak-password': 'Password should be at least 6 characters.',
   'auth/too-many-requests': 'Too many attempts. Please wait a moment and try again.',
   'auth/network-request-failed': 'Network error — check your connection and try again.',
+  'auth/missing-password': 'Please enter your password.',
+  'auth/requires-recent-login': 'For security, please log out and back in, then try again.',
 };
+
+// On the account screens the only credential asked for is the user's own password.
+const PASSWORD_ERRORS = { ...ERROR_MESSAGES, 'auth/invalid-credential': 'That password is incorrect.', 'auth/wrong-password': 'That password is incorrect.' };
 
 function friendlyAuthError(err) {
   return ERROR_MESSAGES[err?.code] || 'Something went wrong. Please try again.';
@@ -63,6 +76,66 @@ export function AuthProvider({ children }) {
   }, [user]);
 
   const needsDogSetup = !!user && !profileLoading && !profile?.dogProfileComplete;
+
+  // Emails a Firebase password-reset link. "No account with that email" is treated
+  // as success, so the screen can't be used to find out who has an account.
+  const resetPassword = async (email) => {
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+    } catch (err) {
+      if (err?.code === 'auth/user-not-found') return;
+      throw new Error(friendlyAuthError(err));
+    }
+  };
+
+  // Firebase asks for the password again before sensitive changes.
+  const confirmPassword = async (password) => {
+    const current = auth.currentUser;
+    if (!current?.email) throw new Error('You need to be logged in to do this.');
+    try {
+      await reauthenticateWithCredential(current, EmailAuthProvider.credential(current.email, password));
+    } catch (err) {
+      throw new Error(PASSWORD_ERRORS[err?.code] || 'Something went wrong. Please try again.');
+    }
+    return current;
+  };
+
+  const changePassword = async (currentPassword, newPassword) => {
+    const current = await confirmPassword(currentPassword);
+    try {
+      await updatePassword(current, newPassword);
+    } catch (err) {
+      throw new Error(friendlyAuthError(err));
+    }
+  };
+
+  // Permanently deletes the account and everything saved for it: walks, points,
+  // claims, profile and dog, in Firestore and on this phone. The Firestore rules
+  // only allow this after the profile is marked `deleting` (see firestore.rules).
+  const deleteAccount = async (password) => {
+    const current = await confirmPassword(password);
+    const uid = current.uid;
+    try {
+      const userDoc = doc(db, 'users', uid);
+      await setDoc(userDoc, { deleting: true }, { merge: true });
+      for (const kind of ['awards', 'claims']) {
+        const snapshot = await getDocs(collection(db, 'users', uid, kind));
+        await Promise.all(snapshot.docs.map((d) => deleteDoc(d.ref)));
+      }
+      for (const name of ['summary', 'wallet', 'points', 'claims']) {
+        await deleteDoc(doc(db, 'users', uid, 'walkState', name));
+      }
+      await deleteDoc(userDoc);
+      await deleteUser(current);
+    } catch (err) {
+      throw new Error(err?.code === 'auth/network-request-failed' || err?.code === 'unavailable'
+        ? 'Network error — check your connection and try again.'
+        : 'Your account could not be fully deleted. Please try again.');
+    }
+    // Everything this account kept on the phone (walks, points, claims, photos, dog).
+    const keys = await AsyncStorage.getAllKeys().catch(() => []);
+    await AsyncStorage.multiRemove(keys.filter((key) => key.endsWith(`:${uid}`))).catch(() => {});
+  };
 
   const signIn = async (email, password) => {
     setError(null);
@@ -106,7 +179,11 @@ export function AuthProvider({ children }) {
   };
 
   const value = useMemo(
-    () => ({ user, initializing, error, signIn, signUp, signOut, profile, profileLoading, needsDogSetup }),
+    () => ({
+      user, initializing, error, signIn, signUp, signOut, resetPassword, changePassword, deleteAccount,
+      verifyPassword: confirmPassword,
+      profile, profileLoading, needsDogSetup,
+    }),
     [user, initializing, error, profile, profileLoading, needsDogSetup],
   );
 

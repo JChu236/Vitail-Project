@@ -185,3 +185,46 @@ test('profiles stay private to their owner', async () => {
   await assertSucceeds(setDoc(doc(as('alice'), 'users/alice'), { name: 'Alice' }));
   await assertFails(getDoc(doc(as('mallory'), 'users/alice')));
 });
+
+// ---- Account deletion ----
+
+async function aliceWithEverything() {
+  const db = as('alice');
+  await setDoc(doc(db, 'users/alice'), { name: 'Alice' });
+  await setDoc(doc(db, path('alice', 'walkState', 'summary')), summary({ [day(0)]: walkDay(5000) }));
+  await awardBatch(db, 'alice', `goal:${day(0)}`, { type: 'daily_goal', points: 20, date: day(0) }, { awarded: increment(20) });
+  await seed(path('alice', 'walkState', 'points'), { items: [] });
+  return db;
+}
+
+test('deletion: nothing can be deleted until the account is marked as being deleted', async () => {
+  const db = await aliceWithEverything();
+  await assertFails(deleteDoc(doc(db, path('alice', 'walkState', 'wallet'))));
+  await assertFails(deleteDoc(doc(db, path('alice', 'awards', `goal:${day(0)}`))));
+  await assertFails(deleteDoc(doc(db, 'users/alice')), 'profile goes last, after walks and wallet');
+});
+
+test('deletion: once marked, all records can be deleted, then the profile', async () => {
+  const db = await aliceWithEverything();
+  await assertSucceeds(updateDoc(doc(db, 'users/alice'), { deleting: true }));
+  for (const p of [path('alice', 'awards', `goal:${day(0)}`), path('alice', 'walkState', 'summary'), path('alice', 'walkState', 'wallet'), path('alice', 'walkState', 'points')]) {
+    await assertSucceeds(deleteDoc(doc(db, p)));
+  }
+  await assertSucceeds(deleteDoc(doc(db, 'users/alice')));
+});
+
+test('deletion: a marked account is frozen and the mark can\'t be removed (no wiping spent points to claim again)', async () => {
+  const db = await aliceWithEverything();
+  await assertSucceeds(updateDoc(doc(db, 'users/alice'), { deleting: true }));
+  await assertFails(updateDoc(doc(db, 'users/alice'), { deleting: false }));
+  await assertSucceeds(deleteDoc(doc(db, path('alice', 'walkState', 'wallet'))));
+  await assertFails(awardBatch(db, 'alice', 'streak:7', { type: 'streak_7', points: 20, date: day(0) }, { awarded: increment(20) }));
+  await assertFails(setDoc(doc(db, path('alice', 'walkState', 'summary')), summary({ [day(0)]: walkDay(5000), [day(1)]: walkDay(5000) })));
+  await assertFails(deleteDoc(doc(db, 'users/alice')), 'walks still there');
+});
+
+test('deletion: nobody can mark or delete another user\'s account', async () => {
+  await aliceWithEverything();
+  await assertFails(updateDoc(doc(as('mallory'), 'users/alice'), { deleting: true }));
+  await assertFails(deleteDoc(doc(as('mallory'), path('alice', 'walkState', 'summary'))));
+});
