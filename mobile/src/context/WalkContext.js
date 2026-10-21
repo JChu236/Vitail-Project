@@ -7,16 +7,23 @@ import { mergeRecords } from '../services/pointsCloudState';
 import { watchWalkLocation } from '../services/walkLocation';
 import useWalkStorage from './useWalkStorage';
 import useSyncedList from './useSyncedList';
+import useCloudLedger from './useCloudLedger';
+
+const sortAwards = (list) => [...list].sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1));
 
 const WalkContext = createContext(null);
 const emptySession = () => ({ meters: 0, startedAt: null, seconds: 0, steps: 0, path: [] });
 
 export function WalkProvider({ children, storageId }) {
   const storage = useWalkStorage(storageId);
-  // Goal, check-in and verification awards (see POINTS_RULES.md), synced like walks.
-  const points = useSyncedList({
-    storageId, localKey: `vitail:points:v1:${storageId}`, docId: 'points', merge: mergeRecords,
+  // Goal and streak awards (see POINTS_RULES.md). Guests keep them on this phone;
+  // signed-in accounts save each one to Firestore, where the security rules check it.
+  const isGuest = storageId === 'guest';
+  const localPoints = useSyncedList({
+    storageId, localKey: `vitail:points:v1:${storageId}`, docId: 'points', merge: mergeRecords, cloud: false,
   });
+  const cloudPoints = useCloudLedger({ storageId, kind: 'awards', enabled: !isGuest, sort: sortAwards });
+  const points = isGuest ? localPoints : cloudPoints;
   const pointRecords = points.items;
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');

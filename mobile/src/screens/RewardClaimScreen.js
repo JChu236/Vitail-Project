@@ -186,6 +186,7 @@ export default function RewardClaimScreen() {
   const [selectedReward, setSelectedReward] = useState(null);
   const [activeClaim, setActiveClaim] = useState(null);
   const [claimError, setClaimError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   // History can open this screen with a claimId. Rehydrate the exact claim
   // so the user returns to the same swipe-to-collect UI rather than creating
@@ -209,18 +210,21 @@ export default function RewardClaimScreen() {
     setClaimError('');
   }
 
-  function confirmReward() {
-    if (!selectedCafe || !selectedReward) return;
+  async function confirmReward() {
+    if (!selectedCafe || !selectedReward || submitting) return;
 
+    setSubmitting(true);
+    setClaimError('');
     try {
-      const claim = createClaim({
+      const claim = await createClaim({
         cafe: selectedCafe,
         reward: selectedReward,
       });
       setActiveClaim(claim);
-      setClaimError('');
     } catch (e) {
       setClaimError(e.message || 'Unable to create reward claim.');
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -397,16 +401,16 @@ export default function RewardClaimScreen() {
 
       {selectedReward ? (
         <Pressable
-          disabled={!ready || !canAfford(selectedReward.points)}
+          disabled={!ready || submitting || !canAfford(selectedReward.points)}
           style={({ pressed }) => [
             styles.confirmButton,
-            (!ready || !canAfford(selectedReward.points)) && styles.disabledButton,
+            (!ready || submitting || !canAfford(selectedReward.points)) && styles.disabledButton,
             pressed && styles.pressed,
           ]}
           onPress={confirmReward}
         >
           <Text style={styles.confirmButtonText}>
-            {ready ? 'Claim Reward' : 'Loading claims…'}
+            {!ready ? 'Loading claims…' : submitting ? 'Confirming…' : 'Claim Reward'}
           </Text>
         </Pressable>
       ) : null}

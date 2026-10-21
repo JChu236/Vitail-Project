@@ -1,7 +1,8 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useRef } from 'react';
 import { mergeClaims, spentPoints } from '../services/pointsCloudState';
 import { useWalk } from './WalkContext';
 import useSyncedList from './useSyncedList';
+import useCloudLedger from './useCloudLedger';
 
 const RewardContext = createContext(null);
 
@@ -32,18 +33,25 @@ const makeClaimId = (existingClaims) => {
 };
 
 export function RewardProvider({ children, storageId }) {
-  // Claims are saved on the phone and synced to the account like walks (see useSyncedList).
-  const list = useSyncedList({
-    storageId, localKey: `vitail:reward-claims:v1:${storageId}`, docId: 'claims', merge: mergeClaims,
+  // Guests keep claims on this phone; signed-in accounts save each claim to
+  // Firestore, where the security rules check its price and the balance.
+  const isGuest = storageId === 'guest';
+  const localList = useSyncedList({
+    storageId, localKey: `vitail:reward-claims:v1:${storageId}`, docId: 'claims', merge: mergeClaims, cloud: false,
   });
+  const cloudList = useCloudLedger({ storageId, kind: 'claims', enabled: !isGuest, sort: (items) => mergeClaims([], items) });
+  const list = isGuest ? localList : cloudList;
   const { totalPoints: earnedPoints, ready: walkReady } = useWalk();
+  const claiming = useRef(false);
   const claims = list.items;
   const ready = list.ready && walkReady;
   // Points are spent the moment a claim is made, so a claim can't be made twice with the same points.
   const spent = spentPoints(claims);
   const balance = Math.max(0, earnedPoints - spent);
 
-  function createClaim({ cafe, reward }) {
+  // Resolves with the new claim once it's saved (for signed-in accounts, once the
+  // server has accepted it). Throws with a message to show if it can't be made.
+  async function createClaim({ cafe, reward }) {
     if (!ready) {
       throw new Error('Reward claims are still loading.');
     }
@@ -52,13 +60,17 @@ export function RewardProvider({ children, storageId }) {
       throw new Error('Please select a cafe and reward first.');
     }
 
-    let claim = null;
-    list.update((previous) => {
-      // Re-check against the latest list so two quick taps can't overspend.
-      const available = earnedPoints - spentPoints(previous);
-      if (reward.points > available) return previous;
-      claim = {
-        claimId: makeClaimId(previous),
+    // One claim at a time, so two quick taps can't overspend.
+    if (claiming.current) throw new Error('Already claiming a reward…');
+    const available = earnedPoints - spentPoints(list.itemsRef.current);
+    if (reward.points > available) {
+      throw new Error(`Not enough points: ${reward.name} needs ${reward.points} pts and you have ${Math.max(0, available)} pts.`);
+    }
+
+    claiming.current = true;
+    try {
+      return await list.add({
+        claimId: makeClaimId(list.itemsRef.current),
         cafeId: cafe.id,
         cafeName: cafe.name,
         rewardId: reward.id,
@@ -67,15 +79,10 @@ export function RewardProvider({ children, storageId }) {
         status: 'ready',
         createdAt: new Date().toISOString(),
         collectedAt: null,
-      };
-      return mergeClaims(previous, [claim]);
-    });
-
-    if (!claim) {
-      const available = Math.max(0, earnedPoints - spentPoints(list.itemsRef.current));
-      throw new Error(`Not enough points: ${reward.name} needs ${reward.points} pts and you have ${available} pts.`);
+      });
+    } finally {
+      claiming.current = false;
     }
-    return claim;
   }
 
   function markCollected(claimId) {

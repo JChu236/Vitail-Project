@@ -6,7 +6,7 @@ const math = await readFile(new URL('../src/services/walkMath.js', import.meta.u
 const source = (await readFile(new URL('../src/services/walkCloudState.js', import.meta.url), 'utf8'))
   .replace("import { walkingPoints } from './walkMath';", math);
 const {
-  addDistance, changeGoal, journalFromLegacy, mergeWalkState, newDeviceId, validJournal,
+  addDistance, changeGoal, journalFromLegacy, limitToRecentDays, mergeWalkState, newDeviceId, validJournal,
 } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
 const date = '2026-10-21';
@@ -87,4 +87,15 @@ test('saved journals are validated before use', () => {
   assert.ok(!validJournal({ ...good, contributions: { [date]: -1 } }));
   assert.ok(!validJournal({ ...good, goal: { km: 0, at: 0 } }));
   assert.ok(!validJournal(null));
+});
+
+test('uploads only change today and the 2 days before; older days keep the cloud copy', () => {
+  const cloud = { days: { '2026-10-01': { meters: 5000, walkingPoints: 40 }, '2026-10-20': { meters: 1000, walkingPoints: 8 } }, totalWalkingPoints: 48 };
+  const local = journalFromLegacy({ days: { '2026-10-01': 9000, '2026-09-30': 5000 }, goalKm: 4, goalHistory: {} }, 'phoneA');
+  const merged = mergeWalkState(cloud, addDistance(local, '2026-10-21', 2500));
+  const upload = limitToRecentDays(cloud, merged, ['2026-10-21', '2026-10-20', '2026-10-19']);
+  assert.deepEqual(upload.days['2026-10-01'], cloud.days['2026-10-01'], 'old cloud day untouched');
+  assert.equal(upload.days['2026-09-30'], undefined, 'old day only on this phone is not uploaded');
+  assert.equal(upload.days['2026-10-21'].walkingPoints, 20);
+  assert.equal(upload.totalWalkingPoints, 48 + 20, 'total moves only by the recent changes');
 });

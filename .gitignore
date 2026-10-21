@@ -3,3 +3,4 @@ node_modules/
 serviceAccountKey.json
 google-services.json
 .DS_Store
+*-debug.log

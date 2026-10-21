@@ -12,8 +12,10 @@ const SYNC_INTERVAL_MS = 5000;
 // returns a normalised (sorted, validated) list — see pointsCloudState.js.
 // Lists are compared with listKey, which ignores the field order Firestore returns.
 // syncStatus: 'local' (guest, phone only) | 'pending' | 'syncing' | 'synced' | 'error'.
-export default function useSyncedList({ storageId, localKey, docId, merge }) {
-  const isGuest = storageId === 'guest';
+// `cloud: false` keeps the list on this phone only (guests, or data that has moved
+// to its own Firestore records — see useCloudLedger).
+export default function useSyncedList({ storageId, localKey, docId, merge, cloud = true }) {
+  const isGuest = storageId === 'guest' || !cloud;
   const [items, setItems] = useState([]);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
@@ -116,5 +118,11 @@ export default function useSyncedList({ storageId, localKey, docId, merge }) {
     return next;
   }
 
-  return { ready, items, itemsRef, update, error, syncStatus, syncNow: () => flushRef.current() };
+  // Adds one item (same contract as useCloudLedger.add, which needs the server).
+  async function add(item) {
+    update((previous) => mergeRef.current(previous, [item]));
+    return item;
+  }
+
+  return { ready, items, itemsRef, update, add, error, syncStatus, syncNow: () => flushRef.current() };
 }
