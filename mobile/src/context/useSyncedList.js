@@ -3,12 +3,14 @@ import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { doc, onSnapshot, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { db } from '../services/firebase';
+import { listKey } from '../services/pointsCloudState';
 
 const SYNC_INTERVAL_MS = 5000;
 
 // A list saved on the phone first, then merged into users/{uid}/walkState/{docId}
 // for signed-in accounts. `merge(a, b)` must be a union that's safe to repeat and
 // returns a normalised (sorted, validated) list — see pointsCloudState.js.
+// Lists are compared with listKey, which ignores the field order Firestore returns.
 // syncStatus: 'local' (guest, phone only) | 'pending' | 'syncing' | 'synced' | 'error'.
 export default function useSyncedList({ storageId, localKey, docId, merge }) {
   const isGuest = storageId === 'guest';
@@ -31,7 +33,7 @@ export default function useSyncedList({ storageId, localKey, docId, merge }) {
       .catch(() => setError('Could not save on this device. Keep the app open and check storage.'));
   }
 
-  const statusFor = () => (JSON.stringify(itemsRef.current) === uploaded.current ? 'synced' : 'pending');
+  const statusFor = () => (listKey(itemsRef.current) === uploaded.current ? 'synced' : 'pending');
 
   useEffect(() => {
     let disposed = false;
@@ -58,8 +60,8 @@ export default function useSyncedList({ storageId, localKey, docId, merge }) {
       if (disposed || snapshot.metadata.hasPendingWrites) return;
       const remote = mergeRef.current([], snapshot.exists() ? snapshot.data().items : []);
       const next = mergeRef.current(itemsRef.current, remote);
-      if (JSON.stringify(next) !== JSON.stringify(itemsRef.current)) apply(next);
-      uploaded.current = JSON.stringify(remote);
+      if (listKey(next) !== listKey(itemsRef.current)) apply(next);
+      uploaded.current = listKey(remote);
       setSyncStatus(statusFor());
     }, () => { if (!disposed) setSyncStatus('error'); });
 
@@ -68,7 +70,7 @@ export default function useSyncedList({ storageId, localKey, docId, merge }) {
       busy = true;
       try {
         const local = itemsRef.current;
-        if (JSON.stringify(local) === uploaded.current) { setSyncStatus('synced'); return; }
+        if (listKey(local) === uploaded.current) { setSyncStatus('synced'); return; }
         setSyncStatus((s) => (s === 'error' ? s : 'syncing'));
         const merged = await runTransaction(db, async (transaction) => {
           const snapshot = await transaction.get(ref);
@@ -77,9 +79,9 @@ export default function useSyncedList({ storageId, localKey, docId, merge }) {
           return next;
         });
         if (disposed) return;
-        uploaded.current = JSON.stringify(merged);
+        uploaded.current = listKey(merged);
         const next = mergeRef.current(itemsRef.current, merged);
-        if (JSON.stringify(next) !== JSON.stringify(itemsRef.current)) apply(next);
+        if (listKey(next) !== listKey(itemsRef.current)) apply(next);
         setSyncStatus(statusFor());
       } catch {
         if (!disposed) setSyncStatus('error');

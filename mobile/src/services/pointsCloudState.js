@@ -49,6 +49,16 @@ export function mergeClaims(a, b) {
   return [...byId.values()].sort((x, y) => (key(x) < key(y) ? 1 : key(x) > key(y) ? -1 : 0));
 }
 
+// Text form of a list for "has anything changed?" checks. Field order is ignored
+// because Firestore returns fields sorted by name, not in the order they were saved.
+export function listKey(value) {
+  if (Array.isArray(value)) return `[${value.map(listKey).join(',')}]`;
+  if (isObject(value)) {
+    return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${listKey(value[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
 // Every claim spends its points as soon as it's made, whether or not it's been collected yet.
 export function spentPoints(claims) {
   return asList(claims).reduce((sum, claim) => sum + (validClaim(claim) ? claim.points : 0), 0);
