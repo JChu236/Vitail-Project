@@ -2,6 +2,8 @@ import { createContext, useContext, useRef } from 'react';
 import { mergeClaims, spentPoints } from '../services/pointsCloudState';
 import { CODE_TAKEN, makeReferenceCode } from '../services/referenceCodes';
 import { useWalk } from './WalkContext';
+import { useDogProfile } from './DogProfileContext';
+import { rewardsUnlocked } from '../services/microchip';
 import useSyncedList from './useSyncedList';
 import useCloudLedger from './useCloudLedger';
 
@@ -17,6 +19,7 @@ export function RewardProvider({ children, storageId }) {
   const cloudList = useCloudLedger({ storageId, kind: 'claims', enabled: !isGuest, sort: (items) => mergeClaims([], items) });
   const list = isGuest ? localList : cloudList;
   const { totalPoints: earnedPoints, ready: walkReady } = useWalk();
+  const { microchip } = useDogProfile();
   const claiming = useRef(false);
   const claims = list.items;
   const ready = list.ready && walkReady;
@@ -33,6 +36,11 @@ export function RewardProvider({ children, storageId }) {
 
     if (!cafe?.id || !reward?.id) {
       throw new Error('Please select a cafe and reward first.');
+    }
+
+    // Rewards unlock once the dog's microchip is confirmed (the rules check this too).
+    if (!rewardsUnlocked(microchip)) {
+      throw new Error("Rewards unlock once your dog's microchip ID is confirmed.");
     }
 
     // One claim at a time, so two quick taps can't overspend.

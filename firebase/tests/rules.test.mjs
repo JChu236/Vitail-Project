@@ -165,6 +165,95 @@ test('check-ins: already-approved, odd types, bad references and bad codes are r
   await assertFails(checkinBatch(db, 'alice', vetId, checkinDoc('vet_check', 'INV-1', { code: 'VCOTHERCODE001' })), 'code field must match');
 });
 
+// ---- Microchip verification ----
+
+const CHIP = '985141000123456';
+function sendChip(db, uid, number, { register = true, release = null, status = 'pending' } = {}) {
+  const batch = writeBatch(db);
+  batch.set(doc(db, path(uid, 'verification', 'microchip')), { number, status, submittedAt: serverTimestamp() });
+  if (register) batch.set(doc(db, 'microchips', number), { uid, createdAt: serverTimestamp() });
+  if (release) batch.delete(doc(db, 'microchips', release));
+  return batch.commit();
+}
+
+test('microchip: a 15-digit number can be sent for confirmation, registered to the account', async () => {
+  const db = as('alice');
+  await assertSucceeds(sendChip(db, 'alice', CHIP));
+  const saved = await getDoc(doc(db, path('alice', 'verification', 'microchip')));
+  if (saved.data().status !== 'pending') throw new Error('should be pending');
+  await assertFails(getDoc(doc(as('bob'), path('alice', 'verification', 'microchip'))));
+});
+
+test('microchip: users can\'t confirm their own, and bad numbers are rejected', async () => {
+  const db = as('alice');
+  await assertFails(sendChip(db, 'alice', CHIP, { status: 'verified' }));
+  for (const number of ['98514100012345', '9851410001234567', '98514100012345A']) {
+    await assertFails(sendChip(db, 'alice', number), number);
+  }
+  await assertFails(sendChip(db, 'alice', CHIP, { register: false }), 'must be registered to the account');
+  await assertSucceeds(sendChip(db, 'alice', CHIP));
+  await assertFails(updateDoc(doc(db, path('alice', 'verification', 'microchip')), { status: 'verified' }));
+  await assertFails(sendChip(db, 'alice', CHIP, { register: false }), 'can\'t re-send while waiting');
+});
+
+test('microchip: the same chip can\'t be registered to two accounts', async () => {
+  await assertSucceeds(sendChip(as('alice'), 'alice', CHIP));
+  await assertFails(sendChip(as('bob'), 'bob', CHIP));
+  await assertFails(deleteDoc(doc(as('bob'), 'microchips', CHIP)), 'can\'t free someone else\'s chip');
+  await assertFails(deleteDoc(doc(as('alice'), 'microchips', CHIP)), 'can\'t free the chip still in use');
+});
+
+test('microchip: before it\'s confirmed, a new number can be sent; the old one is freed', async () => {
+  const db = as('alice');
+  await assertSucceeds(sendChip(db, 'alice', CHIP));
+  await assertSucceeds(sendChip(db, 'alice', '985141000999999', { release: CHIP }));
+  const saved = await getDoc(doc(db, path('alice', 'verification', 'microchip')));
+  if (saved.data().status !== 'pending' || saved.data().number !== '985141000999999') throw new Error('new form should be pending');
+  await assertSucceeds(sendChip(as('bob'), 'bob', CHIP), 'the old number is free again');
+});
+
+test('microchip: a pending number can be removed before it\'s confirmed, freeing the ID', async () => {
+  const db = as('alice');
+  await assertSucceeds(sendChip(db, 'alice', CHIP));
+  await assertFails(deleteDoc(doc(db, path('alice', 'verification', 'microchip'))), 'must free the ID in the same write');
+  const remove = writeBatch(db);
+  remove.delete(doc(db, path('alice', 'verification', 'microchip')));
+  remove.delete(doc(db, 'microchips', CHIP));
+  await assertSucceeds(remove.commit());
+  await assertSucceeds(sendChip(as('bob'), 'bob', CHIP), 'the ID is free for others');
+});
+
+test('microchip: once confirmed it\'s locked and can\'t be changed or re-sent', async () => {
+  await verifiedChip('alice', CHIP);
+  const db = as('alice');
+  await assertFails(sendChip(db, 'alice', '985141000999999', { release: CHIP }), 'new number');
+  await assertFails(sendChip(db, 'alice', CHIP, { register: false }), 'same number again');
+  await assertFails(deleteDoc(doc(db, 'microchips', CHIP)), 'can\'t free a confirmed chip');
+  await assertFails(deleteDoc(doc(db, path('alice', 'verification', 'microchip'))));
+  const remove = writeBatch(db);
+  remove.delete(doc(db, path('alice', 'verification', 'microchip')));
+  remove.delete(doc(db, 'microchips', CHIP));
+  await assertFails(remove.commit(), 'a confirmed ID can\'t be removed either');
+});
+
+test('microchip: after a rejection the same number can be sent again', async () => {
+  await seed(path('alice', 'verification', 'microchip'), { number: CHIP, status: 'rejected', submittedAt: new Date() });
+  await seed(`microchips/${CHIP}`, { uid: 'alice', createdAt: new Date() });
+  await assertSucceeds(sendChip(as('alice'), 'alice', CHIP, { register: false }));
+});
+
+test('microchip: rewards can only be claimed once it\'s confirmed', async () => {
+  await aliceWithPoints(400, 0, 'none');
+  const db = as('alice');
+  await assertFails(claimBatch(db, 'alice', claimDoc('VTNOCHIP000001', 'paws-and-brew', 'dog-treat', 180)), 'no microchip');
+  await assertSucceeds(sendChip(db, 'alice', CHIP));
+  await assertFails(claimBatch(db, 'alice', claimDoc('VTNOCHIP000001', 'paws-and-brew', 'dog-treat', 180)), 'still waiting');
+  await seed(path('alice', 'verification', 'microchip'), { number: CHIP, status: 'rejected', submittedAt: new Date() });
+  await assertFails(claimBatch(db, 'alice', claimDoc('VTNOCHIP000001', 'paws-and-brew', 'dog-treat', 180)), 'rejected');
+  await seed(path('alice', 'verification', 'microchip'), { number: CHIP, status: 'verified', submittedAt: new Date() });
+  await assertSucceeds(claimBatch(db, 'alice', claimDoc('VTNOCHIP000001', 'paws-and-brew', 'dog-treat', 180)));
+});
+
 // ---- Reference codes ----
 
 test('codes: every claim and check-in must register its code in the same write', async () => {
@@ -181,6 +270,7 @@ test('codes: every claim and check-in must register its code in the same write',
 test('codes: a code can\'t be used twice, by the same user or anyone else', async () => {
   await aliceWithPoints(400);
   await seed(path('bob', 'walkState', 'summary'), { ...summary({}), updatedAt: new Date(), totalWalkingPoints: 400 });
+  await verifiedChip('bob', '985141000000002');
   const alice = as('alice');
   const bob = as('bob');
   await assertSucceeds(claimBatch(alice, 'alice', claimDoc('VTSAMECODE0001', 'paws-and-brew', 'dog-treat', 180)));
@@ -243,9 +333,16 @@ test('awards and wallet: neither can change without the other', async () => {
 
 // ---- Claims ----
 
-async function aliceWithPoints(walkMeters, awarded = 0) {
+// A confirmed microchip (set by the team in the console), needed to claim rewards.
+const verifiedChip = (uid, number) => Promise.all([
+  seed(path(uid, 'verification', 'microchip'), { number, status: 'verified', submittedAt: new Date() }),
+  seed(`microchips/${number}`, { uid, createdAt: new Date() }),
+]);
+
+async function aliceWithPoints(walkMeters, awarded = 0, chip = 'verified') {
   await seed(path('alice', 'walkState', 'summary'), { ...summary({}), updatedAt: new Date(), totalWalkingPoints: walkMeters });
   if (awarded) await seed(path('alice', 'walkState', 'wallet'), { awarded, spent: 0 });
+  if (chip === 'verified') await verifiedChip('alice', '985141000000001');
 }
 
 test('claims: a claim at the right price within the balance succeeds and spends the points', async () => {
@@ -316,9 +413,10 @@ test('deletion: once marked, all records can be deleted, then the profile', asyn
   await assertSucceeds(updateDoc(doc(db, 'users/alice'), { deleting: true }));
   await seed(path('alice', 'checkins', vetId), { type: 'vet_check', code: vetId, reference: 'INV-1', status: 'pending', submittedAt: new Date(), tzOffsetMin: TZ });
   await seed(`codes/${vetId}`, { kind: 'checkin', uid: 'alice', createdAt: new Date() });
+  await verifiedChip('alice', CHIP);
   await seed('codes/VTBOBSCODE0001', { kind: 'claim', uid: 'bob', createdAt: new Date() });
   await assertFails(deleteDoc(doc(db, 'codes/VTBOBSCODE0001')), 'only your own codes');
-  for (const p of [`codes/${vetId}`, path('alice', 'awards', `goal:${day(0)}`), path('alice', 'checkins', vetId), path('alice', 'walkState', 'summary'), path('alice', 'walkState', 'wallet'), path('alice', 'walkState', 'points')]) {
+  for (const p of [`codes/${vetId}`, `microchips/${CHIP}`, path('alice', 'verification', 'microchip'), path('alice', 'awards', `goal:${day(0)}`), path('alice', 'checkins', vetId), path('alice', 'walkState', 'summary'), path('alice', 'walkState', 'wallet'), path('alice', 'walkState', 'points')]) {
     await assertSucceeds(deleteDoc(doc(db, p)));
   }
   await assertSucceeds(deleteDoc(doc(db, 'users/alice')));

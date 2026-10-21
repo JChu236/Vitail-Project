@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -21,6 +22,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { resolveBreedTraits } from '../services/walkGoal';
 import { ageInMonths, birthdayError, formatDogAge } from '../services/dogAge';
 import { fromIsoDate, toIsoDate } from '../services/historyCalendar';
+import { formatMicrochip, microchipStatusLabel, normalizeMicrochip, validMicrochip } from '../services/microchip';
 import { MAX_DOG_NAME, nameFontSize } from '../services/names';
 import { COLORS } from '../theme/colors';
 
@@ -39,14 +41,25 @@ function sanitizeDecimal(text) {
 
 // --- Screen ---
 
-export default function DogProfileScreen({ navigation }) {
+export default function DogProfileScreen({ navigation, route }) {
   const { user } = useAuth();
-  const { dog, saveDog, photoUri, setPhotoUri, loading: loadingProfile } = useDogProfile();
+  const { dog, saveDog, photoUri, setPhotoUri, loading: loadingProfile, microchip, submitMicrochip, removeMicrochip } = useDogProfile();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(dog);
   const [saving, setSaving] = useState(false);
   const [pickerVisible, setPickerVisible] = useState(false);
   const [birthdayProblem, setBirthdayProblem] = useState('');
+  const [chipProblem, setChipProblem] = useState('');
+  const chipLocked = microchip.status === 'verified';
+  // Replacing or removing a pending microchip ID asks first.
+  const [chipConfirm, setChipConfirm] = useState(null);
+
+  // Opened from the reward page to add the microchip: go straight to editing.
+  useEffect(() => {
+    if (!route?.params?.editMicrochip || loadingProfile) return;
+    startEditing();
+    navigation.setParams({ editMicrochip: undefined });
+  }, [route?.params?.editMicrochip, loadingProfile]);
 
   const traits = useMemo(
     () => resolveBreedTraits({
@@ -68,8 +81,9 @@ export default function DogProfileScreen({ navigation }) {
 
   function startEditing() {
     // The birthday is edited as DD/MM/YYYY; the age is always worked out from it.
-    setDraft({ ...dog, birthday: fromIsoDate(dog.birthday) });
+    setDraft({ ...dog, birthday: fromIsoDate(dog.birthday), microchip: microchip.number || '' });
     setBirthdayProblem('');
+    setChipProblem('');
     setEditing(true);
   }
 
@@ -77,15 +91,43 @@ export default function DogProfileScreen({ navigation }) {
     setEditing(false);
   }
 
-  async function saveEditing() {
+  async function saveEditing(chipConfirmed = false) {
     const birthday = toIsoDate(draft.birthday);
     const problem = birthdayError(birthday);
     if (problem) {
       setBirthdayProblem(problem);
       return;
     }
+    // Microchip: optional; a new or changed number is sent for confirmation (until
+    // it's confirmed, after which it's locked).
+    const chip = normalizeMicrochip(draft.microchip);
+    if (chip && !validMicrochip(draft.microchip)) {
+      setChipProblem('A microchip ID is 15 digits.');
+      return;
+    }
+    const pendingChip = !!user && !!microchip.number && (microchip.status === 'pending' || microchip.status === 'rejected');
+    const replacing = !chipLocked && chip && chip !== microchip.number;
+    const removing = !chipLocked && !chip && !!microchip.number;
+    if (pendingChip && (replacing || removing) && !chipConfirmed) {
+      setChipConfirm(replacing ? { kind: 'replace', from: microchip.number, to: chip } : { kind: 'remove', from: microchip.number });
+      return;
+    }
+    if (replacing || removing) {
+      setSaving(true);
+      try {
+        if (replacing) await submitMicrochip(chip);
+        else await removeMicrochip();
+      } catch (err) {
+        setChipProblem(err.message);
+        setSaving(false);
+        return;
+      }
+      setSaving(false);
+    }
+    const { microchip: _chip, ...details } = draft;
     const next = {
-      ...draft,
+      ...details,
+      ...(user ? {} : { microchip: chip || dog.microchip || '' }),
       birthday,
       ageMonths: ageInMonths(birthday),
       weightKg: Number(draft.weightKg) || 0,
@@ -188,7 +230,7 @@ export default function DogProfileScreen({ navigation }) {
                   <Text style={styles.ghostBtnText}>Cancel</Text>
                 </Pressable>
                 <Pressable
-                  onPress={saveEditing}
+                  onPress={() => saveEditing()}
                   disabled={saving}
                   style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed, saving && styles.pressed]}
                   accessibilityRole="button"
@@ -243,6 +285,32 @@ export default function DogProfileScreen({ navigation }) {
                 />
                 {birthdayProblem ? <Text style={styles.errorText}>{birthdayProblem}</Text> : null}
               </Field>
+              <Field label="Microchip ID">
+                {chipLocked ? (
+                  <View style={styles.lockedChip}>
+                    <Text style={styles.lockedChipNumber}>{formatMicrochip(microchip.number)}</Text>
+                    <Text style={styles.helperText}>Confirmed, so it can't be changed.</Text>
+                  </View>
+                ) : (
+                  <>
+                    <TextInput
+                      style={[styles.input, chipProblem && styles.inputError]}
+                      value={formatMicrochip(draft.microchip)}
+                      onChangeText={(v) => { setDraft((d) => ({ ...d, microchip: normalizeMicrochip(v) })); setChipProblem(''); }}
+                      keyboardType="number-pad"
+                      placeholder="15 digits, e.g. 985 141 000 123 456"
+                      placeholderTextColor={COLORS.muted}
+                      accessibilityLabel="Microchip ID"
+                    />
+                    <Text style={styles.helperText}>
+                      {user
+                        ? 'Needed to claim rewards. It stays pending until we confirm it; until then you can replace it, or clear it to remove it.'
+                        : 'Needed to claim rewards. Sign in so we can check it.'}
+                    </Text>
+                  </>
+                )}
+                {chipProblem ? <Text style={styles.errorText}>{chipProblem}</Text> : null}
+              </Field>
               <Field label="Weight (kg)">
                 <TextInput
                   style={styles.input}
@@ -272,7 +340,22 @@ export default function DogProfileScreen({ navigation }) {
               />
               <Row label="Birthday" value={dog.birthday ? fromIsoDate(dog.birthday) : 'Not set'} />
               <Row label="Age" value={formatDogAge(dog.ageMonths)} />
-              <Row label="Weight" value={`${dog.weightKg} kg`} last />
+              <Row label="Weight" value={`${dog.weightKg} kg`} />
+              <View style={styles.row}>
+                <Text style={styles.rowLabel}>Microchip</Text>
+                <View style={styles.chipValue}>
+                  <Text style={styles.rowValue}>{microchip.number ? formatMicrochip(microchip.number) : 'Not added'}</Text>
+                  {microchip.status !== 'none' && microchip.status !== 'loading' ? (
+                    <Text style={[styles.chipStatus, chipStatusStyle(microchip.status)]}>{microchipStatusLabel(microchip.status)}</Text>
+                  ) : null}
+                </View>
+              </View>
+              {microchip.status === 'rejected' && microchip.reviewNote ? (
+                <Text style={styles.errorText}>Note: {microchip.reviewNote}</Text>
+              ) : null}
+              {microchip.status === 'none' || microchip.status === 'rejected' ? (
+                <Text style={styles.chipHint}>Add or update your dog's microchip ID to unlock rewards.</Text>
+              ) : null}
             </View>
           )}
         </View>
@@ -343,6 +426,33 @@ export default function DogProfileScreen({ navigation }) {
           </View>
         </View>
       </ScrollView>
+
+      <Modal visible={!!chipConfirm} transparent animationType="fade" onRequestClose={() => setChipConfirm(null)}>
+        <View style={styles.confirmBackdrop}>
+          <View style={styles.confirmCard} accessibilityRole="alert">
+            <Text style={styles.confirmTitle}>
+              {chipConfirm?.kind === 'remove' ? 'Remove pending microchip ID?' : 'Replace pending microchip ID?'}
+            </Text>
+            <Text style={styles.confirmBody}>
+              {chipConfirm?.kind === 'remove'
+                ? `Your pending microchip ID ${formatMicrochip(chipConfirm?.from || '')} will be cancelled and removed. Rewards stay locked until a microchip ID is confirmed.`
+                : `Your pending microchip ID ${formatMicrochip(chipConfirm?.from || '')} will be cancelled and replaced with ${formatMicrochip(chipConfirm?.to || '')}, which will be pending until it's confirmed.`}
+            </Text>
+            <View style={styles.confirmActions}>
+              <Pressable onPress={() => setChipConfirm(null)} style={({ pressed }) => [styles.confirmButton, styles.confirmKeep, pressed && styles.pressed]} accessibilityRole="button">
+                <Text style={styles.confirmKeepText}>Keep current</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => { setChipConfirm(null); saveEditing(true); }}
+                style={({ pressed }) => [styles.confirmButton, styles.confirmGo, pressed && styles.pressed]}
+                accessibilityRole="button"
+              >
+                <Text style={styles.confirmGoText}>{chipConfirm?.kind === 'remove' ? 'Remove' : 'Replace'}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -363,6 +473,12 @@ function Row({ label, value, last }) {
       <Text style={styles.rowValue}>{value}</Text>
     </View>
   );
+}
+
+function chipStatusStyle(status) {
+  if (status === 'verified') return { color: '#617005', backgroundColor: '#E9EECF' };
+  if (status === 'rejected') return { color: COLORS.copper, backgroundColor: '#F7E4DE' };
+  return { color: COLORS.secondary, backgroundColor: COLORS.secondarySoft };
 }
 
 function energyColor(label) {
@@ -439,6 +555,22 @@ const styles = StyleSheet.create({
 
   editPill: { backgroundColor: COLORS.primarySoft, borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   errorText: { color: COLORS.copper, fontSize: 12, fontWeight: '700' },
+  inputError: { borderColor: COLORS.copper },
+  lockedChip: { backgroundColor: '#E9EECF', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11, gap: 3 },
+  lockedChipNumber: { color: COLORS.ink, fontSize: 15, fontWeight: '800', letterSpacing: 0.5 },
+  chipValue: { alignItems: 'flex-end', gap: 4, flexShrink: 1, marginLeft: 12 },
+  chipStatus: { fontSize: 11, fontWeight: '800', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },
+  chipHint: { color: COLORS.muted, fontSize: 12, paddingBottom: 6 },
+  confirmBackdrop: { flex: 1, backgroundColor: 'rgba(38, 50, 56, 0.45)', justifyContent: 'center', padding: 24 },
+  confirmCard: { backgroundColor: COLORS.card, borderRadius: 22, padding: 20, gap: 10 },
+  confirmTitle: { color: COLORS.ink, fontSize: 19, fontWeight: '800' },
+  confirmBody: { color: COLORS.ink, fontSize: 14, lineHeight: 20 },
+  confirmActions: { flexDirection: 'row', gap: 10, marginTop: 6 },
+  confirmButton: { flex: 1, minHeight: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  confirmKeep: { backgroundColor: '#EFE9DF' },
+  confirmKeepText: { color: COLORS.muted, fontSize: 15, fontWeight: '800' },
+  confirmGo: { backgroundColor: COLORS.primary },
+  confirmGoText: { color: COLORS.white, fontSize: 15, fontWeight: '800' },
   editActions: { flexDirection: 'row', gap: 8 },
   ghostBtn: { borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7, backgroundColor: '#EFE9DF' },
   ghostBtnText: { color: COLORS.muted, fontSize: 13, fontWeight: '800' },

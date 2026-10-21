@@ -18,6 +18,11 @@ without needing paid Cloud Functions:
   registration requests. Each has its own code (`VC…` vet, `CR…` council) and
   the `reference` number the owner typed. The app can only create them as
   `pending`; owners can't change or delete them.
+- **Microchip** (`users/{uid}/verification/microchip`): the dog's 15-digit
+  microchip ID. The app can only save it as `pending`; until it's confirmed the
+  owner can send a new one, and once `verified` it's locked. `microchips/{id}`
+  links each ID to one account, so the same chip can't be used twice.
+  **Reward claims are refused until the microchip is `verified`.**
 - **Reference codes** (`codes/{code}`): every reward claim (`VT…`) and check-in
   code is registered here with the owner's `uid` and `kind`, in the same write
   as the claim or check-in. A code that already exists can't be registered
@@ -56,6 +61,21 @@ saved as `users/{uid}/checkins/{checkinId}` with `status: "pending"`. To review:
 Yearly limits (vet: twice a year, 60 days apart; council: once a year) are
 checked by the app before a check-in can be sent; reviewers should still reject
 obvious repeats.
+
+## Confirming microchip IDs (unlocks rewards)
+
+Owners add their dog's 15-digit microchip ID when signing up (optional) or later
+in **Dog Profile**. It's saved as `users/{uid}/verification/microchip` with
+`status: "pending"`. Rewards stay locked until it's confirmed. To review:
+
+1. Firebase console → **Firestore Database → Data** → `users` → the user →
+   `verification` → `microchip`. `number` is the microchip ID they entered.
+2. Check it, e.g. against a pet registry or the council registration.
+3. Set `status` to `verified` (rewards unlock straight away) or `rejected`.
+   Optionally add a string field `reviewNote`; the owner sees it.
+
+Once `verified` the owner can't change it. If an owner needs a confirmed ID
+changed, edit or delete the record in the console (and its `microchips/{id}`).
 
 ## Publishing changes
 

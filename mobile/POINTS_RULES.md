@@ -48,6 +48,13 @@ on the device, so their codes are only unique on that device. Walks don't have c
 a future trusted verifier, but the rules refuse vet/council awards without an
 approved check-in.
 
+Rewards are locked until the dog's microchip ID (15 digits) is confirmed by the
+team (`src/services/microchip.js`). It's optional at sign-up and can be added in Dog
+Profile; it's saved as `pending`, can be changed (a new form) until it's confirmed,
+and is locked once `verified`. The reward page explains this and links to Dog Profile
+when someone tries to claim before then; the Firestore rules refuse claims until the
+microchip is `verified`. Guests can't be verified, so guests can't claim rewards.
+
 Streak bonuses: +20 at a 7-day streak and +100 at 30 days, each once per account,
 outside the Daily Activity cap.
 

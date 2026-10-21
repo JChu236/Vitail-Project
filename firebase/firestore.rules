@@ -142,6 +142,39 @@ service cloud.firestore {
         && c.status == 'pending' && c.submittedAt == request.time && validTz(c.tzOffsetMin);
     }
 
+    // ---- Microchip verification ----------------------------------------------
+
+    // users/{uid}/verification/microchip: the dog's 15-digit microchip number.
+    // The app can only save it as 'pending'; the team sets `status` to 'verified'
+    // or 'rejected' in the Firebase console. Reward claims need 'verified'.
+    // microchips/{number} links each number to one account, so the same chip
+    // can't be used by two accounts.
+    function microchipPath(uid) {
+      return /databases/$(database)/documents/users/$(uid)/verification/microchip;
+    }
+
+    function chipPath(number) {
+      return /databases/$(database)/documents/microchips/$(number);
+    }
+
+    function microchipVerified(uid) {
+      return exists(microchipPath(uid)) && get(microchipPath(uid)).data.status == 'verified';
+    }
+
+    // Sending a number for confirmation. Until it's confirmed the owner can send
+    // a new form (a different number, or the same one again after a rejection);
+    // once confirmed it's locked and can't be changed.
+    function microchipOk(uid) {
+      let m = request.resource.data;
+      return m.keys().hasOnly(['number', 'status', 'submittedAt'])
+        && m.number is string && m.number.matches('[0-9]{15}')
+        && m.status == 'pending' && m.submittedAt == request.time
+        && (resource == null
+          || (resource.data.status != 'verified'
+            && (resource.data.number != m.number || resource.data.status == 'rejected')))
+        && existsAfter(chipPath(m.number)) && getAfter(chipPath(m.number)).data.uid == uid;
+    }
+
     // ---- Reference codes ------------------------------------------------------
 
     // codes/{code}: one document per claim or check-in code, across all users, so
@@ -183,6 +216,7 @@ service cloud.firestore {
       let w = walletPath(uid);
       return c.keys().hasOnly(['claimId', 'cafeId', 'cafeName', 'rewardId', 'rewardName', 'points', 'status', 'createdAt', 'collectedAt'])
         && c.claimId == claimId && claimId.matches('VT[0-9A-Z]{12}') && codeRegistered(uid, claimId, 'claim')
+        && microchipVerified(uid)
         && c.status == 'ready' && c.collectedAt == null
         && c.createdAt == request.time
         && c.points == rewardPrice(c.cafeId, c.rewardId)
@@ -216,6 +250,22 @@ service cloud.firestore {
     }
 
     // ---- Paths --------------------------------------------------------------
+
+    match /microchips/{number} {
+      // Owners can read their own; anyone signed in can check whether a number is free.
+      allow get: if request.auth != null && (resource == null || resource.data.uid == request.auth.uid);
+      allow create: if request.auth != null && !deleting(request.auth.uid)
+        && number.matches('[0-9]{15}')
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.createdAt == request.time
+        && existsAfter(microchipPath(request.auth.uid)) && getAfter(microchipPath(request.auth.uid)).data.number == number;
+      // Freed when the owner replaces or removes a pending number (before it's
+      // confirmed) or deletes their account.
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid
+        && (deleting(request.auth.uid)
+          || !existsAfter(microchipPath(request.auth.uid))
+          || getAfter(microchipPath(request.auth.uid)).data.number != number);
+    }
 
     match /codes/{code} {
       // Owners can read their own codes, and anyone signed in can check whether a
@@ -265,6 +315,15 @@ service cloud.firestore {
         allow read: if signedIn(uid);
         allow create: if signedIn(uid) && !deleting(uid) && awardOk(uid, awardId);
         allow delete: if signedIn(uid) && deleting(uid);
+      }
+
+      match /verification/microchip {
+        allow read: if signedIn(uid);
+        allow create, update: if signedIn(uid) && !deleting(uid) && microchipOk(uid);
+        // A pending (or rejected) number can be removed before it's confirmed, with
+        // its microchips/ entry freed in the same write; a confirmed one can't.
+        allow delete: if signedIn(uid) && (deleting(uid)
+          || (resource.data.status != 'verified' && !existsAfter(chipPath(resource.data.number))));
       }
 
       match /checkins/{checkinId} {
