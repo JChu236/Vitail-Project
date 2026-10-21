@@ -196,6 +196,18 @@ export default function MainScreen({ navigation }) {
           )}
         </View>
 
+        <View style={styles.streakCard}>
+          <View style={styles.flameCircle}>
+            <Ionicons name="flame-outline" size={30} color={COLORS.primary} />
+          </View>
+          <View style={styles.streakCopy}>
+            <Text style={styles.streakTitle}>{streak}-day streak</Text>
+            <Text style={styles.streakCaption}>
+              {streakMessage || (todayActive ? 'Goal met today' : "Hit today's goal to keep it")}
+            </Text>
+          </View>
+        </View>
+
         <Pressable
           style={({ pressed }) => [styles.pointsCard, pressed && styles.pointsCardPressed]}
           onPress={() => navigation.navigate('Rewards', { from: 'balance' })}
@@ -264,18 +276,6 @@ export default function MainScreen({ navigation }) {
               <Text style={styles.activityCaption}>Verified geofence · once per day</Text>
             </View>
             <Text style={styles.activityPoints}>{dailyCheckInPoints} / 12 pts</Text>
-          </View>
-        </View>
-
-        <View style={styles.streakCard}>
-          <View style={styles.flameCircle}>
-            <Ionicons name="flame-outline" size={30} color={COLORS.primary} />
-          </View>
-          <View style={styles.streakCopy}>
-            <Text style={styles.streakTitle}>{streak}-day streak</Text>
-            <Text style={styles.streakCaption}>
-              {streakMessage || (todayActive ? 'Goal met today' : "Hit today's goal to keep it")}
-            </Text>
           </View>
         </View>
       </ScrollView>
