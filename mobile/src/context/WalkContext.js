@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { Pedometer } from 'expo-sensors';
 import { dayKey, distanceMeters, measureSegment, validCoordinate, validFix, walkingPoints, walkStreak } from '../services/walkMath';
-import { awardPoints, dailyActivityPoints } from '../services/pointsRules';
+import { awardPoints, dailyActivityPoints, STREAK_BONUSES, STREAK_BONUS_TYPES, streakBonusMessage } from '../services/pointsRules';
 import { mergeRecords } from '../services/pointsCloudState';
 import { watchWalkLocation } from '../services/walkLocation';
 import useWalkStorage from './useWalkStorage';
@@ -68,7 +68,9 @@ export function WalkProvider({ children, storageId }) {
   // Goal and check-in awards have their own flows below; this is for verified events only.
   function claimVerifiedReward(event) {
     if (!ready) return { awarded: 0, reason: 'Points are still loading' };
-    if (event?.type === 'daily_goal' || event?.type === 'venue_checkin') return { awarded: 0, reason: 'Use the goal or GPS check-in flow' };
+    if (event?.type === 'daily_goal' || event?.type === 'venue_checkin' || STREAK_BONUS_TYPES.includes(event?.type)) {
+      return { awarded: 0, reason: 'Goal, check-in and streak points have their own flows' };
+    }
     return commitReward(event);
   }
 
@@ -89,12 +91,21 @@ export function WalkProvider({ children, storageId }) {
   const dailyMeters = metersByDay[today] || 0;
   const goalKmFor = (date) => days[date]?.goal?.km ?? goalKm;
   const todayGoalKm = goalKmFor(today);
+  const { streak, todayActive } = walkStreak(metersByDay, goalKmFor, today);
 
   // Award the +20 goal bonus once per day, as soon as today's goal is met.
   useEffect(() => {
     if (!ready || dailyMeters < todayGoalKm * 1000) return;
     commitReward({ type: 'daily_goal', id: `goal:${today}`, verified: true });
   }, [ready, dailyMeters, todayGoalKm, today]);
+
+  // Award each streak milestone the first time the streak reaches it (once per account).
+  useEffect(() => {
+    if (!ready) return;
+    for (const bonus of STREAK_BONUSES) {
+      if (streak >= bonus.days) commitReward({ type: bonus.type, id: `streak:${bonus.days}`, verified: true });
+    }
+  }, [ready, streak]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -198,7 +209,6 @@ export function WalkProvider({ children, storageId }) {
     } catch (e) { fail(e.message || 'Unable to start location tracking.'); }
   }
 
-  const { streak, todayActive } = walkStreak(metersByDay, goalKmFor, today);
   const todayRecords = pointRecords.filter((r) => r.date === today);
   // One status for the Home screen: the least-synced of walks and points.
   const SYNC_ORDER = ['error', 'syncing', 'pending', 'synced', 'local'];
@@ -212,6 +222,8 @@ export function WalkProvider({ children, storageId }) {
     dailyGoalPoints: todayRecords.some((r) => r.type === 'daily_goal') ? 20 : 0,
     dailyCheckInPoints: todayRecords.some((r) => r.type === 'venue_checkin') ? 12 : 0,
     dailyVerificationPoints: todayRecords.filter((r) => ['vet_check', 'council_registration'].includes(r.type)).reduce((sum, r) => sum + r.points, 0),
+    dailyStreakBonusPoints: todayRecords.filter((r) => STREAK_BONUS_TYPES.includes(r.type)).reduce((sum, r) => sum + r.points, 0),
+    streakMessage: streakBonusMessage(streak, pointRecords, today),
     totalPoints: Object.values(metersByDay).reduce((sum, meters) => sum + walkingPoints(meters), 0)
       + pointRecords.reduce((sum, r) => sum + r.points, 0),
   }}>{children}</WalkContext.Provider>;
