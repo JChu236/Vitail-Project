@@ -1,36 +1,11 @@
 import { createContext, useContext, useRef } from 'react';
 import { mergeClaims, spentPoints } from '../services/pointsCloudState';
+import { CODE_TAKEN, makeReferenceCode } from '../services/referenceCodes';
 import { useWalk } from './WalkContext';
 import useSyncedList from './useSyncedList';
 import useCloudLedger from './useCloudLedger';
 
 const RewardContext = createContext(null);
-
-const makeClaimId = (existingClaims) => {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-
-  // The timestamp makes IDs sortable, while the random suffix prevents
-  // collisions when several claims are created close together.
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    let randomPart = '';
-    for (let i = 0; i < 6; i += 1) {
-      randomPart += chars[Math.floor(Math.random() * chars.length)];
-    }
-
-    const timePart = Date.now().toString(36).slice(-6).toUpperCase();
-    const id = `VT${timePart}${randomPart}`;
-
-    if (!existingClaims.some((claim) => claim.claimId === id)) {
-      return id;
-    }
-  }
-
-  // This should be practically unreachable, but still gives us a unique
-  // value if Math.random happens to collide repeatedly.
-  return `VT${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 1e9)
-    .toString(36)
-    .toUpperCase()}`;
-};
 
 export function RewardProvider({ children, storageId }) {
   // Guests keep claims on this phone; signed-in accounts save each claim to
@@ -69,17 +44,28 @@ export function RewardProvider({ children, storageId }) {
 
     claiming.current = true;
     try {
-      return await list.add({
-        claimId: makeClaimId(list.itemsRef.current),
-        cafeId: cafe.id,
-        cafeName: cafe.name,
-        rewardId: reward.id,
-        rewardName: reward.name,
-        points: reward.points,
-        status: 'ready',
-        createdAt: new Date().toISOString(),
-        collectedAt: null,
-      });
+      // Each claim gets its own reference code (VT…). In the unlikely case the
+      // code is already taken, make another and try again.
+      const used = list.itemsRef.current.map((claim) => claim.claimId);
+      for (let attempt = 0; ; attempt += 1) {
+        const claimId = makeReferenceCode('claim', used);
+        try {
+          return await list.add({
+            claimId,
+            cafeId: cafe.id,
+            cafeName: cafe.name,
+            rewardId: reward.id,
+            rewardName: reward.name,
+            points: reward.points,
+            status: 'ready',
+            createdAt: new Date().toISOString(),
+            collectedAt: null,
+          });
+        } catch (err) {
+          if (err?.code !== CODE_TAKEN || attempt >= 4) throw err;
+          used.push(claimId);
+        }
+      }
     } finally {
       claiming.current = false;
     }

@@ -6,6 +6,7 @@ import { awardPoints, dailyActivityPoints, STREAK_BONUSES, STREAK_BONUS_TYPES, s
 import { mergeRecords, mergeWalks } from '../services/pointsCloudState';
 import { watchWalkLocation } from '../services/walkLocation';
 import { CHECKIN_TYPES, checkinAwardId, checkinBlockReason, makeCheckinId, normalizeReference, validReference } from '../services/checkins';
+import { CODE_TAKEN } from '../services/referenceCodes';
 import useWalkStorage from './useWalkStorage';
 import useSyncedList from './useSyncedList';
 import useCloudLedger from './useCloudLedger';
@@ -125,9 +126,18 @@ export function WalkProvider({ children, storageId }) {
     const blocked = checkinBlockReason(type, checkins, pointRecords);
     if (blocked) throw new Error(blocked);
     if (!validReference(reference)) throw new Error('Enter the reference number: 3 to 40 letters, numbers, spaces, / or -.');
-    const checkin = { id: makeCheckinId(type), type, reference: normalizeReference(reference) };
-    await checkinList.submit(checkin);
-    return checkin;
+    // Each check-in gets its own code (VC… / CR…); if it's somehow taken, make another.
+    const used = checkins.map((c) => c.id);
+    for (let attempt = 0; ; attempt += 1) {
+      const checkin = { id: makeCheckinId(type, used), type, reference: normalizeReference(reference) };
+      try {
+        await checkinList.submit(checkin);
+        return { ...checkin, code: checkin.id };
+      } catch (err) {
+        if (err?.code !== CODE_TAKEN || attempt >= 4) throw err;
+        used.push(checkin.id);
+      }
+    }
   }
 
   // date -> meters across every phone; days from other phones come from the cloud copy.

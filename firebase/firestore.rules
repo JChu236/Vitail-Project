@@ -130,13 +130,40 @@ service cloud.firestore {
     // 'pending' with a reference number; a team member reviews each one in the
     // Firebase console and sets `status` to 'approved' or 'rejected' (the console
     // isn't bound by these rules). Users can't change a check-in once sent.
-    function checkinOk(checkinId) {
+    // The check-in's ID is its reference code (VC… vet, CR… council), registered
+    // in codes/ in the same write; `reference` is the number the owner typed.
+    function checkinOk(uid, checkinId) {
       let c = request.resource.data;
-      return c.keys().hasOnly(['type', 'reference', 'status', 'submittedAt', 'tzOffsetMin'])
-        && c.type in ['vet_check', 'council_registration']
+      let prefixes = {'vet_check': 'VC', 'council_registration': 'CR'};
+      return c.keys().hasOnly(['type', 'code', 'reference', 'status', 'submittedAt', 'tzOffsetMin'])
+        && c.type in prefixes && c.code == checkinId
+        && checkinId.matches(prefixes[c.type] + '[0-9A-Z]{12}') && codeRegistered(uid, checkinId, 'checkin')
         && c.reference is string && c.reference.matches('[A-Za-z0-9][A-Za-z0-9 /-]{2,39}')
-        && c.status == 'pending' && c.submittedAt == request.time && validTz(c.tzOffsetMin)
-        && checkinId.matches('(vet|council)-[0-9]{13}');
+        && c.status == 'pending' && c.submittedAt == request.time && validTz(c.tzOffsetMin);
+    }
+
+    // ---- Reference codes ------------------------------------------------------
+
+    // codes/{code}: one document per claim or check-in code, across all users, so
+    // a code can't be used twice and the team can look up who it belongs to.
+    // Codes can only be added (never changed), together with their claim or check-in.
+    function codePath(code) {
+      return /databases/$(database)/documents/codes/$(code);
+    }
+
+    function codeRegistered(uid, code, kind) {
+      return !exists(codePath(code)) && existsAfter(codePath(code))
+        && getAfter(codePath(code)).data.uid == uid && getAfter(codePath(code)).data.kind == kind;
+    }
+
+    function codeOk(code) {
+      let d = request.resource.data;
+      let uid = request.auth.uid;
+      return d.keys().hasOnly(['kind', 'uid', 'createdAt']) && d.uid == uid && d.createdAt == request.time
+        && ((d.kind == 'claim' && code.matches('VT[0-9A-Z]{12}')
+              && existsAfter(/databases/$(database)/documents/users/$(uid)/claims/$(code)))
+          || (d.kind == 'checkin' && code.matches('(VC|CR)[0-9A-Z]{12}')
+              && existsAfter(/databases/$(database)/documents/users/$(uid)/checkins/$(code))));
     }
 
     // ---- Claims -------------------------------------------------------------
@@ -155,7 +182,8 @@ service cloud.firestore {
       let c = request.resource.data;
       let w = walletPath(uid);
       return c.keys().hasOnly(['claimId', 'cafeId', 'cafeName', 'rewardId', 'rewardName', 'points', 'status', 'createdAt', 'collectedAt'])
-        && c.claimId == claimId && c.status == 'ready' && c.collectedAt == null
+        && c.claimId == claimId && claimId.matches('VT[0-9A-Z]{12}') && codeRegistered(uid, claimId, 'claim')
+        && c.status == 'ready' && c.collectedAt == null
         && c.createdAt == request.time
         && c.points == rewardPrice(c.cafeId, c.rewardId)
         && getAfter(w).data.get('spent', 0) == (exists(w) ? get(w).data.get('spent', 0) : 0) + c.points;
@@ -188,6 +216,15 @@ service cloud.firestore {
     }
 
     // ---- Paths --------------------------------------------------------------
+
+    match /codes/{code} {
+      // Owners can read their own codes, and anyone signed in can check whether a
+      // new code is still free (it shows nothing about who has it). The team
+      // looks codes up in the Firebase console.
+      allow get: if request.auth != null && (resource == null || resource.data.uid == request.auth.uid);
+      allow create: if request.auth != null && !deleting(request.auth.uid) && codeOk(code);
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid && deleting(request.auth.uid);
+    }
 
     match /users/{uid} {
       // Profile: name, dog details, onboarding flag (and `deleting`, see above).
@@ -232,7 +269,7 @@ service cloud.firestore {
 
       match /checkins/{checkinId} {
         allow read: if signedIn(uid);
-        allow create: if signedIn(uid) && !deleting(uid) && checkinOk(checkinId);
+        allow create: if signedIn(uid) && !deleting(uid) && checkinOk(uid, checkinId);
         allow delete: if signedIn(uid) && deleting(uid);
       }
 
