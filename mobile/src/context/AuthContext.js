@@ -4,6 +4,7 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut as firebaseSignOut,
+  sendPasswordResetEmail,
   updateProfile,
 } from 'firebase/auth';
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -64,6 +65,17 @@ export function AuthProvider({ children }) {
 
   const needsDogSetup = !!user && !profileLoading && !profile?.dogProfileComplete;
 
+  // Emails a Firebase password-reset link. "No account with that email" is treated
+  // as success, so the screen can't be used to find out who has an account.
+  const resetPassword = async (email) => {
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+    } catch (err) {
+      if (err?.code === 'auth/user-not-found') return;
+      throw new Error(friendlyAuthError(err));
+    }
+  };
+
   const signIn = async (email, password) => {
     setError(null);
     try {
@@ -106,7 +118,7 @@ export function AuthProvider({ children }) {
   };
 
   const value = useMemo(
-    () => ({ user, initializing, error, signIn, signUp, signOut, profile, profileLoading, needsDogSetup }),
+    () => ({ user, initializing, error, signIn, signUp, signOut, resetPassword, profile, profileLoading, needsDogSetup }),
     [user, initializing, error, profile, profileLoading, needsDogSetup],
   );
 
