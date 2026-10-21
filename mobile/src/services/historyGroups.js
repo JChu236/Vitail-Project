@@ -1,13 +1,18 @@
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // Display-only grouping: preserve saved timestamps and use the device's calendar day.
+// Headings are Australian-style, e.g. "Tue 21 Oct 2026".
 export function historyDay(timestamp) {
   const date = new Date(timestamp);
   if (!Number.isFinite(date.getTime())) return { key: 'unknown', label: 'Unknown date' };
   const year = date.getFullYear();
   const month = date.getMonth();
-  const day = String(date.getDate()).padStart(2, '0');
-  return { key: `${year}-${String(month + 1).padStart(2, '0')}-${day}`, label: `${year} ${MONTHS[month]} ${day}` };
+  const day = date.getDate();
+  return {
+    key: `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+    label: `${WEEKDAYS[date.getDay()]} ${day} ${MONTHS[month]} ${year}`,
+  };
 }
 
 export function groupHistoryRows(records) {

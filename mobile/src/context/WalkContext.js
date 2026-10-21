@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { Pedometer } from 'expo-sensors';
 import { dayKey, distanceMeters, measureSegment, validCoordinate, validFix, walkingPoints, walkStreak } from '../services/walkMath';
 import { awardPoints, dailyActivityPoints, STREAK_BONUSES, STREAK_BONUS_TYPES, streakBonusMessage } from '../services/pointsRules';
-import { mergeRecords } from '../services/pointsCloudState';
+import { mergeRecords, mergeWalks } from '../services/pointsCloudState';
 import { watchWalkLocation } from '../services/walkLocation';
 import useWalkStorage from './useWalkStorage';
 import useSyncedList from './useSyncedList';
@@ -24,10 +24,18 @@ export function WalkProvider({ children, storageId }) {
   });
   const cloudPoints = useCloudLedger({ storageId, kind: 'awards', enabled: !isGuest, sort: sortAwards });
   const points = isGuest ? localPoints : cloudPoints;
+  // One record per finished walk (time, duration, distance, steps), for History.
+  const localWalks = useSyncedList({
+    storageId, localKey: `vitail:walks:v1:${storageId}`, docId: 'walks', merge: mergeWalks, cloud: false,
+  });
+  const cloudWalks = useCloudLedger({ storageId, kind: 'walks', enabled: !isGuest, sort: (list) => mergeWalks([], list) });
+  const walkRecords = isGuest ? localWalks : cloudWalks;
   const pointRecords = points.items;
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
   const [session, setSession] = useState(emptySession);
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
   const [position, setPosition] = useState(null);
   const [today, setToday] = useState(dayKey);
   const [pedometerStatus, setPedometerStatus] = useState('UNAVAILABLE');
@@ -42,7 +50,7 @@ export function WalkProvider({ children, storageId }) {
   const anchor = useRef(null);
   const lastFixAt = useRef(0);
   const { state: { days, goal }, recordDistance } = storage;
-  const ready = storage.ready && points.ready;
+  const ready = storage.ready && points.ready && walkRecords.ready;
   const goalKm = goal.km;
 
   useEffect(() => () => {
@@ -59,6 +67,7 @@ export function WalkProvider({ children, storageId }) {
   function syncNow() {
     storage.syncNow();
     points.syncNow();
+    walkRecords.syncNow();
   }
 
   function commitReward(event) {
@@ -147,7 +156,19 @@ export function WalkProvider({ children, storageId }) {
     setStatus(paused ? 'paused' : 'idle');
   }
 
+  // Saves the walk that just ended, if it covered any distance.
+  function recordWalk() {
+    const s = sessionRef.current;
+    if (!Number.isFinite(s.startedAt) || !(s.meters > 0)) return;
+    const walk = {
+      id: `walk:${s.startedAt}`, date: dayKey(s.startedAt), startedAt: s.startedAt, endedAt: Date.now(),
+      seconds: elapsedSeconds(), meters: Math.round(s.meters * 10) / 10, steps: s.steps || 0,
+    };
+    walkRecords.update((list) => (list.some((w) => w.id === walk.id) ? list : mergeWalks(list, [walk])));
+  }
+
   function stopWalk() {
+    recordWalk();
     haltTracking(false);
     // Upload straight away rather than waiting for the next sync tick.
     syncNow();
@@ -219,12 +240,12 @@ export function WalkProvider({ children, storageId }) {
   const todayRecords = pointRecords.filter((r) => r.date === today);
   // One status for the Home screen: the least-synced of walks and points.
   const SYNC_ORDER = ['error', 'syncing', 'pending', 'synced', 'local'];
-  const syncStatus = [storage.syncStatus, points.syncStatus].sort((a, b) => SYNC_ORDER.indexOf(a) - SYNC_ORDER.indexOf(b))[0];
-  return <WalkContext.Provider value={{ ready, status, error: error || storage.error || points.error, session, position,
+  const syncStatus = [storage.syncStatus, points.syncStatus, walkRecords.syncStatus].sort((a, b) => SYNC_ORDER.indexOf(a) - SYNC_ORDER.indexOf(b))[0];
+  return <WalkContext.Provider value={{ ready, status, error: error || storage.error || points.error || walkRecords.error, session, position,
     startWalk, stopWalk, pauseWalk, resumeWalk, pedometerStatus, isPaused: status === 'paused', clearError: () => setError(''),
     isWalking: status !== 'idle', dailyMeters, dailyPoints: walkingPoints(dailyMeters), streak, todayActive,
     dailyGoalKm: goalKm, setDailyGoalKm, syncStatus, syncNow,
-    claimVerifiedReward, claimVenueCheckIn, pointRecords, walkDays: metersByDay, goalKmFor,
+    claimVerifiedReward, claimVenueCheckIn, pointRecords, walkDays: metersByDay, goalKmFor, walks: walkRecords.items,
     dailyActivityPoints: dailyActivityPoints(dailyMeters, pointRecords, today),
     dailyGoalPoints: todayRecords.some((r) => r.type === 'daily_goal') ? 20 : 0,
     dailyCheckInPoints: todayRecords.some((r) => r.type === 'venue_checkin') ? 12 : 0,
