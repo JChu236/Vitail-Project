@@ -21,6 +21,7 @@ import {
   NOTIFICATIONS_SUPPORTED,
 } from '../services/notifications';
 import DogAvatarButton from '../components/DogAvatarButton';
+import VitailLogo from '../components/VitailLogo';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 
@@ -228,7 +229,7 @@ export default function SettingsScreen({ navigation }) {
           <ToggleRow
             icon="flame-outline"
             label="Streak alerts"
-            caption="If your streak is about to break"
+            caption={prefs.notifications ? "A reminder to walk so you keep your streak" : 'Turn on push notifications first'}
             value={prefs.streakAlerts}
             onValueChange={setStreakAlerts}
             disabled={!prefs.notifications}
@@ -243,7 +244,7 @@ export default function SettingsScreen({ navigation }) {
           <ToggleRow
             icon="thermometer-outline"
             label="Heat warnings"
-            caption={`Morning alert on days over ${HOT_DAY_MAX_C}° (uses your location)`}
+            caption={prefs.notifications ? `If it's forecast to be over ${HOT_DAY_MAX_C}°C` : 'Turn on push notifications first'}
             value={prefs.heatWarnings}
             onValueChange={toggleHeatWarnings}
             disabled={!prefs.notifications}
@@ -279,7 +280,10 @@ export default function SettingsScreen({ navigation }) {
           <Text style={styles.logoutText}>Log Out</Text>
         </Pressable>
 
-        <Text style={styles.version}>Vitail v1.0.0</Text>
+        <View style={styles.footer}>
+          <VitailLogo width={140} />
+          <Text style={styles.version}>Version 1.0.0</Text>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -333,5 +337,6 @@ const styles = StyleSheet.create({
   logoutButtonPressed: { opacity: 0.8 },
   logoutText: { color: COLORS.copper, fontSize: 16, fontWeight: '800' },
 
-  version: { color: COLORS.muted, fontSize: 12, textAlign: 'center', marginTop: 6 },
+  footer: { alignItems: 'center', marginTop: 14, gap: 8 },
+  version: { color: COLORS.muted, fontSize: 12, textAlign: 'center' },
 });

@@ -11,22 +11,11 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Ellipse } from 'react-native-svg';
+import VitailLogo from '../components/VitailLogo';
+import { isValidEmail } from '../services/emailCheck';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../theme/colors';
 
-
-function PawIcon({ size = 30, color = COLORS.white }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Ellipse cx={12} cy={17} rx={6} ry={4.6} fill={color} />
-      <Ellipse cx={4.5} cy={10.5} rx={2.2} ry={2.8} fill={color} transform="rotate(-20 4.5 10.5)" />
-      <Ellipse cx={9.2} cy={5.8} rx={2.1} ry={2.8} fill={color} transform="rotate(-10 9.2 5.8)" />
-      <Ellipse cx={14.8} cy={5.8} rx={2.1} ry={2.8} fill={color} transform="rotate(10 14.8 5.8)" />
-      <Ellipse cx={19.5} cy={10.5} rx={2.2} ry={2.8} fill={color} transform="rotate(20 19.5 10.5)" />
-    </Svg>
-  );
-}
 
 export default function LoginScreen() {
   const { signIn, signUp, resetPassword } = useAuth();
@@ -59,6 +48,10 @@ export default function LoginScreen() {
     }
     if (isSignup && !name.trim()) {
       setFormError('Please tell us your name.');
+      return;
+    }
+    if (isSignup && !isValidEmail(email)) {
+      setFormError('Please enter a valid email address, e.g. name@example.com.');
       return;
     }
 
@@ -102,13 +95,12 @@ export default function LoginScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
-            <View style={styles.brandBadge}>
-              <PawIcon />
-            </View>
-            <Text style={styles.brandTitle}>Vitail</Text>
-            <Text style={styles.brandSubtitle}>
-              {isReset ? 'Reset your password' : isSignup ? 'Create an account to get started' : 'Welcome back'}
-            </Text>
+            <VitailLogo width={260} style={styles.logo} />
+            {isReset || isSignup ? (
+              <Text style={styles.brandSubtitle}>
+                {isReset ? 'Reset your password' : 'Create an account to get started'}
+              </Text>
+            ) : null}
           </View>
 
           <View style={styles.card}>
@@ -240,17 +232,8 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: COLORS.parchment },
   scrollContent: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   header: { alignItems: 'center', marginBottom: 28 },
-  brandBadge: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  brandTitle: { color: COLORS.ink, fontSize: 28, fontWeight: '800' },
-  brandSubtitle: { color: COLORS.muted, fontSize: 14, marginTop: 4 },
+  logo: { marginBottom: 18 },
+  brandSubtitle: { color: COLORS.ink, fontSize: 18, fontWeight: '800' },
 
   card: {
     backgroundColor: COLORS.card,

@@ -5,6 +5,10 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "icon": "./assets/brand/icon.png",
+    "web": {
+      "favicon": "./assets/brand/favicon.png"
+    },
     "plugins": [
       [
         "expo-location",
@@ -21,7 +25,11 @@
       "@react-native-community/datetimepicker"
     ],
     "android": {
-      "package": "com.vitail.app"
+      "package": "com.vitail.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/brand/adaptive-icon.png",
+        "backgroundColor": "#F0EEE9"
+      }
     }
   }
 }
