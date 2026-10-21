@@ -3,6 +3,7 @@ import {
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../theme/colors';
 
@@ -16,6 +17,8 @@ export default function ChangePasswordScreen({ navigation }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [done, setDone] = useState(false);
+  // Which fields are showing their password (eye button on the right of each).
+  const [shown, setShown] = useState({});
 
   async function save() {
     if (!current || !next || !confirm) return setError('Please fill in all three fields.');
@@ -66,15 +69,26 @@ export default function ChangePasswordScreen({ navigation }) {
             ].map(([label, value, setValue]) => (
               <View key={label} style={styles.field}>
                 <Text style={styles.fieldLabel}>{label}</Text>
-                <TextInput
-                  style={styles.input}
-                  value={value}
-                  onChangeText={(text) => { setValue(text); setDone(false); }}
-                  secureTextEntry
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  accessibilityLabel={label.toLowerCase()}
-                />
+                <View style={styles.passwordRow}>
+                  <TextInput
+                    style={[styles.input, styles.passwordInput]}
+                    value={value}
+                    onChangeText={(text) => { setValue(text); setDone(false); }}
+                    secureTextEntry={!shown[label]}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    accessibilityLabel={label.toLowerCase()}
+                  />
+                  <Pressable
+                    onPress={() => setShown((prev) => ({ ...prev, [label]: !prev[label] }))}
+                    style={styles.eyeBtn}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${shown[label] ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
+                  >
+                    <Ionicons name={shown[label] ? 'eye-off-outline' : 'eye-outline'} size={20} color={COLORS.muted} />
+                  </Pressable>
+                </View>
               </View>
             ))}
 
@@ -108,6 +122,9 @@ export const accountStyles = StyleSheet.create({
     backgroundColor: COLORS.parchment, borderRadius: 14, borderWidth: 1, borderColor: COLORS.track,
     paddingHorizontal: 14, paddingVertical: 11, fontSize: 15, color: COLORS.ink,
   },
+  passwordRow: { justifyContent: 'center' },
+  passwordInput: { paddingRight: 46 },
+  eyeBtn: { position: 'absolute', right: 6, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   errorBanner: { backgroundColor: COLORS.primarySoft, borderRadius: 14, borderWidth: 1, borderColor: COLORS.primary, padding: 12 },
   errorText: { color: COLORS.primary, fontSize: 13, fontWeight: '700' },
   successBanner: { backgroundColor: COLORS.successSoft, borderRadius: 14, borderWidth: 1, borderColor: COLORS.success, padding: 12 },

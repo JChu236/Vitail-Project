@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { capitalizeFirst } from '../services/names';
+import { ageInMonths } from '../services/dogAge';
 
 const DogProfileContext = createContext(null);
 
@@ -12,6 +13,9 @@ const DEFAULT_DOG = {
   breedName: 'Mixed breed',
   customBreedName: '',
   isBrachycephalic: null,
+  // birthday (YYYY-MM-DD) is what the owner enters; ageMonths is worked out from
+  // it (see withAge). Older profiles only have ageMonths until a birthday is set.
+  birthday: null,
   ageMonths: 36,
   weightKg: 18.5,
   exerciseLevel: 'moderate',
@@ -33,6 +37,12 @@ function migrateDog(saved) {
   }
   next.name = capitalizeFirst(next.name) || DEFAULT_DOG.name;
   return next;
+}
+
+// Keeps the age current: whole months since the birthday, rounded down.
+function withAge(dog) {
+  const months = ageInMonths(dog.birthday);
+  return months === null ? dog : { ...dog, ageMonths: months };
 }
 
 // The dog's name/breed/etc. sync to Firestore for signed-in accounts (see
@@ -83,7 +93,7 @@ export function DogProfileProvider({ children, user }) {
   // extraFields: additional top-level fields to merge in the same Firestore
   // write (e.g. { dogProfileComplete: true } from onboarding). Ignored for guests.
   async function saveDog(dogDetails, extraFields) {
-    const next = { ...dogDetails, name: capitalizeFirst(dogDetails.name) };
+    const next = withAge({ ...dogDetails, name: capitalizeFirst(dogDetails.name) });
     setDog(next);
     if (user) {
       await setDoc(doc(db, 'users', user.uid), { dog: next, ...(extraFields || {}) }, { merge: true });
@@ -102,7 +112,7 @@ export function DogProfileProvider({ children, user }) {
   }
 
   return (
-    <DogProfileContext.Provider value={{ dog, saveDog, photoUri, setPhotoUri, loading }}>
+    <DogProfileContext.Provider value={{ dog: withAge(dog), saveDog, photoUri, setPhotoUri, loading }}>
       {children}
     </DogProfileContext.Provider>
   );
