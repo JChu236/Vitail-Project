@@ -6,6 +6,7 @@ import { watchWalkLocation } from './walkLocation';
 import { AUTO_END_READINGS, overSpeedCount } from './walkMath';
 import { notifyWalkAutoEnded } from './notifications';
 import { COLORS } from '../theme/colors';
+import { requestBackgroundLocation } from './backgroundLocation';
 
 // One place that decides how a walk is tracked, so the UI doesn't need to know:
 //  - 'background': in a development or store build, with "Allow all the time"
@@ -113,8 +114,9 @@ export async function startWalkTracking(onFix, onError) {
     const foreground = await Location.requestForegroundPermissionsAsync();
     if (!foreground.granted) throw new Error('Location permission denied. Enable location access in Settings.');
     if (!(await Location.hasServicesEnabledAsync())) throw new Error('Turn on device location services and try again.');
-    // Android only allows asking for background location after foreground.
-    const background = await Location.requestBackgroundPermissionsAsync().catch(() => ({ granted: false }));
+    // Android only allows asking for background location after foreground, and
+    // Vitail explains why first (see backgroundLocation.js).
+    const background = { granted: await requestBackgroundLocation() };
     if (background.granted) {
       setBackgroundFixListener((fixes) => fixes.forEach(onFix));
       await Location.startLocationUpdatesAsync(WALK_LOCATION_TASK, {
