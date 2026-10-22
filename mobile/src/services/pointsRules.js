@@ -6,6 +6,9 @@ const AMOUNTS = {
   daily_goal: 20, venue_checkin: 12, vet_check: 200, council_registration: 300, streak_7: 20, streak_30: 100,
 };
 
+// Read-only copy of the amounts, for screens that explain them (e.g. the app tour).
+export const POINT_AMOUNTS = Object.freeze({ ...AMOUNTS });
+
 // Streak milestones: each pays once per account, on top of the daily cap.
 export const STREAK_BONUSES = Object.freeze([
   { days: 7, type: 'streak_7', points: AMOUNTS.streak_7 },
