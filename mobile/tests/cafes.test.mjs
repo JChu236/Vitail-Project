@@ -39,7 +39,7 @@ test('open cafes come first, each group nearest first from where the user is', (
   const firstClosed = sunday.findIndex((c) => !c.status.open);
   assert.equal(firstClosed, 5);
   assert.ok(sunday.slice(firstClosed).every((c) => c.status.open === false));
-  assert.deepEqual(sunday.slice(firstClosed).map((c) => c.name).sort(), ['Cafe1', 'Cafe3', 'Cafe5', 'Cafe7', 'Cafe9']);
+  assert.deepEqual(sunday.slice(firstClosed).map((c) => c.id).sort(), ['cafe-5', 'cafe-7', 'cafe-9', 'corner-cafe', 'paws-and-brew']);
   for (const group of [sunday.slice(0, firstClosed), sunday.slice(firstClosed)]) {
     for (let i = 1; i < group.length; i++) assert.ok(group[i - 1].proximity.meters <= group[i].proximity.meters);
   }
@@ -48,8 +48,8 @@ test('open cafes come first, each group nearest first from where the user is', (
   assert.deepEqual(cafesByDistance([cafes[0], unknown, cafes[3]], fix, at(25, 10)).map((c) => c.id), ['cafe-4', 'no-hours', 'paws-and-brew']);
   // Without a location: in name order (Cafe2 before Cafe10), no distances.
   const unsorted = cafesByDistance(cafes, null, at(22, 9));
-  assert.deepEqual(unsorted.slice(0, 3).map((c) => c.name), ['Cafe1', 'Cafe2', 'Cafe3']);
-  assert.equal(unsorted.at(-1).name, 'Cafe10');
+  assert.deepEqual(unsorted.slice(0, 3).map((c) => c.name), ['Cafe1 (Mock Data)', 'Cafe2 (Mock Data)', 'Cafe3 (Mock Data)']);
+  assert.equal(unsorted.at(-1).name, 'Cafe10 (Mock Data)');
   assert.equal(unsorted[0].proximity, null);
 });
 
@@ -95,8 +95,9 @@ test('a cafe document is checked before it is shown', () => {
   assert.equal(normalizeCafe('x', { name: 'Gone', latitude: 0, longitude: 0, active: false }).active, false);
 });
 
-test('the bundled cafe list is valid and its first 3 keep the original reward prices', () => {
+test('the bundled cafe list is valid, labelled as mock data, and its first 3 keep the original reward prices', () => {
   const cafes = cafesFromMap(bundled.cafes);
+  assert.ok(cafes.every((c) => c.name.endsWith(' (Mock Data)')), 'every placeholder venue is labelled');
   assert.equal(cafes.length, Object.keys(bundled.cafes).length);
   assert.ok(cafes.length > FIRST_COUNT, 'enough cafes to show "Show more"');
   for (const cafe of cafes) {
