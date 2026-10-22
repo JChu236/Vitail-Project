@@ -96,10 +96,12 @@ export function openStatus(hours, now = new Date()) {
   return { open: false, label: 'Closed' };
 }
 
-// "about 6 min walk" (at least 1 minute).
+// "about 6 min walk" (at least 1 minute), "about 2 h 31 min walk".
 export function walkingTime(meters) {
   if (!Number.isFinite(meters)) return '';
-  return `about ${Math.max(1, Math.round(meters / WALK_M_PER_MIN))} min walk`;
+  const minutes = Math.max(1, Math.round(meters / WALK_M_PER_MIN));
+  if (minutes < 60) return `about ${minutes} min walk`;
+  return `about ${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''} walk`;
 }
 
 // openStatus, or "Open 24 hours" for places that never close (e.g. dog parks).

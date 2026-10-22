@@ -5,7 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useWalk } from '../context/WalkContext';
 import { useRewards } from '../context/RewardContext';
 import usePlaces from '../hooks/usePlaces';
-import { PLACE_TYPES } from '../services/places';
+import { placeLabel } from '../services/places';
 import DogAvatarButton from '../components/DogAvatarButton';
 import HistoryCalendar from '../components/HistoryCalendar';
 import RangeSlider from '../components/RangeSlider';
@@ -193,7 +193,7 @@ export default function PointsHistoryScreen({ navigation, route }) {
     if (item.type === 'checkin' && item.checkinType === 'venue_checkin') {
       // Where and when: opens the place's page.
       const place = places.find((pl) => pl.id === item.venueId);
-      const kind = place ? PLACE_TYPES[place.type].label : 'Place';
+      const kind = place ? placeLabel(place) : 'Place';
       return (
         <Pressable
           accessibilityRole="button"

@@ -35,6 +35,8 @@ export function normalizePlace(id, data) {
   return {
     id, name: data.name, type: data.type, description: text(data.description), address: text(data.address),
     imageUrl: httpsUrl(data.imageUrl),
+    // Optional name for the kind of place shown in the app, e.g. "Dog beach" (still a dog park's stay).
+    label: text(data.label),
     // The partner venue (cafes/) with this place's rewards, if it isn't the one with the same ID.
     venueId: text(data.venueId) || null,
     latitude: data.latitude, longitude: data.longitude, radius,
@@ -67,6 +69,9 @@ export function checkInPlaces(places, venues) {
   const ids = new Set(partners.map((p) => p.id));
   return [...places.filter((p) => !ids.has(p.id)), ...partners];
 }
+
+// "Dog park", "Dog beach", "Cafe", …: the place's own label if it has one.
+export const placeLabel = (place) => place.label || PLACE_TYPES[place.type]?.label || 'Place';
 
 // The partner venue offering rewards at this place, if any: the one named in
 // `venueId`, or else the one with the same ID. Dog parks have no rewards.

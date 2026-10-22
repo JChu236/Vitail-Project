@@ -9,7 +9,7 @@ import useCafes from '../hooks/useCafes';
 import useCurrentFix from '../hooks/useCurrentFix';
 import usePlaceCheckIn, { checkInLocationHelp } from '../hooks/usePlaceCheckIn';
 import { directionsUrl, statusFor, walkingTime, weekHours } from '../services/cafes';
-import { CHECKIN_POINTS, PLACE_TYPES, geofence, rewardsVenueFor } from '../services/places';
+import { CHECKIN_POINTS, PLACE_TYPES, geofence, placeLabel, rewardsVenueFor } from '../services/places';
 import { formatDistance } from '../services/rewardDistance';
 import { COLORS } from '../theme/colors';
 
@@ -52,7 +52,7 @@ export default function PlaceScreen() {
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View>
-          <CafeImage uri={place.imageUrl} icon={type.icon} style={[styles.hero, { height: 230 + top }]} iconSize={46} label={`${type.label} photo`} />
+          <CafeImage uri={place.imageUrl} icon={type.icon} style={[styles.hero, { height: 230 + top }]} iconSize={46} label={`${placeLabel(place)} photo`} />
           <Pressable
             onPress={back}
             style={({ pressed }) => [styles.backButton, { top: top + 10 }, pressed && styles.pressed]}
@@ -66,7 +66,7 @@ export default function PlaceScreen() {
 
         <View style={styles.body}>
           <View style={styles.infoCard}>
-            <Text style={styles.typeLabel}>{type.label.toUpperCase()}</Text>
+            <Text style={styles.typeLabel}>{placeLabel(place).toUpperCase()}</Text>
             <Text style={styles.name} accessibilityRole="header">{place.name}</Text>
             <View style={styles.pills}>
               <View style={[styles.pill, status.open ? styles.openPill : styles.closedPill]}>
@@ -86,7 +86,9 @@ export default function PlaceScreen() {
             />
             <InfoRow
               icon="radio-button-on-outline"
-              text={place.type === 'dog_park' ? `Check-in area: inside the park (${place.radius} m from its centre)` : `Check-in area: within ${place.radius} m`}
+              text={place.type === 'dog_park'
+                ? `Check-in area: ${place.label === 'Dog beach' ? 'on the beach' : 'inside the park'} (${place.radius} m from its centre)`
+                : `Check-in area: within ${place.radius} m`}
             />
             <InfoRow icon="hourglass-outline" text={`Stay ${type.minutes} min to check in`} />
             {place.alwaysOpen ? <InfoRow icon="time-outline" text="Open 24 hours" /> : (

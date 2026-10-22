@@ -5,6 +5,7 @@
 //   node seed-venues.mjs --key ~/Downloads/vitail-service-account.json
 //   node seed-venues.mjs --key <file> --only places   # just one list (cafes or places)
 //   node seed-venues.mjs --key <file> --overwrite     # also replace ones already there
+//   node seed-venues.mjs --key <file> --only places --prune   # also remove ones no longer in the file
 //   FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 node seed-venues.mjs --project demo-vitail
 //
 // By default only entries that aren't in Firestore yet are added, so changes
@@ -18,6 +19,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 const args = process.argv.slice(2);
 const option = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
 const overwrite = args.includes('--overwrite');
+const prune = args.includes('--prune');
 const keyPath = option('--key');
 const emulator = !!process.env.FIRESTORE_EMULATOR_HOST;
 
@@ -42,6 +44,12 @@ for (const [name, file] of Object.entries(lists)) {
   let added = 0;
   let replaced = 0;
   let kept = 0;
+  let removed = 0;
+  if (prune) {
+    for (const doc of (await db.collection(name).get()).docs) {
+      if (!(doc.id in entries)) { await doc.ref.delete(); removed += 1; }
+    }
+  }
   for (const [id, data] of Object.entries(entries)) {
     const ref = db.collection(name).doc(id);
     const exists = (await ref.get()).exists;
@@ -49,5 +57,5 @@ for (const [name, file] of Object.entries(lists)) {
     await ref.set(data);
     if (exists) replaced += 1; else added += 1;
   }
-  console.log(`${name}: ${added} added, ${replaced} replaced, ${kept} already there (kept)${emulator ? ' [emulator]' : ''}`);
+  console.log(`${name}: ${added} added, ${replaced} replaced, ${kept} already there (kept)${prune ? `, ${removed} removed` : ''}${emulator ? ' [emulator]' : ''}`);
 }
