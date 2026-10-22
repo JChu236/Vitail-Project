@@ -13,6 +13,7 @@ const source = (await readFile(new URL('../src/services/checkins.js', import.met
   .replace("'./referenceCodes'", JSON.stringify(codesUrl));
 const {
   CHECKIN_TYPES, normalizeReference, validReference, makeCheckinId, checkinAwardId, checkinBlockReason, checkinStatusLabel,
+  nextCheckinDate, nextCheckinLabel,
 } = await import(toUrl(source));
 const { awardPoints } = await import(rulesUrl);
 const { dayKey } = await import(mathUrl);
@@ -77,4 +78,28 @@ test('status labels', () => {
   assert.equal(checkinStatusLabel('pending'), 'Waiting for review');
   assert.equal(checkinStatusLabel('approved'), 'Approved');
   assert.equal(checkinStatusLabel('rejected'), 'Not approved');
+});
+
+test('after a confirmed check-in: when it can be claimed again', () => {
+  const day = (m, d, h = 15) => new Date(2026, m, d, h).getTime();
+  const award = (type, at, extra = {}) => awardPoints([], { type, id: `checkin:${type}${at}`, verified: true, cycleId: `C${at}`, ...extra }, at).records[0];
+  // Vet check approved 22 Oct, 3 pm: 60 days later, from the start of that day.
+  const vet = [award('vet_check', day(9, 22))];
+  const now = day(9, 22, 16);
+  const nextVet = nextCheckinDate('vet_check', [], vet, now);
+  assert.ok(nextVet && nextVet.days === 61, JSON.stringify(nextVet));
+  assert.equal(new Date(nextVet.at).toDateString(), new Date(2026, 11, 22).toDateString());
+  assert.equal(checkinBlockReason('vet_check', [], vet, nextVet.at), null, 'allowed from that day');
+  assert.ok(checkinBlockReason('vet_check', [], vet, nextVet.at - 86400000), 'not the day before');
+  assert.equal(nextCheckinLabel(nextVet), 'Claim again in 61 days · 22 Dec 2026');
+  // Two this year: next year.
+  const twice = [award('vet_check', day(0, 10)), award('vet_check', day(5, 1))];
+  assert.equal(new Date(nextCheckinDate('vet_check', [], twice, day(7, 1)).at).toDateString(), new Date(2027, 0, 1).toDateString());
+  // Council: once a year, so 1 Jan.
+  const council = [award('council_registration', day(2, 5))];
+  assert.equal(new Date(nextCheckinDate('council_registration', [], council, day(9, 22)).at).toDateString(), new Date(2027, 0, 1).toDateString());
+  // Nothing claimed, or one waiting for review: no date.
+  assert.equal(nextCheckinDate('vet_check', [], [], now), null);
+  assert.equal(nextCheckinDate('vet_check', [{ type: 'vet_check', status: 'pending' }], vet, now), null);
+  assert.equal(nextCheckinLabel({ at: day(9, 23), days: 1 }), 'Claim again tomorrow · 23 Oct 2026');
 });

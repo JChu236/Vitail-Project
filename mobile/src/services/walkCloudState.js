@@ -14,6 +14,9 @@ export const DEFAULT_GOAL_KM = 4;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const meters = (value) => (Number.isFinite(value) && value >= 0 ? value : 0);
+// Saved distances are whole metres (rounded down, so never more than was walked).
+// The phone's own running total stays exact, so the parts of a metre still add up.
+const wholeMeters = (value) => Math.floor(meters(value));
 const isObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
 export const validGoal = (goal) => isObject(goal) && Number.isFinite(goal.km) && goal.km > 0 && Number.isFinite(goal.at);
 const newer = (a, b) => (validGoal(b) && (!validGoal(a) || b.at > a.at) ? b : a);
@@ -95,11 +98,11 @@ export function mergeWalkState(remote, journal) {
   for (const date of dates) {
     const old = isObject(days[date]) ? days[date] : {};
     const sources = {};
-    for (const [device, value] of Object.entries(isObject(old.sources) ? old.sources : {})) sources[device] = meters(value);
+    for (const [device, value] of Object.entries(isObject(old.sources) ? old.sources : {})) sources[device] = wholeMeters(value);
     // Running totals: a retried upload sends the same number, so max() keeps it once.
-    sources[journal.deviceId] = Math.max(sources[journal.deviceId] || 0, meters(journal.contributions[date]));
+    sources[journal.deviceId] = Math.max(sources[journal.deviceId] || 0, wholeMeters(journal.contributions[date]));
     // Pre-sync distance may exist on several phones; treat it as one shared baseline.
-    const legacyMeters = Math.max(meters(old.legacyMeters), meters(journal.legacyDays[date]));
+    const legacyMeters = Math.max(wholeMeters(old.legacyMeters), wholeMeters(journal.legacyDays[date]));
     const total = legacyMeters + Object.values(sources).reduce((sum, value) => sum + value, 0);
     const dayGoal = newer(validGoal(old.goal) ? old.goal : journal.goals[date], journal.goals[date]) || goal;
     days[date] = { legacyMeters, sources, meters: total, goal: dayGoal, walkingPoints: walkingPoints(total) };

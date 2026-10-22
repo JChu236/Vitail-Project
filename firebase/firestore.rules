@@ -9,7 +9,10 @@ rules_version = '2';
 //    server's clock, and each day's points must match its distance;
 //  - point awards are one record each with a fixed ID and amount, so they
 //    can't be duplicated or inflated;
-//  - claims must match a reward listed in cafes/ and can't overspend the balance;
+//  - place check-ins (dog parks, partner cafes and restaurants) need an arrival
+//    recorded at that place a few minutes earlier, by the server's clock;
+//  - claims must match a reward listed in cafes/; their points are held until
+//    swiped as collected (or released if cancelled), and can't overspend the balance;
 //  - the wallet totals can only move together with an award or claim.
 // What they can't check is whether the GPS distance itself is real.
 service cloud.firestore {
@@ -93,16 +96,16 @@ service cloud.firestore {
     // ---- Awards -------------------------------------------------------------
 
     // Amounts and record IDs for awards the app may create itself: the daily goal
-    // and streak bonuses, plus vet check and council registration points once the
-    // team has approved the matching check-in (see Check-ins below). Venue
-    // check-ins still need a trusted verifier first.
+    // and streak bonuses, vet check and council registration points once the
+    // team has approved the matching check-in (see Check-ins below), and place
+    // check-ins after the minimum stay (see Places below).
     function awardOk(uid, awardId) {
       let a = request.resource.data;
       let w = walletPath(uid);
-      return a.keys().hasOnly(['type', 'points', 'date', 'at', 'tzOffsetMin', 'checkinId', 'cycleId'])
+      return a.keys().hasOnly(['type', 'points', 'date', 'at', 'tzOffsetMin', 'checkinId', 'cycleId', 'venueId'])
         && a.at == request.time && validTz(a.tzOffsetMin)
         && a.date in [dayKey(a.tzOffsetMin, 0), dayKey(a.tzOffsetMin, 1)]
-        && (bonusAwardOk(a, awardId) || checkinAwardOk(uid, a, awardId))
+        && (bonusAwardOk(a, awardId) || checkinAwardOk(uid, a, awardId) || placeAwardOk(uid, a, awardId))
         && getAfter(w).data.get('awarded', 0) == (exists(w) ? get(w).data.get('awarded', 0) : 0) + a.points;
     }
 
@@ -110,7 +113,7 @@ service cloud.firestore {
       let amounts = {'daily_goal': 20, 'streak_7': 20, 'streak_30': 100};
       let ids = {'streak_7': 'streak:7', 'streak_30': 'streak:30'};
       return a.type in amounts && a.points == amounts[a.type]
-        && !('checkinId' in a) && !('cycleId' in a)
+        && !('checkinId' in a) && !('cycleId' in a) && !('venueId' in a)
         && awardId == (a.type == 'daily_goal' ? 'goal:' + a.date : ids[a.type]);
     }
 
@@ -118,10 +121,44 @@ service cloud.firestore {
     function checkinAwardOk(uid, a, awardId) {
       let amounts = {'vet_check': 200, 'council_registration': 300};
       let checkin = /databases/$(database)/documents/users/$(uid)/checkins/$(a.get('checkinId', '-'));
-      return a.type in amounts && a.points == amounts[a.type]
+      return a.type in amounts && a.points == amounts[a.type] && !('venueId' in a)
         && a.checkinId is string && awardId == 'checkin:' + a.checkinId
         && exists(checkin) && get(checkin).data.status == 'approved' && get(checkin).data.type == a.type
         && (a.type != 'council_registration' || a.get('cycleId', '') == get(checkin).data.reference);
+    }
+
+    // ---- Places -------------------------------------------------------------
+
+    // Check-in places: dog parks (and any other places) in places/{placeId}, plus
+    // every partner cafe and restaurant in cafes/{cafeId} (one list, shared with
+    // the Rewards page). Like cafes/, only the team changes places/.
+    // When the app sees the user arrive inside a place's area it records
+    // users/{uid}/visits/{placeId} with the server's time. A check-in (+12, one
+    // a day across all places, ID 'venue:<date>') needs that visit to have started
+    // at least the place's minimum stay before: dog park 5 min, cafe 10,
+    // restaurant 20 (PLACE_TYPES in mobile/src/services/places.js).
+    function placePath(placeId) {
+      return /databases/$(database)/documents/places/$(placeId);
+    }
+
+    // The place or partner venue with this ID, or null.
+    function checkInPlace(placeId) {
+      return exists(placePath(placeId)) ? get(placePath(placeId)).data
+        : exists(cafePath(placeId)) ? get(cafePath(placeId)).data : null;
+    }
+
+    function placeAwardOk(uid, a, awardId) {
+      let minutes = {'dog_park': 5, 'cafe': 10, 'restaurant': 20};
+      let placeId = a.get('venueId', '-');
+      let place = checkInPlace(placeId);
+      let visit = /databases/$(database)/documents/users/$(uid)/visits/$(placeId);
+      return a.type == 'venue_checkin' && a.points == 12 && placeId is string
+        && !('checkinId' in a) && !('cycleId' in a)
+        && awardId == 'venue:' + a.date
+        && place != null && place.get('active', true) == true
+        && place.get('type', 'cafe') in minutes
+        && exists(visit)
+        && request.time >= get(visit).data.startedAt + duration.value(minutes[place.get('type', 'cafe')], 'm');
     }
 
     // ---- Check-ins ----------------------------------------------------------
@@ -203,7 +240,7 @@ service cloud.firestore {
 
     // cafes/{cafeId}: the partner cafes and their rewards, the same list for every
     // account. The team edits them in the Firebase console (or with
-    // firebase/seed-cafes.mjs); the app can only read them. A claim must be for a
+    // firebase/seed-venues.mjs); the app can only read them. A claim must be for a
     // reward listed at an active cafe, at its price and under its name, so the
     // claim code staff see is for the reward that was paid for.
     function cafePath(cafeId) {
@@ -220,22 +257,38 @@ service cloud.firestore {
 
     // ---- Claims -------------------------------------------------------------
 
+    // A new claim puts its points on hold (`held: true`, wallet.held up). Claims
+    // from app versions before holds spend them straight away (wallet.spent up).
     function claimOk(uid, claimId) {
       let c = request.resource.data;
       let w = walletPath(uid);
-      return c.keys().hasOnly(['claimId', 'cafeId', 'cafeName', 'rewardId', 'rewardName', 'points', 'status', 'createdAt', 'collectedAt'])
+      let before = exists(w) ? get(w).data : {};
+      let after = getAfter(w).data;
+      return c.keys().hasOnly(['claimId', 'cafeId', 'cafeName', 'rewardId', 'rewardName', 'points', 'status', 'createdAt', 'collectedAt', 'held'])
         && c.claimId == claimId && claimId.matches('VT[0-9A-Z]{12}') && codeRegistered(uid, claimId, 'claim')
         && microchipVerified(uid)
         && c.status == 'ready' && c.collectedAt == null
         && c.createdAt == request.time
         && c.cafeId is string && c.rewardId is string && exists(cafePath(c.cafeId)) && cafeRewardOk(c)
-        && getAfter(w).data.get('spent', 0) == (exists(w) ? get(w).data.get('spent', 0) : 0) + c.points;
+        && (c.get('held', false) == true
+          ? after.get('held', 0) == before.get('held', 0) + c.points && after.get('spent', 0) == before.get('spent', 0)
+          : !('held' in c) && after.get('spent', 0) == before.get('spent', 0) + c.points);
     }
 
-    function collectOk() {
-      return resource.data.status == 'ready' && request.resource.data.status == 'collected'
-        && request.resource.data.collectedAt == request.time
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'collectedAt']);
+    // Swiping to collect ('collected', the held points become spent) or cancelling
+    // ('cancelled', the held points are released), with the wallet in the same write.
+    // Claims from before holds were already spent, so they can only be collected.
+    function settleOk(uid, claimId, status, timeField) {
+      let r = resource.data;
+      let n = request.resource.data;
+      let w = walletPath(uid);
+      return r.status == 'ready' && n.status == status && n.get(timeField, null) == request.time
+        && n.diff(r).affectedKeys().hasOnly(['status', timeField])
+        && (r.get('held', false) != true
+          ? status == 'collected'
+          : exists(w) && getAfter(w).data.get('lastClaim', '') == claimId
+            && getAfter(w).data.get('held', 0) == get(w).data.get('held', 0) - r.points
+            && getAfter(w).data.get('spent', 0) == get(w).data.get('spent', 0) + (status == 'collected' ? r.points : 0));
     }
 
     // ---- Wallet -------------------------------------------------------------
@@ -246,16 +299,35 @@ service cloud.firestore {
       let after = request.resource.data;
       let awardedUp = after.get('awarded', 0) - before.get('awarded', 0);
       let spentUp = after.get('spent', 0) - before.get('spent', 0);
+      let heldUp = after.get('held', 0) - before.get('held', 0);
       let award = /databases/$(database)/documents/users/$(uid)/awards/$(after.get('lastAward', '-'));
       let claim = /databases/$(database)/documents/users/$(uid)/claims/$(after.get('lastClaim', '-'));
       let summary = /databases/$(database)/documents/users/$(uid)/walkState/summary;
       let walked = exists(summary) ? get(summary).data.get('totalWalkingPoints', 0) : 0;
-      return after.keys().hasOnly(['awarded', 'spent', 'lastAward', 'lastClaim'])
-        && ((awardedUp > 0 && spentUp == 0
-              && !exists(award) && existsAfter(award) && getAfter(award).data.points == awardedUp)
-          || (spentUp > 0 && awardedUp == 0
-              && !exists(claim) && existsAfter(claim) && getAfter(claim).data.points == spentUp
-              && after.get('spent', 0) <= walked + after.get('awarded', 0)));
+      // Spent and held together can't go past what was earned.
+      let withinBalance = after.get('spent', 0) + after.get('held', 0) <= walked + after.get('awarded', 0);
+      return after.keys().hasOnly(['awarded', 'spent', 'held', 'lastAward', 'lastClaim'])
+        && after.get('held', 0) >= 0
+        && (
+          // A point award.
+          (awardedUp > 0 && spentUp == 0 && heldUp == 0
+            && !exists(award) && existsAfter(award) && getAfter(award).data.points == awardedUp)
+          // A new claim putting its points on hold.
+          || (heldUp > 0 && awardedUp == 0 && spentUp == 0 && withinBalance
+            && !exists(claim) && existsAfter(claim) && getAfter(claim).data.points == heldUp
+            && getAfter(claim).data.get('held', false) == true)
+          // A claim from before holds, spending straight away.
+          || (spentUp > 0 && awardedUp == 0 && heldUp == 0 && withinBalance
+            && !exists(claim) && existsAfter(claim) && getAfter(claim).data.points == spentUp)
+          // Swiped as collected: held points become spent.
+          || (heldUp < 0 && spentUp == -heldUp && awardedUp == 0
+            && exists(claim) && get(claim).data.status == 'ready' && get(claim).data.get('held', false) == true
+            && getAfter(claim).data.status == 'collected' && get(claim).data.points == spentUp)
+          // Cancelled: held points released.
+          || (heldUp < 0 && spentUp == 0 && awardedUp == 0
+            && exists(claim) && get(claim).data.status == 'ready' && get(claim).data.get('held', false) == true
+            && getAfter(claim).data.status == 'cancelled' && get(claim).data.points == -heldUp)
+        );
     }
 
     // ---- Paths --------------------------------------------------------------
@@ -274,6 +346,11 @@ service cloud.firestore {
         && (deleting(request.auth.uid)
           || !existsAfter(microchipPath(request.auth.uid))
           || getAfter(microchipPath(request.auth.uid)).data.number != number);
+    }
+
+    match /places/{placeId} {
+      // Public, like cafes/: guests see the list too. Only the team changes it.
+      allow read: if true;
     }
 
     match /cafes/{cafeId} {
@@ -341,6 +418,17 @@ service cloud.firestore {
           || (resource.data.status != 'verified' && !existsAfter(chipPath(resource.data.number))));
       }
 
+      // Arrival at a check-in place, with the server's time (see Places above).
+      // Arriving again starts the visit again.
+      match /visits/{placeId} {
+        allow read: if signedIn(uid);
+        allow create, update: if signedIn(uid) && !deleting(uid)
+          && request.resource.data.keys().hasOnly(['startedAt'])
+          && request.resource.data.startedAt == request.time
+          && checkInPlace(placeId) != null;
+        allow delete: if signedIn(uid);
+      }
+
       match /checkins/{checkinId} {
         allow read: if signedIn(uid);
         allow create: if signedIn(uid) && !deleting(uid) && checkinOk(uid, checkinId);
@@ -350,7 +438,8 @@ service cloud.firestore {
       match /claims/{claimId} {
         allow read: if signedIn(uid);
         allow create: if signedIn(uid) && !deleting(uid) && claimOk(uid, claimId);
-        allow update: if signedIn(uid) && !deleting(uid) && collectOk();
+        allow update: if signedIn(uid) && !deleting(uid)
+          && (settleOk(uid, claimId, 'collected', 'collectedAt') || settleOk(uid, claimId, 'cancelled', 'cancelledAt'));
         allow delete: if signedIn(uid) && deleting(uid);
       }
     }

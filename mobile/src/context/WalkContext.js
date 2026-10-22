@@ -1,12 +1,13 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { Pedometer } from 'expo-sensors';
-import { AUTO_END_READINGS, dayKey, distanceMeters, measureSegment, overSpeedCount, validCoordinate, validFix, walkingPoints, walkStreak } from '../services/walkMath';
+import { AUTO_END_READINGS, dayKey, measureSegment, overSpeedCount, validCoordinate, validFix, walkingPoints, walkStreak } from '../services/walkMath';
 import { awardPoints, dailyActivityPoints, STREAK_BONUSES, STREAK_BONUS_TYPES, streakBonusMessage } from '../services/pointsRules';
 import { mergeRecords, mergeWalks } from '../services/pointsCloudState';
 import { backgroundUpdatesRunning, clearActiveWalk, drainQueuedFixes, isExpoGo, loadActiveWalk, locationProblem, reattachBackgroundTracking, saveActiveWalk, startWalkTracking } from '../services/walkTracker';
-import { CHECKIN_TYPES, checkinAwardId, checkinBlockReason, makeCheckinId, normalizeReference, validReference } from '../services/checkins';
+import { CHECKIN_TYPES, checkinAwardId, checkinBlockReason, makeCheckinId, nextCheckinDate, normalizeReference, validReference } from '../services/checkins';
 import { CODE_TAKEN } from '../services/referenceCodes';
+import { PLACE_TYPES, checkInState } from '../services/places';
 import { notifyWalkAutoEnded } from '../services/notifications';
 import useWalkStorage from './useWalkStorage';
 import useSyncedList from './useSyncedList';
@@ -59,6 +60,7 @@ export function WalkProvider({ children, storageId }) {
   // Speed check: the last accepted fix and how many readings in a row were over 25 km/h.
   const lastAccepted = useRef(null);
   const overSpeed = useRef(0);
+  const goalLockedRef = useRef(false);
   // How the current walk is tracked ('background' / 'foreground'), whether
   // background location was refused, the summary of the walk that just ended,
   // and a location problem to show ('denied' / 'off').
@@ -81,7 +83,10 @@ export function WalkProvider({ children, storageId }) {
     stepSubscription.current?.remove();
   }, []);
 
+  // Once today's goal is met (or its bonus earned), the goal is locked until
+  // tomorrow, so it can't be raised to "un-meet" a goal that's been rewarded.
   function setDailyGoalKm(km) {
+    if (goalLockedRef.current) return;
     storage.setGoal(km, dayKey());
   }
 
@@ -111,13 +116,22 @@ export function WalkProvider({ children, storageId }) {
     return commitReward(event);
   }
 
-  function claimVenueCheckIn(venue, fix) {
+  // Check-in at a dog park, restaurant or cafe: +12 pts, once a day. Needs a
+  // reading inside the place's area after staying the place's minimum time
+  // (`visit` from usePlaceVisits). For signed-in accounts the rules check the
+  // stay again with the server's clock.
+  function claimVenueCheckIn(place, fix, visit, open) {
     if (!ready) return { awarded: 0, reason: 'Points are still loading' };
-    if (typeof venue?.id !== 'string' || !validCoordinate(venue) || !Number.isFinite(venue.radiusMeters) || venue.radiusMeters <= 0
-      || !validFix(fix) || distanceMeters(fix.coords, venue) + fix.coords.accuracy > venue.radiusMeters) {
-      return { awarded: 0, reason: 'A fresh GPS fix inside the venue geofence is required' };
+    const now = Date.now();
+    const fresh = Number.isFinite(fix?.timestamp) && Math.abs(now - fix.timestamp) <= 60000;
+    if (!PLACE_TYPES[place?.type] || typeof place?.id !== 'string' || !validCoordinate(place) || !fresh) {
+      return { awarded: 0, reason: 'We need a fresh location reading at the place.' };
     }
-    return commitReward({ type: 'venue_checkin', id: `venue:${venue.id}:${dayKey()}`, venueId: venue.id, verified: true });
+    const state = checkInState(place, { fix, visit, open, checkedInToday: null, now });
+    if (state.kind !== 'ready') {
+      return { awarded: 0, reason: state.kind === 'waiting' ? 'Stay a little longer to check in.' : "You're not at this place." };
+    }
+    return commitReward({ type: 'venue_checkin', id: `venue:${dayKey()}`, venueId: place.id, verified: true });
   }
 
   // Once the team approves a check-in, add its points (once; the rules check the
@@ -165,6 +179,8 @@ export function WalkProvider({ children, storageId }) {
   const goalKmFor = (date) => days[date]?.goal?.km ?? goalKm;
   const todayGoalKm = goalKmFor(today);
   const { streak, todayActive } = walkStreak(metersByDay, goalKmFor, today);
+  const goalLocked = todayActive || pointRecords.some((r) => r.type === 'daily_goal' && r.date === today);
+  goalLockedRef.current = goalLocked;
 
   // Award the +20 goal bonus once per day, as soon as today's goal is met.
   useEffect(() => {
@@ -233,7 +249,7 @@ export function WalkProvider({ children, storageId }) {
     if (!Number.isFinite(s.startedAt) || !(s.meters > 0)) return;
     const walk = {
       id: `walk:${s.startedAt}`, date: dayKey(s.startedAt), startedAt: s.startedAt, endedAt: Date.now(),
-      seconds: elapsedSeconds(), meters: Math.round(s.meters * 10) / 10, steps: s.steps || 0,
+      seconds: elapsedSeconds(), meters: Math.floor(s.meters), steps: s.steps || 0,
     };
     walkRecords.update((list) => (list.some((w) => w.id === walk.id) ? list : mergeWalks(list, [walk])));
   }
@@ -422,9 +438,10 @@ export function WalkProvider({ children, storageId }) {
     startWalk, stopWalk: () => stopWalk('stopped'), pauseWalk, resumeWalk, pedometerStatus, isPaused: status === 'paused', clearError: () => setError(''),
     trackingMode, backgroundDenied, isExpoGo, endedWalk, dismissEndedWalk: () => setEndedWalk(null), locationIssue, restoredWalk,
     isWalking: status !== 'idle', dailyMeters, dailyPoints: walkingPoints(dailyMeters), streak, todayActive,
-    dailyGoalKm: goalKm, setDailyGoalKm, syncStatus, syncNow,
+    dailyGoalKm: goalKm, setDailyGoalKm, goalLocked, syncStatus, syncNow,
     claimVerifiedReward, claimVenueCheckIn, pointRecords, checkins, checkinsReady: !isGuest && checkinList.ready, checkinsError: checkinList.error, submitCheckin,
-    checkinBlockReason: (type) => checkinBlockReason(type, checkins, pointRecords), walkDays: metersByDay, goalKmFor, walks: walkRecords.items,
+    checkinBlockReason: (type) => checkinBlockReason(type, checkins, pointRecords),
+    nextCheckinDate: (type) => nextCheckinDate(type, checkins, pointRecords), walkDays: metersByDay, goalKmFor, walks: walkRecords.items,
     dailyActivityPoints: dailyActivityPoints(dailyMeters, pointRecords, today),
     dailyGoalPoints: todayRecords.some((r) => r.type === 'daily_goal') ? 20 : 0,
     dailyCheckInPoints: todayRecords.some((r) => r.type === 'venue_checkin') ? 12 : 0,

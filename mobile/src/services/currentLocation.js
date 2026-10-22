@@ -7,9 +7,22 @@ export async function getCurrentLocation() {
   const fail = (code, message) => Object.assign(new Error(message), { code });
   if (Platform.OS === 'web') {
     if (!globalThis.isSecureContext || !navigator.geolocation) throw fail('unavailable', 'This browser can’t share your location.');
-    return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, (error) => reject(error.code === 1
-      ? fail('denied', 'Location permission denied.')
-      : fail('unavailable', 'Couldn’t find your location.')), { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }));
+    const read = (options) => new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, options));
+    try {
+      // A reading up to 10 s old is still current.
+      return await read({ enableHighAccuracy: true, maximumAge: 10000, timeout: 8000 });
+    } catch (error) {
+      if (error.code === 1) throw fail('denied', 'Location permission denied.');
+      // While another watch is running (the check-in timers), browsers only
+      // report a new position when it changes, so a fresh one may never come.
+      // Their latest known position is then where the user still is.
+      try {
+        const latest = await read({ enableHighAccuracy: true, maximumAge: Infinity, timeout: 5000 });
+        return { coords: latest.coords, timestamp: Date.now() };
+      } catch {
+        throw fail('unavailable', 'Couldn’t find your location.');
+      }
+    }
   }
   const permission = await Location.requestForegroundPermissionsAsync();
   if (!permission.granted) throw fail('denied', 'Location permission denied.');

@@ -118,7 +118,7 @@ export function AuthProvider({ children }) {
     try {
       const userDoc = doc(db, 'users', uid);
       await setDoc(userDoc, { deleting: true }, { merge: true });
-      for (const kind of ['awards', 'claims', 'walks', 'checkins']) {
+      for (const kind of ['awards', 'claims', 'walks', 'checkins', 'visits']) {
         const snapshot = await getDocs(collection(db, 'users', uid, kind));
         // Claims and check-ins also free their reference codes (codes/{code}).
         if (kind === 'claims' || kind === 'checkins') {

@@ -12,8 +12,9 @@ without needing paid Cloud Functions:
   (`goal:<date>`, `streak:7`, `streak:30`), a fixed amount (20 / 20 / 100) and
   the server's timestamp, so they can't be duplicated, inflated or back-dated.
   Vet check (+200) and council registration (+300) points are only allowed for a
-  check-in the team has approved (`checkin:<checkinId>`, once each). Venue
-  check-ins can't be created by the app until there's a trusted way to verify them.
+  check-in the team has approved (`checkin:<checkinId>`, once each). Place
+  check-ins (+12, `venue:<date>`, one a day) need an arrival at that place
+  recorded at least its minimum stay earlier (see Check-in places below).
 - **Check-ins** (`users/{uid}/checkins/{code}`): vet check-up and council
   registration requests. Each has its own code (`VC…` vet, `CR…` council) and
   the `reference` number the owner typed. The app can only create them as
@@ -30,7 +31,11 @@ without needing paid Cloud Functions:
   users. Walks don't have codes.
 - **Venues** (`cafes/{cafeId}`): the partner venues and their rewards, the
   same list for every account. Anyone can read them (guests too); only the team
-  can change them, in the console or with `seed-cafes.mjs`.
+  can change them, in the console or with `seed-venues.mjs`.
+- **Check-in places** (`places/{placeId}`) and **arrivals**
+  (`users/{uid}/visits/{placeId}`): anyone can read the places; only the team
+  can change them. An arrival can only be saved with the server's time, so the
+  phone's clock can't shorten the stay.
 - **Claims** (`users/{uid}/claims/{claimId}`): the reward, its price and the
   names must match an active venue in `cafes/`, and the balance can't go below zero. Collecting can only change a claim
   from `ready` to `collected`, once. Claims can't be deleted.
@@ -56,7 +61,9 @@ saved as `users/{uid}/checkins/{checkinId}` with `status: "pending"`. To review:
    looked up in `codes/{code}`, then found under `users/{uid}/claims/{code}`.
 2. Check the reference with the vet clinic or council.
 3. Edit the `status` field to `approved` (or `rejected`). Optionally add a
-   string field `reviewNote` with a short reason; the owner sees it in History.
+   string field `reviewNote` with a short reason, and a timestamp field
+   `reviewedAt` with today's date; the owner sees both in History (without
+   `reviewedAt`, History shows when the app added the points as the approval date).
 4. That's it. Next time the owner opens the app it adds the points (+200 or
    +300) and shows them in History → Check-ins. The rules only allow this for an
    approved check-in, once.
@@ -80,7 +87,7 @@ in **Dog Profile**. It's saved as `users/{uid}/verification/microchip` with
 Once `verified` the owner can't change it. If an owner needs a confirmed ID
 changed, edit or delete the record in the console (and its `microchips/{id}`).
 
-## Partner venues (cafes)
+## Partner venues (cafes and restaurants)
 
 The Rewards screen lists the venues in the `cafes` collection, nearest first
 (open ones at the top), and each opens its own page with its rewards. Every
@@ -91,7 +98,8 @@ account sees the same list, and changes show in the app straight away.
 1. Firebase console → Project settings → **Service accounts** → **Generate new
    private key**. It's free. Save it outside the project, or name it
    `something-service-account.json` (ignored by git). Never commit it.
-2. `cd firebase && npm install && node seed-cafes.mjs --key <path-to-key>.json`
+2. `cd firebase && npm install && node seed-venues.mjs --key <path-to-key>.json`
+   (loads the venues and the check-in places; `--only cafes` or `--only places` for one)
 
 Running it again only adds venues that aren't there yet; `--overwrite` replaces
 them all with the file's version (undoing console edits).
@@ -100,7 +108,8 @@ them all with the file's version (undoing console edits).
 
 | Field | Example |
 |---|---|
-| `name` | `"Cafe1"` |
+| `name` | `"Cafe1 (Mock Data)"` |
+| `type` | `"cafe"` or `"restaurant"` (sets the icon shown until there's a photo) |
 | `description` | `"Dog-friendly cafe with outdoor seating."` |
 | `address` | `"Union House, University of Melbourne, Parkville VIC 3010"` |
 | `latitude`, `longitude` (numbers) | `-37.7983`, `144.961`: claims must be within 150 m |
@@ -114,6 +123,43 @@ Reward `points` must be a whole number (an integer in the console). Claims are
 checked against the price and name saved here, so a change applies to the next
 claim. Photos have to be links to images hosted elsewhere: Firebase Storage
 uploads need the paid plan.
+
+## Check-in places (dog parks, restaurants, cafes)
+
+**Check in** (from Home) lists the places in the `places` collection, open ones
+first, then nearest (5 at a time). As soon as the app sees the user inside a
+place's area (while Vitail is open on any screen, or during a walk) it starts a
+timer; after the minimum stay they can check in for +12 pts (one check-in a day
+across all places):
+
+| Type (`type`) | Minimum stay | Area |
+|---|---|---|
+| `dog_park` | 5 min | The park's own `radius` (parks vary in size; 150 m if not set) |
+| `cafe` | 10 min | 80 m |
+| `restaurant` | 20 min | 80 m |
+
+The arrival is saved in `users/{uid}/visits/{placeId}` with the server's time,
+and the rules only accept the check-in once the stay has passed by that clock.
+The times are in `firestore.rules` (placeAwardOk) and
+`mobile/src/services/places.js` (PLACE_TYPES); change both together.
+
+**Loading:** `seed-venues.mjs` (see Partner venues above) also loads the mock
+places from `mobile/src/data/places.json`. With the `cafes` already loaded:
+`node seed-venues.mjs --key <key>.json --only places`.
+
+**Editing:** Firestore Database → Data → `places` → a place:
+
+| Field | Example |
+|---|---|
+| `name` | `"Dog Park A (Mock Data)"` |
+| `type` | `"dog_park"`, `"restaurant"` or `"cafe"` |
+| `address`, `description` | Shown on the list |
+| `latitude`, `longitude` (numbers) | The centre of the place |
+| `radius` (number, metres) | Dog parks only: how far from the centre counts as in the park (20–1000). Restaurants and cafes always use 80 m |
+| `hours` | Same as venues: `mon` … `sun`, `{ open, close }` or `null`; check-ins only while open |
+| `alwaysOpen` | `true` for a restaurant or cafe that never closes. Dog parks are open all the time unless `hours` is set (e.g. a gated park) |
+| `venueId` (optional) | The partner venue in `cafes` whose rewards to show on this place's page. Not needed when both have the same ID (like the mock restaurants). Dog parks never show rewards |
+| `active` | `false` hides the place and stops check-ins there |
 
 ## Publishing changes
 

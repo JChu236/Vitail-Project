@@ -5,6 +5,7 @@ import LoadingScreen from './src/screens/LoadingScreen';
 import DogSetupScreen from './src/screens/DogSetupScreen';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { WalkProvider } from './src/context/WalkContext';
+import { PlaceVisitsProvider } from './src/context/PlaceVisitsContext';
 import { RewardProvider } from './src/context/RewardContext';
 import { DogProfileProvider } from './src/context/DogProfileContext';
 import { SettingsProvider } from './src/context/SettingsContext';
@@ -42,8 +43,11 @@ function Gate() {
         ) : (
           <WalkProvider key={storageId} storageId={storageId}>
             <RewardProvider storageId={storageId}>
-              <NotificationScheduler />
-              <AppNavigator />
+              {/* Check-in timers start by themselves on any screen. */}
+              <PlaceVisitsProvider>
+                <NotificationScheduler />
+                <AppNavigator />
+              </PlaceVisitsProvider>
             </RewardProvider>
           </WalkProvider>
         )}

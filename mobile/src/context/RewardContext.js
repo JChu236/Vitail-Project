@@ -1,5 +1,5 @@
 import { createContext, useContext, useRef } from 'react';
-import { mergeClaims, spentPoints } from '../services/pointsCloudState';
+import { heldPoints, mergeClaims, spentPoints } from '../services/pointsCloudState';
 import { CODE_TAKEN, makeReferenceCode } from '../services/referenceCodes';
 import { useWalk } from './WalkContext';
 import { useDogProfile } from './DogProfileContext';
@@ -23,9 +23,13 @@ export function RewardProvider({ children, storageId }) {
   const claiming = useRef(false);
   const claims = list.items;
   const ready = list.ready && walkReady;
-  // Points are spent the moment a claim is made, so a claim can't be made twice with the same points.
+  // Claiming puts a reward's points on hold; they're only spent once it's swiped
+  // as collected (or released if the claim is cancelled). The balance counts
+  // spent points only; held points can't be used for another reward.
   const spent = spentPoints(claims);
+  const held = heldPoints(claims);
   const balance = Math.max(0, earnedPoints - spent);
+  const available = Math.max(0, balance - held);
 
   // Resolves with the new claim once it's saved (for signed-in accounts, once the
   // server has accepted it). Throws with a message to show if it can't be made.
@@ -45,9 +49,10 @@ export function RewardProvider({ children, storageId }) {
 
     // One claim at a time, so two quick taps can't overspend.
     if (claiming.current) throw new Error('Already claiming a reward…');
-    const available = earnedPoints - spentPoints(list.itemsRef.current);
-    if (reward.points > available) {
-      throw new Error(`Not enough points: ${reward.name} needs ${reward.points} pts and you have ${Math.max(0, available)} pts.`);
+    const current = list.itemsRef.current;
+    const free = earnedPoints - spentPoints(current) - heldPoints(current);
+    if (reward.points > free) {
+      throw new Error(`Not enough points: ${reward.name} needs ${reward.points} pts and you have ${Math.max(0, free)} pts free.`);
     }
 
     claiming.current = true;
@@ -87,6 +92,15 @@ export function RewardProvider({ children, storageId }) {
     });
   }
 
+  // Not collecting it after all: the held points go back to the balance.
+  function cancelClaim(claimId) {
+    list.update((previous) => {
+      const target = previous.find((claim) => claim.claimId === claimId);
+      if (!target || target.status !== 'ready') return previous;
+      return mergeClaims(previous, [{ ...target, status: 'cancelled', cancelledAt: new Date().toISOString() }]);
+    });
+  }
+
   function getClaim(claimId) {
     return claims.find((claim) => claim.claimId === claimId) || null;
   }
@@ -99,10 +113,13 @@ export function RewardProvider({ children, storageId }) {
         claims,
         createClaim,
         markCollected,
+        cancelClaim,
         getClaim,
         balance,
         spentPoints: spent,
-        canAfford: (points) => ready && points <= balance,
+        heldPoints: held,
+        available,
+        canAfford: (points) => ready && points <= available,
       }}
     >
       {children}
