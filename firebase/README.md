@@ -143,15 +143,23 @@ and the rules only accept the check-in once the stay has passed by that clock.
 The times are in `firestore.rules` (placeAwardOk) and
 `mobile/src/services/places.js` (PLACE_TYPES); change both together.
 
-**Loading:** `seed-venues.mjs` (see Partner venues above) also loads the mock
-places from `mobile/src/data/places.json`. With the `cafes` already loaded:
-`node seed-venues.mjs --key <key>.json --only places`.
+**Loading:** `seed-venues.mjs` (see Partner venues above) also loads the dog
+parks and dog beaches in `mobile/src/data/places.json` (real places around
+Melbourne). With the `cafes` already loaded:
+`node seed-venues.mjs --key <key>.json --only places`. Add `--prune` to also
+remove places that are no longer in the file.
+
+**Radius for each park:** worked out from the park's outline in OpenStreetMap.
+The circle reaches the park's furthest edge, but for long, thin parks it's
+capped at 1.6 × the radius of a circle with the park's area, so it doesn't take
+in streets well beyond the park. Dog beaches span the beach's length.
 
 **Editing:** Firestore Database → Data → `places` → a place:
 
 | Field | Example |
 |---|---|
-| `name` | `"Dog Park A (Mock Data)"` |
+| `name` | `"Footscray Park"` |
+| `label` (optional) | Shown instead of "Dog park", e.g. `"Dog beach"` |
 | `type` | `"dog_park"`, `"restaurant"` or `"cafe"` |
 | `address`, `description` | Shown on the list |
 | `latitude`, `longitude` (numbers) | The centre of the place |

@@ -8,7 +8,7 @@ const distance = toUrl((await read('../src/services/rewardDistance.js')).replace
 const cafesUrl = toUrl((await read('../src/services/cafes.js')).replace("'./rewardDistance'", JSON.stringify(distance)));
 const source = (await read('../src/services/places.js')).replace("'./walkMath'", JSON.stringify(math)).replace("'./cafes'", JSON.stringify(cafesUrl));
 const {
-  PLACE_TYPES, VISIT_GAP_MS, checkInPlaces, checkInState, formatRemaining, geofence, normalizePlace, placesFromMap, rewardsVenueFor, updateVisits,
+  PLACE_TYPES, VISIT_GAP_MS, checkInPlaces, checkInState, formatRemaining, geofence, normalizePlace, placeLabel, placesFromMap, rewardsVenueFor, updateVisits,
 } = await import(toUrl(source));
 const { cafesByDistance, cafesFromMap } = await import(cafesUrl);
 const { pageOf } = await import(toUrl(await read('../src/services/historyGroups.js')));
@@ -95,10 +95,11 @@ test('a place document is checked before it is shown', () => {
 
 test('one shared list: dog parks from places, every partner cafe and restaurant from the venues', () => {
   const parks = placesFromMap(bundled.places);
-  assert.ok(parks.length > 5 && parks.every((p) => p.type === 'dog_park'), 'places.json holds only dog parks');
+  assert.ok(parks.length >= 10 && parks.every((p) => p.type === 'dog_park'), 'places.json holds only dog parks');
   const all = checkInPlaces(parks, venues);
   assert.equal(all.length, parks.length + venues.length);
-  assert.ok(all.every((p) => p.name.endsWith(' (Mock Data)')));
+  assert.ok(parks.every((p) => !p.name.includes('Mock Data')), 'real parks, no mock ones');
+  assert.ok(venues.every((v) => v.name.endsWith(' (Mock Data)')), 'partner venues are still mock data');
   // Every partner venue, with the same name, hours and location as on the Rewards page.
   for (const venue of venues) {
     const place = all.find((p) => p.id === venue.id);
@@ -113,7 +114,7 @@ test('one shared list: dog parks from places, every partner cafe and restaurant 
   assert.ok(!checkInPlaces([], [{ ...venues[0], active: false }]).length);
 });
 
-test('the check-in list: open ones first then nearest, 10 at a time; one of each type at the test spot', () => {
+test('the check-in list: open ones first then nearest, 10 at a time; the partner cafe and restaurant at the test spot', () => {
   const all = checkInPlaces(placesFromMap(bundled.places), venues);
   // Thursday 8 am: restaurants aren't open yet, so they go after open places.
   const sorted = cafesByDistance(all, fix(0), new Date(2026, 9, 22, 8));
@@ -122,9 +123,9 @@ test('the check-in list: open ones first then nearest, 10 at a time; one of each
   assert.ok(sorted.slice(firstClosed).some((p) => p.type === 'restaurant'));
   assert.equal(sorted.find((p) => p.type === 'dog_park').status.label, 'Open 24 hours');
   // 10 at a time: closest 10, then the last 10 of the 23.
-  assert.deepEqual([pageOf(sorted, 0).items.length, pageOf(sorted, 10).start, pageOf(sorted, 20).start], [10, 10, 13]);
+  assert.deepEqual([pageOf(sorted, 0).items.length, pageOf(sorted, 10).start, pageOf(sorted, 20).start], [10, 10, all.length - 10]);
   const here = all.filter((p) => geofence(p, fix(0)).inside).map((p) => p.id).sort();
-  assert.deepEqual(here, ['dog-park-a', 'paws-and-brew', 'restaurant-a']);
+  assert.deepEqual(here, ['paws-and-brew', 'restaurant-a']);
 });
 
 test('Claim a reward on a check-in page: only partners with rewards, never dog parks', () => {
@@ -140,4 +141,26 @@ test('Claim a reward on a check-in page: only partners with rewards, never dog p
   assert.equal(rewardsVenueFor(other, venues), null, 'not a partner');
   const linked = normalizePlace('cafe-y', { name: 'Y', type: 'cafe', latitude: 0, longitude: 0, venueId: 'paws-and-brew' });
   assert.equal(rewardsVenueFor(linked, venues).id, 'paws-and-brew');
+});
+
+test('real dog parks and beaches: sized from their outlines, beaches labelled "Dog beach"', () => {
+  const parks = placesFromMap(bundled.places);
+  const byId = Object.fromEntries(parks.map((p) => [p.id, p]));
+  const radii = Object.fromEntries(parks.map((p) => [p.id, p.radius]));
+  assert.deepEqual(radii, {
+    'altona-dog-beach': 250, 'brighton-dog-beach': 250, 'footscray-park': 400, 'ruffey-lake-park': 740,
+    'fritsch-holzer-park': 280, 'victoria-park-abbotsford': 150, 'princes-park-caulfield': 310,
+    'green-gully-reserve': 740, 'gardiners-reserve': 320, 'egan-reserve': 180,
+  });
+  assert.deepEqual(parks.filter((p) => p.label === 'Dog beach').map((p) => p.id).sort(), ['altona-dog-beach', 'brighton-dog-beach']);
+  assert.equal(placeLabel(byId['altona-dog-beach']), 'Dog beach');
+  assert.equal(placeLabel(byId['footscray-park']), 'Dog park');
+  assert.ok(parks.every((p) => p.alwaysOpen), 'public parks: open all the time');
+  // Within Melbourne, and each one's own area works: inside at its centre, outside just past its radius.
+  for (const park of parks) {
+    assert.ok(park.latitude < -37.6 && park.latitude > -38.1 && park.longitude > 144.7 && park.longitude < 145.3, park.id);
+    const at = (metersNorth) => ({ coords: { latitude: park.latitude + metersNorth / 111195, longitude: park.longitude, accuracy: 10 } });
+    assert.equal(geofence(park, at(0)).inside, true, park.id);
+    assert.equal(geofence(park, at(park.radius + 20)).inside, false, park.id);
+  }
 });

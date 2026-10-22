@@ -12,8 +12,10 @@ import usePlaceCheckIn, { checkInLocationHelp } from '../hooks/usePlaceCheckIn';
 import { CHECKIN_TYPES, nextCheckinLabel } from '../services/checkins';
 import { cafesByDistance } from '../services/cafes';
 import { pageOf } from '../services/historyGroups';
-import { CHECKIN_POINTS, PLACE_TYPES, formatRemaining } from '../services/places';
+import { CHECKIN_POINTS, PLACE_TYPES, formatRemaining, placeLabel } from '../services/places';
 import { formatDistance } from '../services/rewardDistance';
+import { backgroundCheckinsAllowed, requestBackgroundCheckins } from '../services/checkinTracker';
+import { backgroundSupported } from '../services/walkTracker';
 import { COLORS } from '../theme/colors';
 
 // Places to check in at, in two groups: vet & council (reference number,
@@ -40,9 +42,12 @@ export default function CheckInsScreen({ navigation }) {
   // Each visit to this page starts with the closest 10 again; coming back from a
   // place's page keeps the list as it was.
   const openedPlace = useRef(false);
+  // Whether timers can keep going in the background ("Allow all the time").
+  const [backgroundOn, setBackgroundOn] = useState(true);
   useFocusEffect(useCallback(() => {
     if (!openedPlace.current) setPageStart(0);
     openedPlace.current = false;
+    if (backgroundSupported) backgroundCheckinsAllowed().then(setBackgroundOn);
   }, []));
 
   function status(type) {
@@ -140,6 +145,17 @@ export default function CheckInsScreen({ navigation }) {
           </View>
         )}
 
+        {backgroundSupported && !backgroundOn ? (
+          <View style={styles.backgroundNote}>
+            <Text style={styles.locationNoteText}>
+              Keep timers going when Vitail is in the background: allow location "All the time".
+            </Text>
+            <Pressable onPress={() => requestBackgroundCheckins().then(setBackgroundOn)} accessibilityRole="button" hitSlop={8}>
+              <Text style={styles.retry}>Turn on</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         {!location.fix ? (
           <View style={styles.locationNote} accessibilityLiveRegion="polite">
             <Text style={styles.locationNoteText}>
@@ -227,7 +243,7 @@ function PlaceCard({ place, state, onPress }) {
       <View style={styles.rowCopy}>
         <Text style={styles.rowTitle} numberOfLines={2}>{place.name}</Text>
         <Text style={styles.rowCaption} numberOfLines={1}>
-          {type.label}{' · '}
+          {placeLabel(place)}{' · '}
           <Text style={place.status.open ? styles.openNow : null}>
             {place.status.open ? 'Open now' : place.status.open === false ? 'Closed' : 'Hours not listed'}
           </Text>
@@ -273,6 +289,7 @@ const styles = StyleSheet.create({
   locationNote: { backgroundColor: COLORS.card, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11, gap: 6, marginBottom: 10 },
   locationNoteText: { color: COLORS.ink, fontSize: 13, lineHeight: 18 },
   retry: { color: COLORS.primary, fontSize: 13, fontWeight: '800' },
+  backgroundNote: { backgroundColor: COLORS.secondarySoft, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11, gap: 6, marginBottom: 10 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
   filter: {
     minHeight: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center',

@@ -60,6 +60,23 @@ Background tracking works only in development and store builds, not Expo Go:
 2. **Check it keeps tracking:** lock the phone and walk. On Android a "Walk in progress" notification stays while tracking. Reopen the app, and the walk and route include the time the phone was locked.
 3. **If background location is refused:** walks still work while the app is open, and the Map tab explains how to allow it.
 
+## Check-in timers in the background
+
+Check-in timers (dog parks, cafes, restaurants) keep going while Vitail is in
+the background, as long as it hasn't been swiped away. This only works in
+development and store builds, with location set to "All the time" (the Check in
+page has a **Turn on** button for this).
+
+- **When it runs:** Android only lets a background location watch start while
+  the app is open. So it starts as soon as it's useful (a timer is running, or
+  you're within 500 m of a place, and you haven't checked in today), then
+  carries on when you switch away. Android shows a "Check-in timer on"
+  notification while it runs.
+- **When it stops:** after you check in, when you're no longer near a place,
+  after 2 hours, or when the app is swiped away.
+- **Files:** `src/services/checkinTracker.js` and `src/tasks/checkinLocationTask.js`,
+  used by `src/context/PlaceVisitsContext.js`.
+
 ## Files
 
 - **Map tab:** `src/screens/MapScreen.js`. It shows the map, stats, pace, location messages, GPS readiness and the walk-end summary.

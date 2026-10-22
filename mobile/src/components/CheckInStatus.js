@@ -21,8 +21,8 @@ export default function CheckInStatus({ place, state, statusLabel, checking, mes
       ) : state.kind === 'away' ? (
         <Text style={styles.muted}>
           {state.imprecise ? 'Waiting for a more precise location…'
-            : state.meters == null ? `Get within ${place.radius} m to check in.`
-              : `You're ${formatDistance(state.meters)} away. Get within ${place.radius} m to check in.`}
+            : state.meters == null ? 'Get closer to check in.'
+              : `You're ${formatDistance(state.meters)} away. Get closer to check in.`}
         </Text>
       ) : state.kind === 'waiting' ? (
         <View style={styles.waiting} accessibilityLiveRegion="polite">

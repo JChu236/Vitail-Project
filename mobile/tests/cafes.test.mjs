@@ -121,6 +121,8 @@ test('the bundled venue list is valid, labelled as mock data, and its first 3 ke
 test('walking time and directions', () => {
   assert.equal(walkingTime(480), 'about 6 min walk');
   assert.equal(walkingTime(10), 'about 1 min walk');
+  assert.equal(walkingTime(12080), 'about 2 h 31 min walk');
+  assert.equal(walkingTime(9600), 'about 2 h walk');
   assert.equal(walkingTime(NaN), '');
   assert.equal(directionsUrl({ latitude: -37.8, longitude: 144.96 }), 'https://www.google.com/maps/dir/?api=1&destination=-37.8,144.96');
 });
