@@ -56,7 +56,7 @@ export function dailyActivityPoints(meters, records, date) {
 }
 
 // Only call for completed goals or verified events; timestamps are assigned locally.
-// Production verification must come from a trusted backend, not a client boolean.
+// `verified` is only the app's own check: firebase/firestore.rules checks every award again on the server.
 export function awardPoints(records, event, now = Date.now()) {
   const reject = reason => ({ records, awarded: 0, reason });
   if (!Number.isFinite(now) || !event || !AMOUNTS[event.type] || typeof event.id !== 'string' || !event.id.trim()) return reject('Invalid reward');
