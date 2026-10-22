@@ -16,6 +16,8 @@ export default function SwipeToConfirm({
 }) {
   const [trackWidth, setTrackWidth] = useState(0);
   const [completing, setCompleting] = useState(false);
+  // Animated on the JS side (useNativeDriver: false): the copper fill behind the
+  // circle animates its width, which Android's native animation driver can't do.
   const slideX = useRef(new Animated.Value(0)).current;
   const maxSlideRef = useRef(0);
   const completingRef = useRef(false);
@@ -40,7 +42,7 @@ export default function SwipeToConfirm({
     setCompletionState(false);
     Animated.spring(slideX, {
       toValue: 0,
-      useNativeDriver: true,
+      useNativeDriver: false,
       friction: 7,
       tension: 80,
     }).start();
@@ -54,7 +56,7 @@ export default function SwipeToConfirm({
     Animated.timing(slideX, {
       toValue: slideDistance,
       duration: 180,
-      useNativeDriver: true,
+      useNativeDriver: false,
     }).start(({ finished }) => {
       if (finished) {
         // onComplete may return a promise; if it fails, let the user try again.

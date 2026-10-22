@@ -18,11 +18,18 @@ export function nextStreakBonus(records) {
   return STREAK_BONUSES.find((bonus) => !records.some((r) => r.type === bonus.type)) || null;
 }
 
-// Streak card message while a bonus is still to be earned: at the halfway point,
-// in the last 2 days, and on the day it's earned. Null means show the usual caption.
+// Streak card message: on the day the streak reaches 7 or 30 (when that bonus is
+// earned), and while the next unearned bonus is coming up (halfway, then the last
+// 2 days), a cheer for reaching 7 or 30 days again once that bonus is used, and a
+// nudge to start one at 0 days. Null means show the usual caption. A bonus added late (e.g. the app first
+// sees a 10-day streak) isn't announced, because the streak didn't hit 7 today.
 export function streakBonusMessage(streak, records, today) {
-  const earnedToday = STREAK_BONUSES.find((b) => records.some((r) => r.type === b.type && r.date === today));
-  if (earnedToday) return `${earnedToday.days}-day bonus earned: +${earnedToday.points} pts`;
+  const hitToday = STREAK_BONUSES.find((b) => streak === b.days && records.some((r) => r.type === b.type && r.date === today));
+  if (hitToday) return `${hitToday.days}-day streak! +${hitToday.points} pts bonus earned`;
+  // Reaching 7 or 30 again after that bonus was already earned: still worth a cheer.
+  if (streak === 7) return 'One week strong! 7 days in a row';
+  if (streak === 30) return '30 days in a row! A whole month of walks';
+  if (streak === 0) return "Hit today's goal to start a streak!";
   const bonus = nextStreakBonus(records);
   if (!bonus || streak >= bonus.days) return null;
   const left = bonus.days - streak;
