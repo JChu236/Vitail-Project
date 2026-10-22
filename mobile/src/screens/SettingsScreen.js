@@ -253,6 +253,8 @@ export default function SettingsScreen({ navigation }) {
 
         <Text style={styles.sectionLabel}>SUPPORT</Text>
         <View style={styles.card}>
+          <LinkRow icon="map-outline" label="App tour" onPress={() => navigation.navigate('Walkthrough')} />
+          <View style={styles.divider} />
           <LinkRow icon="help-circle-outline" label="Help & FAQ" onPress={() => openLink(LINKS.help)} />
           <View style={styles.divider} />
           <LinkRow icon="lock-closed-outline" label="Privacy policy" onPress={() => openLink(LINKS.privacy)} />

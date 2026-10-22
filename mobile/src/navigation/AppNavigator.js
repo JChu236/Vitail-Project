@@ -21,6 +21,8 @@ import CheckInsScreen from '../screens/CheckInsScreen';
 import CheckInFormScreen from '../screens/CheckInFormScreen';
 import CafeScreen from '../screens/CafeScreen';
 import PlaceScreen from '../screens/PlaceScreen';
+import WalkthroughScreen from '../screens/WalkthroughScreen';
+import useWalkthroughDue from '../hooks/useWalkthrough';
 
 const Tab = createBottomTabNavigator();
 const RootStack = createNativeStackNavigator();
@@ -94,8 +96,27 @@ function useShowAutoEndedWalk() {
   }, [endedWalk]);
 }
 
+// The app tour, once, the first time the app opens after signing up (or as a guest).
+function useShowWalkthrough() {
+  const due = useWalkthroughDue();
+  const shown = useRef(false);
+  useEffect(() => {
+    if (!due || shown.current) return undefined;
+    const open = () => {
+      if (!navigationRef.isReady()) return false;
+      shown.current = true;
+      navigationRef.navigate('Walkthrough');
+      return true;
+    };
+    if (open()) return undefined;
+    const timer = setInterval(() => { if (open()) clearInterval(timer); }, 200);
+    return () => clearInterval(timer);
+  }, [due]);
+}
+
 export default function AppNavigator() {
   useShowAutoEndedWalk();
+  useShowWalkthrough();
   return (
     <NavigationContainer ref={navigationRef}>
       <RootStack.Navigator screenOptions={{ headerShown: false }}>
@@ -105,6 +126,7 @@ export default function AppNavigator() {
         <RootStack.Screen name="CheckInForm" component={CheckInFormScreen} />
         <RootStack.Screen name="Cafe" component={CafeScreen} />
         <RootStack.Screen name="Place" component={PlaceScreen} />
+        <RootStack.Screen name="Walkthrough" component={WalkthroughScreen} options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <RootStack.Screen
           name="DogProfile"
           component={DogProfileScreen}
