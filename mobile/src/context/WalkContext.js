@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { Pedometer } from 'expo-sensors';
 import { AUTO_END_READINGS, dayKey, measureSegment, overSpeedCount, validCoordinate, validFix, walkingPoints, walkStreak } from '../services/walkMath';
@@ -11,11 +11,16 @@ import { PLACE_TYPES, checkInState } from '../services/places';
 import { notifyWalkAutoEnded } from '../services/notifications';
 import useWalkStorage from './useWalkStorage';
 import useCloudLedger from './useCloudLedger';
+import { useStableActions, useStableValue } from './stableValue';
 
 const sortAwards = (list) => [...list].sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1));
 const sortCheckins = (list) => [...list].sort((x, y) => y.submittedAt - x.submittedAt);
 
 const WalkContext = createContext(null);
+// The walk in progress (distance, time, route) and the latest GPS position. Kept
+// apart from WalkContext because they change every second during a walk, and
+// only the Map and the check-in timers need them (see useWalkLive).
+const WalkLiveContext = createContext(null);
 const emptySession = () => ({ meters: 0, startedAt: null, seconds: 0, steps: 0, path: [] });
 
 export function WalkProvider({ children, storageId }) {
@@ -85,14 +90,16 @@ export function WalkProvider({ children, storageId }) {
     walkRecords.syncNow();
   }
 
-  function commitReward(event) {
+  // `onRejected` is called if the server later refuses the award (Firestore then
+  // takes it back off the list).
+  function commitReward(event, onRejected) {
     // awardPoints checks the limits against the latest ledger, including other phones' awards.
     let outcome = { awarded: 0, reason: null };
     points.update((records) => {
       const result = awardPoints(records, event);
       outcome = { awarded: result.awarded, reason: result.reason };
       return result.awarded ? result.records : records;
-    });
+    }, onRejected);
     return outcome;
   }
 
@@ -108,8 +115,8 @@ export function WalkProvider({ children, storageId }) {
   // Check-in at a dog park, restaurant or cafe: +12 pts, once a day. Needs a
   // reading inside the place's area after staying the place's minimum time
   // (`visit` from usePlaceVisits). For signed-in accounts the rules check the
-  // stay again with the server's clock.
-  function claimVenueCheckIn(place, fix, visit, open) {
+  // stay again with the server's clock; `onRejected` is called if it doesn't agree.
+  function claimVenueCheckIn(place, fix, visit, open, onRejected) {
     if (!ready) return { awarded: 0, reason: 'Points are still loading' };
     const now = Date.now();
     const fresh = Number.isFinite(fix?.timestamp) && Math.abs(now - fix.timestamp) <= 60000;
@@ -120,7 +127,7 @@ export function WalkProvider({ children, storageId }) {
     if (state.kind !== 'ready') {
       return { awarded: 0, reason: state.kind === 'waiting' ? 'Stay a little longer to check in.' : "You're not at this place." };
     }
-    return commitReward({ type: 'venue_checkin', id: `venue:${dayKey()}`, venueId: place.id, verified: true });
+    return commitReward({ type: 'venue_checkin', id: `venue:${dayKey()}`, venueId: place.id, verified: true }, onRejected);
   }
 
   // Once the team approves a check-in, add its points (once; the rules check the
@@ -158,15 +165,19 @@ export function WalkProvider({ children, storageId }) {
   }
 
   // date -> meters across every phone; days from other phones come from the cloud copy.
-  const metersByDay = {};
-  for (const [date, day] of Object.entries(days)) {
-    if (Number.isFinite(day?.meters) && day.meters > 0) metersByDay[date] = day.meters;
-  }
+  // Worked out again only when the walk days change, not on every timer tick.
+  const metersByDay = useMemo(() => {
+    const result = {};
+    for (const [date, day] of Object.entries(days)) {
+      if (Number.isFinite(day?.meters) && day.meters > 0) result[date] = day.meters;
+    }
+    return result;
+  }, [days]);
   const dailyMeters = metersByDay[today] || 0;
   dailyMetersRef.current = dailyMeters;
-  const goalKmFor = (date) => days[date]?.goal?.km ?? goalKm;
+  const goalKmFor = useCallback((date) => days[date]?.goal?.km ?? goalKm, [days, goalKm]);
   const todayGoalKm = goalKmFor(today);
-  const { streak, todayActive } = walkStreak(metersByDay, goalKmFor, today);
+  const { streak, todayActive } = useMemo(() => walkStreak(metersByDay, goalKmFor, today), [metersByDay, goalKmFor, today]);
   const goalLocked = todayActive || pointRecords.some((r) => r.type === 'daily_goal' && r.date === today);
   goalLockedRef.current = goalLocked;
 
@@ -418,31 +429,61 @@ export function WalkProvider({ children, storageId }) {
     } catch (e) { fail(e.message || 'Unable to start location tracking.'); }
   }
 
-  const todayRecords = pointRecords.filter((r) => r.date === today);
   // One status for the Home screen: the least-synced of walks and points.
   const SYNC_ORDER = ['error', 'syncing', 'pending', 'synced', 'local'];
   const syncStatus = [storage.syncStatus, points.syncStatus, walkRecords.syncStatus].sort((a, b) => SYNC_ORDER.indexOf(a) - SYNC_ORDER.indexOf(b))[0];
-  return <WalkContext.Provider value={{ ready, status, error: error || storage.error || points.error || walkRecords.error, session, position,
-    startWalk, stopWalk: () => stopWalk('stopped'), pauseWalk, resumeWalk, pedometerStatus, isPaused: status === 'paused', clearError: () => setError(''),
-    trackingMode, backgroundDenied, isExpoGo, endedWalk, dismissEndedWalk: () => setEndedWalk(null), locationIssue, restoredWalk,
-    isWalking: status !== 'idle', dailyMeters, dailyPoints: walkingPoints(dailyMeters), streak, todayActive,
-    dailyGoalKm: goalKm, setDailyGoalKm, goalLocked, syncStatus, syncNow,
-    claimVerifiedReward, claimVenueCheckIn, pointRecords, checkins, checkinsReady: checkinList.ready, checkinsError: checkinList.error, submitCheckin,
-    checkinBlockReason: (type) => checkinBlockReason(type, checkins, pointRecords),
-    nextCheckinDate: (type) => nextCheckinDate(type, checkins, pointRecords), walkDays: metersByDay, goalKmFor, walks: walkRecords.items,
-    dailyActivityPoints: dailyActivityPoints(dailyMeters, pointRecords, today),
-    dailyGoalPoints: todayRecords.some((r) => r.type === 'daily_goal') ? 20 : 0,
-    dailyCheckInPoints: todayRecords.some((r) => r.type === 'venue_checkin') ? 12 : 0,
-    dailyVerificationPoints: todayRecords.filter((r) => ['vet_check', 'council_registration'].includes(r.type)).reduce((sum, r) => sum + r.points, 0),
-    dailyStreakBonusPoints: todayRecords.filter((r) => STREAK_BONUS_TYPES.includes(r.type)).reduce((sum, r) => sum + r.points, 0),
-    streakMessage: streakBonusMessage(streak, pointRecords, today),
-    totalPoints: Object.values(metersByDay).reduce((sum, meters) => sum + walkingPoints(meters), 0)
-      + pointRecords.reduce((sum, r) => sum + r.points, 0),
-  }}>{children}</WalkContext.Provider>;
+
+  // Today's points by kind, and the total ever earned.
+  const totals = useMemo(() => {
+    const todayRecords = pointRecords.filter((r) => r.date === today);
+    const sum = (records) => records.reduce((total, r) => total + r.points, 0);
+    return {
+      dailyActivityPoints: dailyActivityPoints(dailyMeters, pointRecords, today),
+      dailyGoalPoints: todayRecords.some((r) => r.type === 'daily_goal') ? 20 : 0,
+      dailyCheckInPoints: todayRecords.some((r) => r.type === 'venue_checkin') ? 12 : 0,
+      dailyVerificationPoints: sum(todayRecords.filter((r) => ['vet_check', 'council_registration'].includes(r.type))),
+      dailyStreakBonusPoints: sum(todayRecords.filter((r) => STREAK_BONUS_TYPES.includes(r.type))),
+      streakMessage: streakBonusMessage(streak, pointRecords, today),
+      totalPoints: Object.values(metersByDay).reduce((total, meters) => total + walkingPoints(meters), 0) + sum(pointRecords),
+    };
+  }, [pointRecords, metersByDay, dailyMeters, streak, today]);
+
+  const blockReasonFor = useCallback((type) => checkinBlockReason(type, checkins, pointRecords), [checkins, pointRecords]);
+  const nextDateFor = useCallback((type) => nextCheckinDate(type, checkins, pointRecords), [checkins, pointRecords]);
+
+  // Same functions every render (each runs the latest version), so they don't
+  // make the screens using them redraw.
+  const actions = useStableActions({
+    startWalk, stopWalk: () => stopWalk('stopped'), pauseWalk, resumeWalk, clearError: () => setError(''),
+    dismissEndedWalk: () => setEndedWalk(null), setDailyGoalKm, syncNow, claimVerifiedReward, claimVenueCheckIn, submitCheckin,
+  });
+
+  const value = useStableValue({
+    ...actions, ...totals, ready, status, error: error || storage.error || points.error || walkRecords.error,
+    pedometerStatus, isPaused: status === 'paused', trackingMode, backgroundDenied, isExpoGo, endedWalk,
+    locationIssue, restoredWalk, isWalking: status !== 'idle', dailyMeters, dailyPoints: walkingPoints(dailyMeters),
+    streak, todayActive, dailyGoalKm: goalKm, goalLocked, syncStatus, pointRecords, checkins,
+    checkinsReady: checkinList.ready, checkinsError: checkinList.error, checkinBlockReason: blockReasonFor,
+    nextCheckinDate: nextDateFor, walkDays: metersByDay, goalKmFor, walks: walkRecords.items,
+  });
+  const live = useMemo(() => ({ session, position }), [session, position]);
+
+  return (
+    <WalkContext.Provider value={value}>
+      <WalkLiveContext.Provider value={live}>{children}</WalkLiveContext.Provider>
+    </WalkContext.Provider>
+  );
 }
 
 export function useWalk() {
   const value = useContext(WalkContext);
   if (!value) throw new Error('useWalk must be used within WalkProvider');
+  return value;
+}
+
+// { session, position }: the walk in progress and the latest GPS position.
+export function useWalkLive() {
+  const value = useContext(WalkLiveContext);
+  if (!value) throw new Error('useWalkLive must be used within WalkProvider');
   return value;
 }

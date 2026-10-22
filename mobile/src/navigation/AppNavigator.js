@@ -45,7 +45,7 @@ function Tabs() {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: COLORS.primary,
-        tabBarInactiveTintColor: '#8B8A86',
+        tabBarInactiveTintColor: COLORS.inactive,
         // Labels under the icons on every device (tablets/web would otherwise put them beside).
         tabBarLabelPosition: 'below-icon',
         tabBarStyle: {

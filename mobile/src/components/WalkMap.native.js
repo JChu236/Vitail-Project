@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   recenter: {
     position: 'absolute', right: 12, bottom: 12, width: 46, height: 46, borderRadius: 15,
     alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white,
-    shadowColor: '#263238', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 5,
+    shadowColor: COLORS.ink, shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 5,
   },
   recenterOn: { backgroundColor: COLORS.primary },
   disabled: { opacity: 0.45 },

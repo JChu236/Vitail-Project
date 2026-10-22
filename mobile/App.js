@@ -11,6 +11,7 @@ import { DogProfileProvider } from './src/context/DogProfileContext';
 import { SettingsProvider } from './src/context/SettingsContext';
 import { UserProfileProvider } from './src/context/UserProfileContext';
 import NotificationScheduler from './src/components/NotificationScheduler';
+import ErrorBoundary from './src/components/ErrorBoundary';
 
 function Gate() {
   const { user, initializing, profileLoading, needsDogSetup } = useAuth();
@@ -57,11 +58,14 @@ function Gate() {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <SettingsProvider>
-          <Gate />
-        </SettingsProvider>
-      </AuthProvider>
+      {/* A crash on any screen shows "Something went wrong" instead of a blank screen. */}
+      <ErrorBoundary>
+        <AuthProvider>
+          <SettingsProvider>
+            <Gate />
+          </SettingsProvider>
+        </AuthProvider>
+      </ErrorBoundary>
     </SafeAreaProvider>
   );
 }

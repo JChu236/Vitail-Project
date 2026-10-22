@@ -2,15 +2,16 @@ import { Image, Pressable, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useDogProfile } from '../context/DogProfileContext';
+import { COLORS } from '../theme/colors';
 
 // The classic "no profile picture" placeholder — a grey circle with a generic
 // head-and-shoulders silhouette, shown until the dog's photo is set.
-export const DEFAULT_AVATAR_BG = '#E1E1E1';
+export const DEFAULT_AVATAR_BG = COLORS.placeholder;
 export function DefaultAvatarIcon({ size }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Circle cx={12} cy={9} r={4.2} fill="#9AA0A6" />
-      <Path d="M4 21c0-4.418 3.582-8 8-8s8 3.582 8 8" fill="#9AA0A6" />
+      <Circle cx={12} cy={9} r={4.2} fill={COLORS.placeholderIcon} />
+      <Path d="M4 21c0-4.418 3.582-8 8-8s8 3.582 8 8" fill={COLORS.placeholderIcon} />
     </Svg>
   );
 }
@@ -43,7 +44,7 @@ export default function DogAvatarButton({ size = 56, style }) {
 }
 
 const styles = StyleSheet.create({
-  avatar: { marginLeft: 12, backgroundColor: '#E6D6BE', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '3deg' }], overflow: 'hidden' },
+  avatar: { marginLeft: 12, backgroundColor: COLORS.tan, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '3deg' }], overflow: 'hidden' },
   avatarPlaceholder: { backgroundColor: DEFAULT_AVATAR_BG },
   avatarImage: { width: '100%', height: '100%' },
   pressed: { opacity: 0.85 },

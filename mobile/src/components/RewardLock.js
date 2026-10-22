@@ -1,5 +1,6 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatMicrochip } from '../services/microchip';
+import { COLORS } from '../theme/colors';
 
 // Rewards stay locked until the dog's microchip ID is confirmed. These are shared
 // by the cafe list and each cafe's page.
@@ -75,19 +76,19 @@ export function VerificationPrompt({ visible, microchip, onClose, onAddMicrochip
 const styles = StyleSheet.create({
   lockNote: {
     marginTop: 14,
-    backgroundColor: '#F7E4DE',
+    backgroundColor: COLORS.primarySoft,
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 11,
     gap: 3,
   },
   lockNoteTitle: {
-    color: '#CD533B',
+    color: COLORS.primary,
     fontSize: 14,
     fontWeight: '800',
   },
   lockNoteText: {
-    color: '#263238',
+    color: COLORS.ink,
     fontSize: 13,
     lineHeight: 18,
   },
@@ -98,10 +99,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 16,
     borderRadius: 20,
-    backgroundColor: '#CD533B',
+    backgroundColor: COLORS.primary,
   },
   lockButtonText: {
-    color: '#FFFFFF',
+    color: COLORS.white,
     fontSize: 14,
     fontWeight: '800',
   },
@@ -115,18 +116,18 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   promptCard: {
-    backgroundColor: '#FFFCF7',
+    backgroundColor: COLORS.card,
     borderRadius: 22,
     padding: 20,
     gap: 10,
   },
   promptTitle: {
-    color: '#263238',
+    color: COLORS.ink,
     fontSize: 19,
     fontWeight: '800',
   },
   promptBody: {
-    color: '#263238',
+    color: COLORS.ink,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -143,18 +144,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   promptSecondary: {
-    backgroundColor: '#EFE9DF',
+    backgroundColor: COLORS.sand,
   },
   promptSecondaryText: {
-    color: '#687078',
+    color: COLORS.muted,
     fontSize: 15,
     fontWeight: '800',
   },
   promptPrimary: {
-    backgroundColor: '#CD533B',
+    backgroundColor: COLORS.primary,
   },
   promptPrimaryText: {
-    color: '#FFFFFF',
+    color: COLORS.white,
     fontSize: 15,
     fontWeight: '800',
   },

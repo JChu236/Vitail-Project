@@ -426,7 +426,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: 20,
     gap: 14,
-    shadowColor: '#51483C',
+    shadowColor: COLORS.shadow,
     shadowOpacity: 0.1,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
@@ -434,7 +434,7 @@ const styles = StyleSheet.create({
   },
 
   errorBanner: {
-    backgroundColor: '#FBE7E2',
+    backgroundColor: COLORS.errorSoft,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.copper,
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
   helperText: { color: COLORS.muted, fontSize: 11, lineHeight: 16 },
 
   editActions: { flexDirection: 'row', gap: 8, alignItems: 'stretch' },
-  ghostBtn: { borderRadius: 16, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EFE9DF' },
+  ghostBtn: { borderRadius: 16, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.sand },
   ghostBtnText: { color: COLORS.muted, fontWeight: '800' },
   pressed: { opacity: 0.75 },
 

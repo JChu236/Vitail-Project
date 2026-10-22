@@ -35,7 +35,7 @@ async function setup(meters = 0) {
   let index = 0, pendingEffects = [], now = new Date(2026, 9, 7, 12).getTime(), timer, locationError;
   const context = {
     Date: class extends Date { static now() { return now; } },
-    React: { createElement: (_type, props) => props },
+    React: { createElement: (_type, props, child) => ({ ...props, children: child }) },
     createContext: () => ({ Provider: {} }),
     useState(initial) {
       const slot = index++;
@@ -54,6 +54,8 @@ async function setup(meters = 0) {
         pendingEffects.push(() => { old?.cleanup?.(); effectSlots[slot] = { deps, cleanup: callback() }; });
       }
     },
+    // Memoising doesn't change what the provider works out, so these just run it.
+    useMemo: (fn) => fn(), useCallback: (fn) => fn, useStableValue: (value) => value, useStableActions: (actions) => actions,
     AsyncStorage: { getItem: async () => null, setItem: async () => {} },
     ...math, ...rules, ...checkins, ...codes, ...places, dayKey: () => '2026-10-07',
     awardPoints: (records, event) => rules.awardPoints(records, event, now),
@@ -96,7 +98,9 @@ async function setup(meters = 0) {
   vm.runInContext(compiled, context);
   function render() {
     index = 0;
-    const value = context.WalkProvider({ children: null, storageId: 'test' }).value;
+    // The walk context, plus the live one inside it (the walk in progress and position).
+    const outer = context.WalkProvider({ children: null, storageId: 'test' });
+    const value = { ...outer.value, ...outer.children.value };
     const effects = pendingEffects;
     pendingEffects = [];
     effects.forEach(fn => fn());

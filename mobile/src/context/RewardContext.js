@@ -1,10 +1,11 @@
-import { createContext, useContext, useRef } from 'react';
+import { createContext, useCallback, useContext, useRef } from 'react';
 import { heldPoints, mergeClaims, spentPoints } from '../services/pointsCloudState';
 import { CODE_TAKEN, makeReferenceCode } from '../services/referenceCodes';
 import { useWalk } from './WalkContext';
 import { useDogProfile } from './DogProfileContext';
 import { rewardsUnlocked } from '../services/microchip';
 import useCloudLedger from './useCloudLedger';
+import { useStableActions, useStableValue } from './stableValue';
 
 const RewardContext = createContext(null);
 
@@ -95,30 +96,14 @@ export function RewardProvider({ children, storageId }) {
     });
   }
 
-  function getClaim(claimId) {
-    return claims.find((claim) => claim.claimId === claimId) || null;
-  }
+  const getClaim = useCallback((claimId) => claims.find((claim) => claim.claimId === claimId) || null, [claims]);
+  const canAfford = useCallback((points) => ready && points <= available, [ready, available]);
+  const actions = useStableActions({ createClaim, markCollected, cancelClaim });
 
-  return (
-    <RewardContext.Provider
-      value={{
-        ready,
-        error: list.error,
-        claims,
-        createClaim,
-        markCollected,
-        cancelClaim,
-        getClaim,
-        balance,
-        spentPoints: spent,
-        heldPoints: held,
-        available,
-        canAfford: (points) => ready && points <= available,
-      }}
-    >
-      {children}
-    </RewardContext.Provider>
-  );
+  const value = useStableValue({
+    ...actions, ready, error: list.error, claims, getClaim, balance, spentPoints: spent, heldPoints: held, available, canAfford,
+  });
+  return <RewardContext.Provider value={value}>{children}</RewardContext.Provider>;
 }
 
 export function useRewards() {

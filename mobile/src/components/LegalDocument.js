@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
   headerIcon: { width: 56, height: 56, borderRadius: 18, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' },
   headerCopy: { flex: 1, gap: 6 },
   title: { color: COLORS.ink, fontSize: 26, fontWeight: '800' },
-  updatedPill: { alignSelf: 'flex-start', backgroundColor: '#EFE9DF', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 },
+  updatedPill: { alignSelf: 'flex-start', backgroundColor: COLORS.sand, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 },
   updated: { color: COLORS.muted, fontSize: 12, fontWeight: '700' },
   summary: { backgroundColor: COLORS.primarySoft, borderRadius: 20, padding: 16, gap: 8 },
   summaryTitle: { color: COLORS.primary, fontSize: 15, fontWeight: '800', marginBottom: 2 },

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useWalk } from '../context/WalkContext';
+import { useWalk, useWalkLive } from '../context/WalkContext';
 import { useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 import { Linking, Platform, StyleSheet, View, Text, ScrollView, Pressable, useWindowDimensions } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -40,9 +40,11 @@ const LOCATION_PROBLEMS = {
 
 export default function MapScreen() {
   const {
-    ready, error, session, position, dailyMeters, dailyPoints, isWalking, isPaused, startWalk, stopWalk, resumeWalk,
+    ready, error, dailyMeters, dailyPoints, isWalking, isPaused, startWalk, stopWalk, resumeWalk,
     trackingMode, backgroundDenied, isExpoGo, endedWalk, dismissEndedWalk, locationIssue, restoredWalk, dailyGoalKm,
   } = useWalk();
+  // The walk in progress and the live position (they change every second).
+  const { session, position } = useWalkLive();
 
   const navigation = useNavigation();
   const route = useRoute();
@@ -288,11 +290,11 @@ const styles = StyleSheet.create({
   title: { flex: 1, color: COLORS.ink, fontSize: 24, fontWeight: '800' },
   mapCard: {
     borderRadius: 22, overflow: 'hidden', backgroundColor: COLORS.track,
-    shadowColor: '#51483C', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
+    shadowColor: COLORS.shadow, shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
   },
   trackerCard: {
     backgroundColor: COLORS.white, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center',
-    shadowColor: '#51483C', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
+    shadowColor: COLORS.shadow, shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
   },
   ringWrap: { width: RING_SIZE, height: RING_SIZE, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
   ringCenter: { width: RING_INNER, height: RING_INNER, alignItems: 'center', justifyContent: 'center' },
@@ -327,7 +329,7 @@ const styles = StyleSheet.create({
   promptWrap: { position: 'absolute', left: 16, right: 16, bottom: 16 },
   prompt: {
     backgroundColor: COLORS.card, borderRadius: 22, padding: 16, gap: 14, borderWidth: 1, borderColor: COLORS.border,
-    shadowColor: '#51483C', shadowOpacity: 0.22, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8,
+    shadowColor: COLORS.shadow, shadowOpacity: 0.22, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8,
   },
   promptTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   promptIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.successSoft, alignItems: 'center', justifyContent: 'center' },
@@ -339,7 +341,7 @@ const styles = StyleSheet.create({
   promptQuestion: { color: COLORS.ink, fontSize: 14, marginTop: 6 },
   promptActions: { flexDirection: 'row', gap: 10 },
   promptButton: { flex: 1, minHeight: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  promptSkip: { backgroundColor: '#EFE9DF' },
+  promptSkip: { backgroundColor: COLORS.sand },
   promptSkipText: { color: COLORS.muted, fontSize: 15, fontWeight: '800' },
   promptClaim: { backgroundColor: COLORS.primary },
   promptClaimText: { color: COLORS.white, fontSize: 15, fontWeight: '800' },

@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { watchWalkLocation } from './walkLocation';
 import { AUTO_END_READINGS, overSpeedCount } from './walkMath';
 import { notifyWalkAutoEnded } from './notifications';
+import { COLORS } from '../theme/colors';
 
 // One place that decides how a walk is tracked, so the UI doesn't need to know:
 //  - 'background': in a development or store build, with "Allow all the time"
@@ -126,7 +127,7 @@ export async function startWalkTracking(onFix, onError) {
         foregroundService: {
           notificationTitle: 'Walk in progress',
           notificationBody: 'Vitail is tracking your walk.',
-          notificationColor: '#CD533B',
+          notificationColor: COLORS.primary,
           killServiceOnDestroy: false,
         },
       });

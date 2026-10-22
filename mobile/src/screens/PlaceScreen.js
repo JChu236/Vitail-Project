@@ -1,4 +1,4 @@
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,6 +12,7 @@ import { directionsUrl, statusFor, walkingTime, weekHours } from '../services/ca
 import { CHECKIN_POINTS, PLACE_TYPES, geofence, placeLabel, rewardsVenueFor } from '../services/places';
 import { formatDistance } from '../services/rewardDistance';
 import { COLORS } from '../theme/colors';
+import { openLink } from '../services/links';
 
 // One check-in place (dog park, restaurant or cafe): photo, details, hours,
 // directions, and its check-in. The timer starts by itself when the user is
@@ -108,7 +109,7 @@ export default function PlaceScreen() {
             )}
 
             <Pressable
-              onPress={() => Linking.openURL(directionsUrl(place)).catch(() => {})}
+              onPress={() => openLink(directionsUrl(place))}
               style={({ pressed }) => [styles.directions, pressed && styles.pressed]}
               accessibilityRole="button"
             >
@@ -165,7 +166,7 @@ const styles = StyleSheet.create({
   backButton: {
     position: 'absolute', left: 16, width: 42, height: 42, borderRadius: 21,
     backgroundColor: 'rgba(255, 252, 247, 0.92)', alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#263238', shadowOpacity: 0.15, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4,
+    shadowColor: COLORS.ink, shadowOpacity: 0.15, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4,
   },
   body: { paddingHorizontal: 20, marginTop: -26 },
   infoCard: { backgroundColor: COLORS.card, borderRadius: 22, padding: 20, gap: 4 },
@@ -176,7 +177,7 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 12, fontWeight: '800' },
   openPill: { backgroundColor: COLORS.successSoft },
   openText: { color: COLORS.successText },
-  closedPill: { backgroundColor: '#EFE9DF' },
+  closedPill: { backgroundColor: COLORS.sand },
   closedText: { color: COLORS.muted },
   herePill: { backgroundColor: COLORS.secondarySoft },
   hereText: { color: COLORS.secondary },

@@ -1,12 +1,14 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { doc, getDoc, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { capitalizeFirst } from '../services/names';
 import { ageInMonths } from '../services/dogAge';
 import { normalizeMicrochip, validMicrochip } from '../services/microchip';
+import { useStableActions, useStableValue } from './stableValue';
 
 const DogProfileContext = createContext(null);
+const CHIP_LOADING = Object.freeze({ number: '', status: 'loading' });
 
 const DEFAULT_DOG = {
   name: 'Milo',
@@ -97,7 +99,7 @@ export function DogProfileProvider({ children, user }) {
 
   // The dog's microchip and where it's up to: 'loading', 'none', 'pending',
   // 'verified' or 'rejected'.
-  const microchip = chipRecord || { number: '', status: 'loading' };
+  const microchip = chipRecord || CHIP_LOADING;
 
   // Sends the microchip ID for the team to confirm. Until it's confirmed it
   // can be changed (a new form); once confirmed it's locked.
@@ -157,11 +159,10 @@ export function DogProfileProvider({ children, user }) {
     }
   }
 
-  return (
-    <DogProfileContext.Provider value={{ dog: withAge(dog), saveDog, photoUri, setPhotoUri, loading, microchip, submitMicrochip, removeMicrochip }}>
-      {children}
-    </DogProfileContext.Provider>
-  );
+  const dogWithAge = useMemo(() => withAge(dog), [dog]);
+  const actions = useStableActions({ saveDog, setPhotoUri, submitMicrochip, removeMicrochip });
+  const value = useStableValue({ ...actions, dog: dogWithAge, photoUri, loading, microchip });
+  return <DogProfileContext.Provider value={value}>{children}</DogProfileContext.Provider>;
 }
 
 export function useDogProfile() {
