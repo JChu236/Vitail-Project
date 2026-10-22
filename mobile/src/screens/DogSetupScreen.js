@@ -154,7 +154,9 @@ export default function DogSetupScreen() {
           return;
         }
       }
-      const storageId = user.uid;
+      // The goal goes first: saving the dog marks setup complete, and the main
+      // app (which reads this goal) opens as soon as that happens.
+      await AsyncStorage.setItem(`vitail:dailyGoalKm:v1:${user.uid}`, String(goalKm));
       await saveDog(
         {
           name: form.name.trim(),
@@ -169,7 +171,6 @@ export default function DogSetupScreen() {
         },
         { dogProfileComplete: true },
       );
-      await AsyncStorage.setItem(`vitail:dailyGoalKm:v1:${storageId}`, String(goalKm));
       // No manual navigation: AuthContext's live profile listener sees
       // dogProfileComplete flip to true and App.js's Gate swaps to the main app.
     } catch (err) {
