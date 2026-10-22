@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,6 +13,7 @@ import { rewardsUnlocked } from '../services/microchip';
 import { directionsUrl, openStatus, venueIcon, walkingTime, weekHours } from '../services/cafes';
 import { CLAIM_RADIUS_M, cafeProximity, formatDistance } from '../services/rewardDistance';
 import { COLORS } from '../theme/colors';
+import { openLink } from '../services/links';
 
 // One partner cafe: photo, details (address, distance, hours, directions) and
 // its rewards. Claiming needs a confirmed microchip and being at the cafe; the
@@ -147,7 +148,7 @@ export default function CafeScreen() {
             ) : <Text style={[styles.hoursText, styles.hours]}>Not listed yet</Text>}
 
             <Pressable
-              onPress={() => Linking.openURL(directionsUrl(cafe)).catch(() => {})}
+              onPress={() => openLink(directionsUrl(cafe))}
               style={({ pressed }) => [styles.directions, pressed && styles.pressed]}
               accessibilityRole="button"
             >
@@ -263,7 +264,7 @@ const styles = StyleSheet.create({
   backButton: {
     position: 'absolute', left: 16, width: 42, height: 42, borderRadius: 21,
     backgroundColor: 'rgba(255, 252, 247, 0.92)', alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#263238', shadowOpacity: 0.15, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4,
+    shadowColor: COLORS.ink, shadowOpacity: 0.15, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4,
   },
   body: { paddingHorizontal: 20, marginTop: -26 },
   infoCard: { backgroundColor: COLORS.card, borderRadius: 22, padding: 20, gap: 4 },
@@ -273,7 +274,7 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 12, fontWeight: '800' },
   openPill: { backgroundColor: COLORS.successSoft },
   openText: { color: COLORS.successText },
-  closedPill: { backgroundColor: '#EFE9DF' },
+  closedPill: { backgroundColor: COLORS.sand },
   closedText: { color: COLORS.muted },
   herePill: { backgroundColor: COLORS.secondarySoft },
   hereText: { color: COLORS.secondary },
@@ -310,7 +311,7 @@ const styles = StyleSheet.create({
     minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: COLORS.primary,
     flexDirection: 'row', alignItems: 'center', gap: 5,
   },
-  claimDisabled: { backgroundColor: '#C9C4BA' },
+  claimDisabled: { backgroundColor: COLORS.disabled },
   claimText: { color: COLORS.white, fontSize: 14, fontWeight: '800' },
   notice: { color: COLORS.primary, fontSize: 13, lineHeight: 18, fontWeight: '600', marginTop: 10 },
   pressed: { opacity: 0.8 },
@@ -321,10 +322,10 @@ const styles = StyleSheet.create({
   confirmCard: { backgroundColor: COLORS.card, borderRadius: 22, padding: 20, gap: 10 },
   confirmTitle: { color: COLORS.ink, fontSize: 19, fontWeight: '800' },
   confirmBody: { color: COLORS.ink, fontSize: 14, lineHeight: 20 },
-  confirmError: { color: '#B3261E', fontSize: 14, fontWeight: '600' },
+  confirmError: { color: COLORS.danger, fontSize: 14, fontWeight: '600' },
   confirmActions: { flexDirection: 'row', gap: 10, marginTop: 6 },
   confirmButton: { flex: 1, minHeight: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  cancelButton: { backgroundColor: '#EFE9DF' },
+  cancelButton: { backgroundColor: COLORS.sand },
   cancelText: { color: COLORS.muted, fontSize: 15, fontWeight: '800' },
   okButton: { backgroundColor: COLORS.primary },
   okText: { color: COLORS.white, fontSize: 15, fontWeight: '800' },

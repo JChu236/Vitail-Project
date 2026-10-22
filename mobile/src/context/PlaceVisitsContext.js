@@ -1,11 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { useAuth } from './AuthContext';
-import { useWalk } from './WalkContext';
+import { useWalk, useWalkLive } from './WalkContext';
 import usePlaces from '../hooks/usePlaces';
 import { geofence, updateVisits } from '../services/places';
 import { dayKey } from '../services/walkMath';
@@ -36,7 +36,8 @@ const NEAR_M = 500;
 
 export function PlaceVisitsProvider({ children }) {
   const { user } = useAuth();
-  const { position, pointRecords } = useWalk();
+  const { pointRecords } = useWalk();
+  const { position } = useWalkLive();
   const { places } = usePlaces();
   const key = `vitail:place-visits:v1:${user.uid}`;
   const [visits, setVisits] = useState({});
@@ -75,6 +76,8 @@ export function PlaceVisitsProvider({ children }) {
     const signedIn = userRef.current;
     if (signedIn) {
       for (const placeId of arrived) {
+        // Offline, this waits and sends when back online. If the server refuses it,
+        // the check-in there is refused too, and the Check in page says so.
         setDoc(doc(db, 'users', signedIn.uid, 'visits', placeId), { startedAt: serverTimestamp() }).catch(() => {});
       }
     }
@@ -131,8 +134,9 @@ export function PlaceVisitsProvider({ children }) {
     if (position) report({ coords: position, timestamp: Date.now() });
   }, [position?.latitude, position?.longitude, report]);
 
+  const value = useMemo(() => ({ visits, report }), [visits, report]);
   return (
-    <PlaceVisitsContext.Provider value={{ visits, report }}>
+    <PlaceVisitsContext.Provider value={value}>
       {children}
     </PlaceVisitsContext.Provider>
   );

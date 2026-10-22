@@ -137,8 +137,9 @@ export default function useCloudLedger({ storageId, kind, enabled, sort }) {
   }
 
   // Applies `change` to the list and saves what it added (awards) or collected (claims).
-  // The list updates straight away; if the server rejects a write, Firestore puts it back.
-  function update(change) {
+  // The list updates straight away; if the server rejects a write, Firestore puts it
+  // back and `onRejected(error)` is called. (Offline writes wait rather than fail.)
+  function update(change, onRejected) {
     const before = itemsRef.current;
     const next = change(before);
     if (next === before || !enabled) return before;
@@ -151,7 +152,7 @@ export default function useCloudLedger({ storageId, kind, enabled, sort }) {
       else if (!previous && kind === 'walks') write = saveWalk(item);
       else if (previous && kind === 'claims' && previous.status === 'ready' && item.status === 'collected') write = collectClaim(previous);
       else if (previous && kind === 'claims' && previous.status === 'ready' && item.status === 'cancelled' && previous.held === true) write = cancelClaim(previous);
-      write?.catch(() => setSyncStatus('error'));
+      write?.catch((err) => { setSyncStatus('error'); onRejected?.(err); });
     }
     itemsRef.current = next;
     setItems(next);

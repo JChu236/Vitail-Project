@@ -468,8 +468,8 @@ function Row({ label, value, last }) {
 }
 
 function chipStatusStyle(status) {
-  if (status === 'verified') return { color: '#617005', backgroundColor: '#E9EECF' };
-  if (status === 'rejected') return { color: COLORS.copper, backgroundColor: '#F7E4DE' };
+  if (status === 'verified') return { color: COLORS.successText, backgroundColor: COLORS.successSoft };
+  if (status === 'rejected') return { color: COLORS.copper, backgroundColor: COLORS.primarySoft };
   return { color: COLORS.secondary, backgroundColor: COLORS.secondarySoft };
 }
 
@@ -479,12 +479,12 @@ function energyColor(label) {
   return COLORS.copper;
 }
 function energyBadgeStyle(label) {
-  if (label === 'High') return { backgroundColor: '#E6EBCB' };
+  if (label === 'High') return { backgroundColor: COLORS.successSoft };
   if (label === 'Moderate') return { backgroundColor: COLORS.secondarySoft };
-  return { backgroundColor: '#F7E4DE' };
+  return { backgroundColor: COLORS.primarySoft };
 }
 function energyBadgeTextStyle(label) {
-  if (label === 'High') return { color: '#617005' };
+  if (label === 'High') return { color: COLORS.successText };
   if (label === 'Moderate') return { color: COLORS.secondary };
   return { color: COLORS.copper };
 }
@@ -502,7 +502,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#51483C',
+    shadowColor: COLORS.shadow,
     shadowOpacity: 0.1,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderRadius: 22,
     padding: 19,
-    shadowColor: '#51483C',
+    shadowColor: COLORS.shadow,
     shadowOpacity: 0.08,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 5 },
@@ -548,7 +548,7 @@ const styles = StyleSheet.create({
   editPill: { backgroundColor: COLORS.primarySoft, borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   errorText: { color: COLORS.copper, fontSize: 12, fontWeight: '700' },
   inputError: { borderColor: COLORS.copper },
-  lockedChip: { backgroundColor: '#E9EECF', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11, gap: 3 },
+  lockedChip: { backgroundColor: COLORS.successSoft, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11, gap: 3 },
   lockedChipNumber: { color: COLORS.ink, fontSize: 15, fontWeight: '800', letterSpacing: 0.5 },
   chipValue: { alignItems: 'flex-end', gap: 4, flexShrink: 1, marginLeft: 12 },
   chipStatus: { fontSize: 11, fontWeight: '800', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },
@@ -559,22 +559,22 @@ const styles = StyleSheet.create({
   confirmBody: { color: COLORS.ink, fontSize: 14, lineHeight: 20 },
   confirmActions: { flexDirection: 'row', gap: 10, marginTop: 6 },
   confirmButton: { flex: 1, minHeight: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  confirmKeep: { backgroundColor: '#EFE9DF' },
+  confirmKeep: { backgroundColor: COLORS.sand },
   confirmKeepText: { color: COLORS.muted, fontSize: 15, fontWeight: '800' },
   confirmGo: { backgroundColor: COLORS.primary },
   confirmGoText: { color: COLORS.white, fontSize: 15, fontWeight: '800' },
   editActions: { flexDirection: 'row', gap: 8 },
-  ghostBtn: { borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7, backgroundColor: '#EFE9DF' },
+  ghostBtn: { borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7, backgroundColor: COLORS.sand },
   ghostBtnText: { color: COLORS.muted, fontSize: 13, fontWeight: '800' },
   primaryBtn: { borderRadius: 16, paddingHorizontal: 15, paddingVertical: 7, backgroundColor: COLORS.primary, minWidth: 56, alignItems: 'center' },
   primaryBtnText: { color: COLORS.white, fontSize: 13, fontWeight: '800' },
-  lockPill: { backgroundColor: '#EFE9DF', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  lockPill: { backgroundColor: COLORS.sand, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 5 },
   lockPillText: { color: COLORS.muted, fontSize: 12, fontWeight: '800' },
   pressed: { opacity: 0.75 },
 
   rows: {},
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 },
-  rowBorder: { borderBottomWidth: 1, borderBottomColor: '#EDE7DD' },
+  rowBorder: { borderBottomWidth: 1, borderBottomColor: COLORS.divider },
   rowLabel: { color: COLORS.muted, fontSize: 14 },
   rowValue: { color: COLORS.ink, fontSize: 15, fontWeight: '700', flexShrink: 1, textAlign: 'right', marginLeft: 12 },
 
@@ -601,15 +601,15 @@ const styles = StyleSheet.create({
   energyFill: { height: '100%', borderRadius: 10 },
   helperText: { color: COLORS.muted, fontSize: 12 },
 
-  divider: { height: 1, backgroundColor: '#EDE7DD', marginVertical: 16 },
+  divider: { height: 1, backgroundColor: COLORS.divider, marginVertical: 16 },
 
   flagRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   flagCopy: { flex: 1, gap: 3 },
   flagTitle: { color: COLORS.ink, fontSize: 15, fontWeight: '700' },
   flagChip: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 7 },
-  flagChipYes: { backgroundColor: '#F7E4DE' },
-  flagChipNo: { backgroundColor: '#E6EBCB' },
+  flagChipYes: { backgroundColor: COLORS.primarySoft },
+  flagChipNo: { backgroundColor: COLORS.successSoft },
   flagChipText: { fontSize: 13, fontWeight: '800' },
   flagChipTextYes: { color: COLORS.copper },
-  flagChipTextNo: { color: '#617005' },
+  flagChipTextNo: { color: COLORS.successText },
 });

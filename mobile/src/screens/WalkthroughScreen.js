@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   dotOn: { width: 22, backgroundColor: COLORS.primary },
   buttons: { flexDirection: 'row', gap: 10 },
   button: { flex: 1, minHeight: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  backButton: { backgroundColor: '#EFE9DF', flex: 0.6 },
+  backButton: { backgroundColor: COLORS.sand, flex: 0.6 },
   backText: { color: COLORS.muted, fontSize: 16, fontWeight: '800' },
   nextButton: { backgroundColor: COLORS.primary },
   nextText: { color: COLORS.white, fontSize: 17, fontWeight: '800' },

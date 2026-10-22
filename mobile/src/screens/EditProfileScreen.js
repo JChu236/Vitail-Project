@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   closeBtn: {
     width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.card,
     alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#51483C', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2,
+    shadowColor: COLORS.shadow, shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2,
   },
   closeBtnText: { color: COLORS.muted, fontSize: 16, fontWeight: '800' },
 
@@ -174,10 +174,10 @@ const styles = StyleSheet.create({
 
   card: {
     backgroundColor: COLORS.card, borderRadius: 22, padding: 19, gap: 14,
-    shadowColor: '#51483C', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2,
+    shadowColor: COLORS.shadow, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2,
   },
   errorBanner: {
-    backgroundColor: '#FBE7E2', borderRadius: 14, borderWidth: 1, borderColor: COLORS.copper,
+    backgroundColor: COLORS.errorSoft, borderRadius: 14, borderWidth: 1, borderColor: COLORS.copper,
     paddingHorizontal: 14, paddingVertical: 11,
   },
   errorBannerText: { color: COLORS.copper, fontSize: 13, fontWeight: '700' },
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.parchment, borderRadius: 14, borderWidth: 1, borderColor: COLORS.track,
     paddingHorizontal: 14, paddingVertical: 11, fontSize: 15, color: COLORS.ink,
   },
-  inputReadOnly: { backgroundColor: '#EBE8E1' },
+  inputReadOnly: { backgroundColor: COLORS.divider },
   readOnlyText: { color: COLORS.muted, fontSize: 15 },
   helperText: { color: COLORS.muted, fontSize: 12 },
 

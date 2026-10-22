@@ -24,6 +24,7 @@ import { DISTANCE_MAX_KM, NO_VENUE_FILTERS, cafesByDistance, filterVenues, venue
 import RangeSlider from '../components/RangeSlider';
 import Svg, { Path } from 'react-native-svg';
 import { pageOf } from '../services/historyGroups';
+import { COLORS } from '../theme/colors';
 
 // Partner cafes, nearest first, from the shared `cafes` list in Firestore (see
 // hooks/useCafes.js). Each opens its own page (CafeScreen) with its details and
@@ -317,7 +318,7 @@ export default function RewardClaimScreen() {
             accessibilityState={{ expanded: filtersOpen, selected: filtering }}
             style={({ pressed }) => [styles.filterButton, filtering && styles.filterButtonOn, pressed && styles.pressed]}>
             <Svg width={22} height={22} viewBox="0 0 24 24">
-              <Path d="M3 4h18l-7 8v7l-4 2v-9L3 4z" fill="none" stroke={filtering ? '#FFFFFF' : '#CD533B'} strokeWidth={1.8} strokeLinejoin="round" />
+              <Path d="M3 4h18l-7 8v7l-4 2v-9L3 4z" fill="none" stroke={filtering ? COLORS.white : COLORS.primary} strokeWidth={1.8} strokeLinejoin="round" />
             </Svg>
           </Pressable>
         </View>
@@ -356,7 +357,7 @@ export default function RewardClaimScreen() {
       {page.prevStart !== null ? (
         <Pressable onPress={() => setPageStart(page.prevStart)} style={({ pressed }) => [styles.showMore, pressed && styles.pressed]} accessibilityRole="button">
           <Text style={styles.showMoreText}>Show closer</Text>
-          <Ionicons name="chevron-up" size={18} color="#CD533B" />
+          <Ionicons name="chevron-up" size={18} color={COLORS.primary} />
         </Pressable>
       ) : null}
       {page.items.map((cafe) => {
@@ -390,7 +391,7 @@ export default function RewardClaimScreen() {
                 </Text>
               ) : null}
             </View>
-            <Ionicons name="chevron-forward" size={22} color="#CD533B" />
+            <Ionicons name="chevron-forward" size={22} color={COLORS.primary} />
           </Pressable>
         );
       })}
@@ -398,7 +399,7 @@ export default function RewardClaimScreen() {
       {page.nextStart !== null ? (
         <Pressable onPress={() => setPageStart(page.nextStart)} style={({ pressed }) => [styles.showMore, pressed && styles.pressed]} accessibilityRole="button">
           <Text style={styles.showMoreText}>Show further</Text>
-          <Ionicons name="chevron-down" size={18} color="#CD533B" />
+          <Ionicons name="chevron-down" size={18} color={COLORS.primary} />
         </Pressable>
       ) : null}
 
@@ -432,10 +433,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F7E4DE',
+    backgroundColor: COLORS.primarySoft,
   },
   filterButtonOn: {
-    backgroundColor: '#CD533B',
+    backgroundColor: COLORS.primary,
   },
   filterPanel: {
     marginBottom: 4,
@@ -450,47 +451,47 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 18,
     justifyContent: 'center',
-    backgroundColor: '#FFFCF7',
+    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: '#E2DED5',
+    borderColor: COLORS.border,
   },
   chipOn: {
-    backgroundColor: '#CD533B',
-    borderColor: '#CD533B',
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
   chipText: {
-    color: '#263238',
+    color: COLORS.ink,
     fontSize: 13,
     fontWeight: '700',
   },
   chipTextOn: {
-    color: '#FFFFFF',
+    color: COLORS.white,
   },
   distanceFilter: {
     marginTop: 6,
     marginBottom: 12,
-    backgroundColor: '#FFFCF7',
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingBottom: 10,
   },
   distanceHint: {
-    color: '#687078',
+    color: COLORS.muted,
     fontSize: 12,
   },
   clearFilters: {
-    color: '#CD533B',
+    color: COLORS.primary,
     fontSize: 13,
     fontWeight: '800',
     marginTop: 6,
   },
   noMatch: {
-    color: '#687078',
+    color: COLORS.muted,
     fontSize: 14,
     marginBottom: 12,
   },
   sectionCount: {
-    color: '#687078',
+    color: COLORS.muted,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -507,23 +508,23 @@ const styles = StyleSheet.create({
   cafeAddress: {
     marginTop: 3,
     fontSize: 13,
-    color: '#687078',
+    color: COLORS.muted,
   },
   openNow: {
-    color: '#617005',
+    color: COLORS.successText,
     fontWeight: '700',
   },
   cafeRewards: {
     marginTop: 4,
     fontSize: 13,
     fontWeight: '700',
-    color: '#CD533B',
+    color: COLORS.primary,
   },
   showMore: {
     minHeight: 48,
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: '#CD533B',
+    borderColor: COLORS.primary,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -532,13 +533,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   showMoreText: {
-    color: '#CD533B',
+    color: COLORS.primary,
     fontSize: 15,
     fontWeight: '800',
   },
   container: {
     flex: 1,
-    backgroundColor: '#F0EEE9',
+    backgroundColor: COLORS.parchment,
   },
   content: {
     padding: 20,
@@ -546,7 +547,7 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    backgroundColor: '#F0EEE9',
+    backgroundColor: COLORS.parchment,
   },
   backButton: {
     marginTop: 4,
@@ -555,28 +556,28 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   backText: {
-    color: '#CD533B',
+    color: COLORS.primary,
     fontSize: 16,
     fontWeight: '700',
   },
   locationNote: {
     marginTop: 14,
-    backgroundColor: '#FFFCF7',
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 11,
     gap: 6,
   },
   locationNoteOk: {
-    backgroundColor: '#DDE6EE',
+    backgroundColor: COLORS.secondarySoft,
   },
   locationNoteText: {
-    color: '#263238',
+    color: COLORS.ink,
     fontSize: 13,
     lineHeight: 18,
   },
   locationRetry: {
-    color: '#CD533B',
+    color: COLORS.primary,
     fontSize: 13,
     fontWeight: '800',
   },
@@ -584,13 +585,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   herePill: {
-    backgroundColor: '#E9EECF',
+    backgroundColor: COLORS.successSoft,
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
   herePillText: {
-    color: '#617005',
+    color: COLORS.successText,
     fontSize: 12,
     fontWeight: '800',
   },
@@ -605,26 +606,26 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: '800',
-    color: '#263238',
+    color: COLORS.ink,
   },
   subtitle: {
     marginTop: 6,
     fontSize: 16,
-    color: '#687078',
+    color: COLORS.muted,
   },
   sectionTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#263238',
+    color: COLORS.ink,
   },
   error: {
     marginTop: 12,
-    color: '#B3261E',
+    color: COLORS.danger,
     fontSize: 14,
     fontWeight: '600',
   },
   cafeCard: {
-    backgroundColor: '#FFFCF7',
+    backgroundColor: COLORS.card,
     borderRadius: 18,
     padding: 12,
     marginBottom: 12,
@@ -636,19 +637,19 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: 17,
     fontWeight: '700',
-    color: '#263238',
+    color: COLORS.ink,
   },
   distance: {
     marginTop: 3,
     fontSize: 13,
-    color: '#687078',
+    color: COLORS.muted,
   },
   pressed: {
     opacity: 0.8,
   },
   balanceCard: {
     marginTop: 16,
-    backgroundColor: '#CD533B',
+    backgroundColor: COLORS.primary,
     borderRadius: 18,
     paddingHorizontal: 18,
     paddingVertical: 14,
@@ -657,7 +658,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   balanceLabel: {
-    color: '#F7E4DE',
+    color: COLORS.primarySoft,
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 1.1,
@@ -666,17 +667,17 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   heldText: {
-    color: '#F7E4DE',
+    color: COLORS.primarySoft,
     fontSize: 12,
     fontWeight: '700',
     marginTop: 2,
   },
   cancelledBanner: {
-    backgroundColor: '#687078',
+    backgroundColor: COLORS.muted,
   },
   cancelledCard: {
     marginTop: 18,
-    backgroundColor: '#EFE9DF',
+    backgroundColor: COLORS.sand,
     borderRadius: 18,
     padding: 20,
     alignItems: 'center',
@@ -688,7 +689,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cancelLinkText: {
-    color: '#687078',
+    color: COLORS.muted,
     fontSize: 15,
     fontWeight: '800',
     textDecorationLine: 'underline',
@@ -700,18 +701,18 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   modalCard: {
-    backgroundColor: '#FFFCF7',
+    backgroundColor: COLORS.card,
     borderRadius: 22,
     padding: 20,
     gap: 10,
   },
   modalTitle: {
-    color: '#263238',
+    color: COLORS.ink,
     fontSize: 19,
     fontWeight: '800',
   },
   modalBody: {
-    color: '#263238',
+    color: COLORS.ink,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -728,23 +729,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   modalKeep: {
-    backgroundColor: '#EFE9DF',
+    backgroundColor: COLORS.sand,
   },
   modalKeepText: {
-    color: '#687078',
+    color: COLORS.muted,
     fontSize: 15,
     fontWeight: '800',
   },
   modalCancel: {
-    backgroundColor: '#CD533B',
+    backgroundColor: COLORS.primary,
   },
   modalCancelText: {
-    color: '#FFFFFF',
+    color: COLORS.white,
     fontSize: 15,
     fontWeight: '800',
   },
   balanceValue: {
-    color: '#FFFFFF',
+    color: COLORS.white,
     fontSize: 22,
     fontWeight: '800',
   },
@@ -754,28 +755,28 @@ const styles = StyleSheet.create({
     marginTop: 8,
     minHeight: 58,
     borderRadius: 18,
-    backgroundColor: '#CD533B',
+    backgroundColor: COLORS.primary,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
   collectedBanner: {
-    backgroundColor: '#617005',
+    backgroundColor: COLORS.successText,
   },
   statusIcon: {
-    color: '#FFFFFF',
+    color: COLORS.white,
     fontSize: 24,
     fontWeight: '800',
   },
   statusText: {
-    color: '#FFFFFF',
+    color: COLORS.white,
     fontSize: 18,
     fontWeight: '800',
   },
   orderCard: {
     marginTop: 12,
-    backgroundColor: '#FFFCF7',
+    backgroundColor: COLORS.card,
     borderRadius: 22,
     padding: 24,
     alignItems: 'center',
@@ -783,20 +784,20 @@ const styles = StyleSheet.create({
   orderTitle: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#263238',
+    color: COLORS.ink,
     textAlign: 'center',
   },
   quantityCircle: {
     width: 66,
     height: 66,
     borderRadius: 33,
-    backgroundColor: '#CD533B',
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 22,
   },
   quantityText: {
-    color: '#FFFFFF',
+    color: COLORS.white,
     fontSize: 18,
     fontWeight: '800',
   },
@@ -804,13 +805,13 @@ const styles = StyleSheet.create({
     marginTop: 18,
     fontSize: 22,
     fontWeight: '800',
-    color: '#263238',
+    color: COLORS.ink,
     textAlign: 'center',
   },
   cafeNameLarge: {
     marginTop: 5,
     fontSize: 17,
-    color: '#687078',
+    color: COLORS.muted,
     textAlign: 'center',
   },
   fieldLabel: {
@@ -818,17 +819,17 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 1.1,
-    color: '#687078',
+    color: COLORS.muted,
   },
   claimIdBox: {
     marginTop: 8,
-    backgroundColor: '#CD533B',
+    backgroundColor: COLORS.primary,
     borderRadius: 10,
     paddingHorizontal: 18,
     paddingVertical: 12,
   },
   claimId: {
-    color: '#FFFFFF',
+    color: COLORS.white,
     fontSize: 19,
     fontWeight: '900',
     letterSpacing: 1.5,
@@ -836,7 +837,7 @@ const styles = StyleSheet.create({
   divider: {
     alignSelf: 'stretch',
     height: 1,
-    backgroundColor: '#D8D4CC',
+    backgroundColor: COLORS.track,
     marginTop: 22,
   },
   infoRow: {
@@ -851,18 +852,18 @@ const styles = StyleSheet.create({
     marginTop: 5,
     fontSize: 16,
     fontWeight: '700',
-    color: '#263238',
+    color: COLORS.ink,
   },
   instruction: {
     marginTop: 18,
     fontSize: 15,
     lineHeight: 22,
-    color: '#687078',
+    color: COLORS.muted,
     textAlign: 'center',
   },
   successCard: {
     marginTop: 18,
-    backgroundColor: '#E6EBCB',
+    backgroundColor: COLORS.successSoft,
     borderRadius: 18,
     padding: 20,
     alignItems: 'center',
@@ -870,17 +871,17 @@ const styles = StyleSheet.create({
   successIcon: {
     fontSize: 32,
     fontWeight: '900',
-    color: '#617005',
+    color: COLORS.successText,
   },
   successTitle: {
     marginTop: 6,
     fontSize: 19,
     fontWeight: '800',
-    color: '#263238',
+    color: COLORS.ink,
   },
   successText: {
     marginTop: 6,
-    color: '#687078',
+    color: COLORS.muted,
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -888,7 +889,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
     minHeight: 52,
     borderRadius: 18,
-    backgroundColor: '#263238',
+    backgroundColor: COLORS.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -896,7 +897,7 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   historyButtonText: {
-    color: '#FFFFFF',
+    color: COLORS.white,
     fontSize: 16,
     fontWeight: '800',
   },
@@ -905,12 +906,12 @@ const styles = StyleSheet.create({
     minHeight: 52,
     borderRadius: 18,
     borderWidth: 2,
-    borderColor: '#CD533B',
+    borderColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   secondaryButtonText: {
-    color: '#CD533B',
+    color: COLORS.primary,
     fontSize: 16,
     fontWeight: '800',
   },

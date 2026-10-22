@@ -5,6 +5,7 @@ import { doc, setDoc } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { useAuth } from './AuthContext';
 import { capitalizeFirst } from '../services/names';
+import { useStableActions, useStableValue } from './stableValue';
 
 const UserProfileContext = createContext(null);
 
@@ -47,11 +48,9 @@ export function UserProfileProvider({ children, user }) {
     }
   }
 
-  return (
-    <UserProfileContext.Provider value={{ name, saveName, photoUri, setPhotoUri, email: user.email || null }}>
-      {children}
-    </UserProfileContext.Provider>
-  );
+  const actions = useStableActions({ saveName, setPhotoUri });
+  const value = useStableValue({ ...actions, name, photoUri, email: user.email || null });
+  return <UserProfileContext.Provider value={value}>{children}</UserProfileContext.Provider>;
 }
 
 export function useUserProfile() {

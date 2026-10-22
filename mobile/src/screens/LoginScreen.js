@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: 20,
     gap: 14,
-    shadowColor: '#51483C',
+    shadowColor: COLORS.shadow,
     shadowOpacity: 0.1,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   },
 
   errorBanner: {
-    backgroundColor: '#FBE7E2',
+    backgroundColor: COLORS.errorSoft,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.copper,

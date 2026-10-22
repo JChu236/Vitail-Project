@@ -25,6 +25,7 @@ import VitailLogo from '../components/VitailLogo';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 import { CLIENT } from '../config/client';
+import { openLink } from '../services/links';
 
 
 function formatTime(hour, minute) {
@@ -150,10 +151,6 @@ export default function SettingsScreen({ navigation }) {
   const displayName = name || 'You';
   const email = user.email || '';
   const initial = displayName.charAt(0).toUpperCase();
-
-  const openLink = (url) => {
-    Linking.openURL(url).catch(() => {});
-  };
 
   const doLogout = async () => {
     try {
@@ -296,7 +293,7 @@ const styles = StyleSheet.create({
   accountCard: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.card,
     borderRadius: 22, padding: 16,
-    shadowColor: '#51483C', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
+    shadowColor: COLORS.shadow, shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
   },
   avatar: {
     width: 56, height: 56, borderRadius: 20, backgroundColor: COLORS.primary,
@@ -313,7 +310,7 @@ const styles = StyleSheet.create({
   sectionLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, marginTop: 8, marginLeft: 4 },
   card: {
     backgroundColor: COLORS.card, borderRadius: 22, paddingHorizontal: 16,
-    shadowColor: '#51483C', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
+    shadowColor: COLORS.shadow, shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
   },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 15 },
   rowPressed: { opacity: 0.6 },
@@ -326,10 +323,10 @@ const styles = StyleSheet.create({
   rowCaption: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
   timeValue: { color: COLORS.primary, fontSize: 15, fontWeight: '800' },
   chevron: { color: COLORS.muted, fontSize: 26, fontWeight: '400' },
-  divider: { height: 1, backgroundColor: '#EDE8DF', marginLeft: 30 },
+  divider: { height: 1, backgroundColor: COLORS.divider, marginLeft: 30 },
 
   logoutButton: {
-    marginTop: 10, minHeight: 54, borderRadius: 18, backgroundColor: '#F7E4DE',
+    marginTop: 10, minHeight: 54, borderRadius: 18, backgroundColor: COLORS.primarySoft,
     alignItems: 'center', justifyContent: 'center',
   },
   logoutButtonPressed: { opacity: 0.8 },

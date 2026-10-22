@@ -1,5 +1,6 @@
 import * as Location from 'expo-location';
 import { backgroundSupported, backgroundUpdatesRunning } from './walkTracker';
+import { COLORS } from '../theme/colors';
 
 // Keeps the check-in timers going while Vitail is in the background (switched
 // away from, not swiped up): a low-power location watch through the task in
@@ -65,7 +66,7 @@ export async function startBackgroundCheckins() {
       foregroundService: {
         notificationTitle: 'Check-in timer on',
         notificationBody: 'Vitail is keeping your check-in timer going in the background.',
-        notificationColor: '#CD533B',
+        notificationColor: COLORS.primary,
         killServiceOnDestroy: true,
       },
     });

@@ -49,8 +49,14 @@ export default function usePlaceCheckIn(location) {
     // The screen's reading if it's recent (it refreshes every few seconds), otherwise a new one.
     const recent = location.fix && Math.abs(Date.now() - location.fix.timestamp) <= 15000 ? location.fix : null;
     const fix = recent || await location.locate();
+    // If the server doesn't accept it (e.g. it never got the arrival time), the
+    // points are taken back off, so say so rather than leave "+12" showing.
+    const rejected = () => setMessage({
+      placeId: place.id, ok: false,
+      text: 'This check-in couldn’t be confirmed, so no points were added. Stay connected to the internet while you’re at the place, then try again.',
+    });
     const result = fix
-      ? claimVenueCheckIn(place, fix, visits[place.id], statusFor(place).open)
+      ? claimVenueCheckIn(place, fix, visits[place.id], statusFor(place).open, rejected)
       : { awarded: 0, reason: checkInLocationHelp(location.status) };
     setChecking(null);
     setMessage(result.awarded

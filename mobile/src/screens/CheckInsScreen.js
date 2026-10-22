@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 12, fontWeight: '800' },
   pillDone: { backgroundColor: COLORS.successSoft },
   pillDoneText: { color: COLORS.successText },
-  pillUsed: { backgroundColor: '#EFE9DF' },
+  pillUsed: { backgroundColor: COLORS.sand },
   pillUsedText: { color: COLORS.muted },
   sharedPointsDone: { backgroundColor: COLORS.successSoft },
   doneRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
