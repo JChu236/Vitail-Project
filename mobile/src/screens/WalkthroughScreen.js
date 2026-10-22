@@ -17,7 +17,7 @@ export default function WalkthroughScreen() {
   const { width } = useWindowDimensions();
   const { user } = useAuth();
   const { dog } = useDogProfile();
-  const slides = walkthroughSlides({ dogName: dog?.name, guest: !user });
+  const slides = walkthroughSlides({ dogName: dog?.name });
   const [index, setIndex] = useState(0);
   const [locationOn, setLocationOn] = useState(false);
   const scroller = useRef(null);

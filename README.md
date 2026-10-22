@@ -1,12 +1,23 @@
-# Vitail — Dog Walking App
+# Vitail: dog walking rewards
 
-Android app for tracking dog walks, earning points, and redeeming rewards.
+An app for dog owners: track walks, earn points for walking, daily goals, streaks
+and check-ins at dog parks, cafes and restaurants, and spend them on rewards at
+partner venues. Built with React Native (Expo) and Google Firebase.
 
-## Structure
+**Taking over the app? Start with [HANDOVER.md](HANDOVER.md).**
 
-- `mobile/` — React Native (Expo) frontend
-- `backend/` — Java Spring Boot service for reward redemption (added later)
+| Folder | What's in it |
+|---|---|
+| `mobile/` | The app (Android, iPhone and web) |
+| `firebase/` | Firestore security rules, their tests and the venue loading script ([README](firebase/README.md)) |
+| `docs/legal/` | Website copies of the Terms and Conditions and Privacy Policy |
+| `backend/` | A placeholder for a server that was never needed: the Firestore security rules check points, check-ins and claims on Google's servers instead |
 
-## Setup
+More detail:
+- **Points system:** [mobile/POINTS_RULES.md](mobile/POINTS_RULES.md)
+- **Maps, walk tracking and background location:** [mobile/MAP_WALK_SETUP.md](mobile/MAP_WALK_SETUP.md)
+- **Reviewing users, venues and parks:** [firebase/README.md](firebase/README.md)
 
-See project brief for full details: Firebase project with Authentication + Firestore, `npx create-expo-app` for scaffolding, Android Studio for the SDK/emulator.
+```bash
+cd mobile && npm install && npx expo start
+```

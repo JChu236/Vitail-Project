@@ -38,7 +38,7 @@ export function PlaceVisitsProvider({ children }) {
   const { user } = useAuth();
   const { position, pointRecords } = useWalk();
   const { places } = usePlaces();
-  const key = `vitail:place-visits:v1:${user?.uid || 'guest'}`;
+  const key = `vitail:place-visits:v1:${user.uid}`;
   const [visits, setVisits] = useState({});
   const visitsRef = useRef({});
   const loaded = useRef(false);

@@ -349,12 +349,12 @@ service cloud.firestore {
     }
 
     match /places/{placeId} {
-      // Public, like cafes/: guests see the list too. Only the team changes it.
+      // Public, like cafes/ (no personal data). Only the team changes it.
       allow read: if true;
     }
 
     match /cafes/{cafeId} {
-      // Public: guests see the cafe list too. Only the team changes it (the
+      // Public (no personal data). Only the team changes it (the
       // Firebase console and the Admin SDK aren't bound by these rules).
       allow read: if true;
     }

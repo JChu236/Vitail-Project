@@ -24,6 +24,7 @@ import DogAvatarButton from '../components/DogAvatarButton';
 import VitailLogo from '../components/VitailLogo';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
+import { CLIENT } from '../config/client';
 
 
 function formatTime(hour, minute) {
@@ -33,9 +34,7 @@ function formatTime(hour, minute) {
 // vitail.online is currently a single landing page — no separate subpages exist yet.
 // When the team adds real /help, /privacy, /about pages, just update these URLs.
 const LINKS = {
-  help: 'https://vitail.online/',
-  privacy: 'https://vitail.online/',
-  about: 'https://vitail.online/',
+  about: CLIENT.website,
 };
 
 // Outline icon at the start of each settings row.
@@ -148,8 +147,8 @@ export default function SettingsScreen({ navigation }) {
     }
   };
 
-  const displayName = name || 'Guest';
-  const email = user?.email || 'Not signed in';
+  const displayName = name || 'You';
+  const email = user.email || '';
   const initial = displayName.charAt(0).toUpperCase();
 
   const openLink = (url) => {
@@ -255,24 +254,21 @@ export default function SettingsScreen({ navigation }) {
         <View style={styles.card}>
           <LinkRow icon="map-outline" label="App tour" onPress={() => navigation.navigate('Walkthrough')} />
           <View style={styles.divider} />
-          <LinkRow icon="help-circle-outline" label="Help & FAQ" onPress={() => openLink(LINKS.help)} />
+          <LinkRow icon="help-circle-outline" label="Help & FAQ" onPress={() => navigation.navigate('Help')} />
           <View style={styles.divider} />
-          <LinkRow icon="lock-closed-outline" label="Privacy policy" onPress={() => openLink(LINKS.privacy)} />
+          <LinkRow icon="document-text-outline" label="Terms and conditions" onPress={() => navigation.navigate('Legal', { doc: 'terms' })} />
+          <View style={styles.divider} />
+          <LinkRow icon="lock-closed-outline" label="Privacy policy" onPress={() => navigation.navigate('Legal', { doc: 'privacy' })} />
           <View style={styles.divider} />
           <LinkRow icon="paw-outline" label="About Vitail" onPress={() => openLink(LINKS.about)} />
         </View>
 
-        {/* Only for signed-in accounts: guests have no password or account to delete. */}
-        {user ? (
-          <>
-            <Text style={styles.sectionLabel}>ACCOUNT</Text>
-            <View style={styles.card}>
-              <LinkRow icon="key-outline" label="Change password" onPress={() => navigation.navigate('ChangePassword')} />
-              <View style={styles.divider} />
-              <LinkRow icon="trash-outline" label="Delete account" danger onPress={() => navigation.navigate('DeleteAccount')} />
-            </View>
-          </>
-        ) : null}
+        <Text style={styles.sectionLabel}>ACCOUNT</Text>
+        <View style={styles.card}>
+          <LinkRow icon="key-outline" label="Change password" onPress={() => navigation.navigate('ChangePassword')} />
+          <View style={styles.divider} />
+          <LinkRow icon="trash-outline" label="Delete account" danger onPress={() => navigation.navigate('DeleteAccount')} />
+        </View>
 
         <Pressable
           style={({ pressed }) => [styles.logoutButton, pressed && styles.logoutButtonPressed]}

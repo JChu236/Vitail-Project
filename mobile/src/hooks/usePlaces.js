@@ -6,8 +6,8 @@ import bundled from '../data/places.json';
 
 // Everything to check in at: dog parks from Firestore `places`, plus every
 // partner cafe and restaurant from `cafes` (one list, so names, hours and
-// locations always match the Rewards page). The same for every account and
-// guests. Returns { places, ready, source }.
+// locations always match the Rewards page). The same for every account.
+// Returns { places, ready, source }.
 const usePlaceCollection = createSharedCollection({
   name: 'places', cacheKey: 'vitail:places:v1', normalize: normalizePlace, bundled: bundled.places,
 });

@@ -1,0 +1,163 @@
+# Vitail: handover guide
+
+This guide is for whoever takes over Vitail. It explains what to change to make
+the app yours and how to run it day to day. You don't need to be a developer
+for most of it. Steps that need a developer are marked **(developer)**.
+
+## 1. What Vitail does
+
+Dog owners track walks and earn points:
+
+- **Walking:** 1 point per 125 m, up to 40 a day.
+- **Bonuses:** the daily goal (+20) and streaks (+20 at 7 days, +100 at 30 days).
+- **Place check-ins:** dog parks, cafes and restaurants (+12, once a day).
+- **Vet check-ups and council registration:** +200 and +300, confirmed by your team.
+
+Points are spent on rewards at partner venues, once the dog's microchip ID has
+been confirmed by your team. Everyone needs an account: there's no guest mode,
+and signing up requires agreeing to the Terms and Privacy Policy.
+
+| Folder | What's in it |
+|---|---|
+| `mobile/` | The app (React Native with Expo), for Android, iPhone and web |
+| `firebase/` | The database security rules, their tests, and the venue loading script |
+| `docs/legal/` | Website copies of the Terms and Privacy Policy |
+
+Data lives in **Google Firebase**: Authentication for sign-in, and Cloud Firestore
+for everything else. The security rules (`firebase/firestore.rules`) check every
+points, check-in and reward change on Google's servers.
+
+## 2. Put in your details
+
+Open **`mobile/src/config/client.js`** and change:
+
+- `businessName`: your legal business name (e.g. "Vitail Pty Ltd")
+- `contactEmail`: where users contact you about privacy, support and accounts
+- `website`: your website (Settings → About opens it)
+- `governingState`: the Australian state whose laws apply to the Terms
+- `legalUpdated`: today's date, whenever you change the Terms or Privacy Policy
+
+These feed the Terms and Conditions, Privacy Policy, Help & FAQ and Settings.
+
+**Terms and Privacy Policy:** the text is in `mobile/src/data/legal.js`.
+- **Legal review:** have both documents reviewed by someone with legal training before launch. They're a starting point written for the Privacy Act 1988 and the Australian Consumer Law, not legal advice.
+- **Website copies:** after changing anything, run `node scripts/export-legal.mjs` from `mobile/` **(developer)** to update `docs/legal/`. Put those pages on your website; the app stores need a privacy policy link.
+- **Asking users to agree again:** if a change needs existing users to agree again, increase `LEGAL_VERSION` in `legal.js`. Each account records the version it agreed to.
+
+**Help & FAQ** text is in `mobile/src/data/help.js`. The numbers in it (points,
+stay times, distances) come from the app's real rules, so they stay correct.
+
+**App name, icon and colours (developer):**
+- **Name and identifiers:** `mobile/app.json` (`name`, plus `android.package` and the iOS bundle identifier if you publish under your own developer accounts).
+- **Icons and logo:** the images in `mobile/assets/brand/`.
+- **Colours:** `mobile/src/theme/colors.js`.
+
+## 3. Your Firebase project
+
+The app currently uses the Firebase project **vitail-5ca42**. You can either take
+over that project or use your own.
+
+**Take over the existing project** (keeps all accounts and data):
+1. **Get added as owner:** the current owner opens Firebase console → ⚙️ Project settings → **Users and permissions**, and adds your Google account as **Owner**.
+2. **Remove previous owners:** once you've accepted, remove the previous owners from the same page.
+3. **Delete old keys:** in Google Cloud console → IAM & Admin → Service accounts, delete any old **keys** under `firebase-adminsdk` (they keep working after people leave).
+
+**Or start a new project (developer):**
+1. **Create the project:** create it in the Firebase console, then turn on **Authentication → Email/Password** and **Firestore Database**.
+2. **Connect the app:** under ⚙️ Project settings → Your apps → Web app, copy the config into `mobile/src/services/firebase.js`.
+3. **Publish the rules:** see below.
+4. **Load venues and dog parks:** see section 4.
+
+**Publishing the security rules:** whenever `firebase/firestore.rules` changes,
+copy the whole file into Firebase console → Firestore Database → **Rules** and
+press **Publish**. The app won't work properly with old rules.
+
+The free (Spark) plan is enough. Nothing in the app needs the paid plan.
+
+## 4. Partner venues, rewards and dog parks
+
+Everyone sees the same lists, edited in the Firebase console under
+**Firestore Database → Data**:
+
+- **`cafes`:** partner cafes and restaurants, with their rewards. These are also check-in places.
+- **`places`:** dog parks and dog beaches.
+
+Field-by-field instructions are in **`firebase/README.md`** ("Partner venues" and
+"Check-in places"). In short:
+
+- **A venue has:** `name`, `type` (`cafe` or `restaurant`), `address`, `latitude`/`longitude`, opening `hours`, `imageUrl` (an https link to a photo), and `rewards`. Each reward has a `name` and `points`.
+- **Rewards:** prices are checked against the database when someone claims, so changing a price takes effect straight away.
+- **Hiding a venue:** set `active` to `false` to hide it and stop new claims and check-ins.
+
+**The sample data:** the app comes with sample venues named "… (Mock Data)" so you can see how it works.
+1. **Before launch, add your real partner venues.**
+2. **Remove the samples:** delete them in the console, or edit `mobile/src/data/cafes.json` and run `node seed-venues.mjs --key <key> --only cafes --prune` from `firebase/` **(developer)**.
+3. **Dog parks:** the 10 dog parks and dog beaches are real Melbourne places. Their check-in radii were worked out from each park's map outline.
+
+**Photos:** Firebase file uploads need the paid plan, so photos are links. Host
+them anywhere with an `https://` link, e.g. free Firebase Hosting, and paste the link
+into `imageUrl`.
+
+**Loading lists in bulk (developer):** `firebase/seed-venues.mjs` uploads
+`mobile/src/data/cafes.json` and `places.json`.
+- **Key:** it needs a service account key from ⚙️ Project settings → Service accounts → Generate new private key. Keep it private and delete it afterwards.
+- **Safe to rerun:** running it again only adds missing entries. `--overwrite` replaces them, and `--prune` removes ones no longer in the file.
+
+## 5. Day-to-day: reviewing users
+
+Three things wait for your team, all in Firebase console → Firestore Database → Data
+→ `users` → the user. `firebase/README.md` has the full steps.
+
+1. **Microchip IDs** (`verification/microchip`): check the number, e.g. with a pet registry, and set `status` to `verified` or `rejected`. Rewards unlock once it's verified.
+2. **Vet check-ups and council registrations** (`checkins`): check the reference number with the vet or council, then set `status` to `approved` or `rejected`. Optionally add `reviewNote` (text) and `reviewedAt` (a timestamp); the user sees both in History. Points are added automatically once approved.
+3. **Reward codes:** a venue can look up a claim code (`VT…`) under `codes/<code>` to see whose it is.
+
+## 6. Points rules (developer)
+
+The amounts live in two places, which must match:
+
+- **The app:** `mobile/src/services/pointsRules.js`, `walkMath.js` (walking points) and `places.js` (check-in stay times and areas).
+- **The server:** `firebase/firestore.rules` (what the server accepts).
+
+After changing either, run the tests (section 8) and publish the rules.
+`mobile/POINTS_RULES.md` explains the whole system.
+
+## 7. Running and releasing the app (developer)
+
+**Run it locally:**
+```bash
+cd mobile
+npm install
+npx expo start            # then press w for web, or a for an Android emulator
+npx expo run:android      # full Android build (needed for background tracking and maps)
+```
+
+**Releasing** (with [EAS Build](https://docs.expo.dev/build/introduction/), which has a free tier):
+1. **Developer accounts:** create a Google Play developer account, and an Apple developer account for iPhone.
+2. **Builds:** set up builds with `eas build:configure`, then `eas build --platform android` (and `ios`).
+3. **Store listings:**
+   - **Privacy policy link:** add your website's privacy policy page.
+   - **Background location:** Google Play needs a background location declaration. Explain that location is used in the background to track walks and keep check-in timers running, with a visible notification.
+   - **Data safety form:** fill in Google Play's data safety form using the Privacy Policy.
+4. **iPhone:** test on a real device first. Development so far has been on Android and web.
+
+## 8. Checking nothing is broken (developer)
+
+```bash
+cd mobile && node --test tests/*.test.mjs     # app logic, text and rules of the app
+cd firebase && npm install && npm test        # security rules (needs Java 11+)
+```
+
+Run both after any change to points, rules, venues data or legal text.
+
+## Before launch checklist
+
+- [ ] `mobile/src/config/client.js` has your business name, contact email and website
+- [ ] Terms and Privacy Policy reviewed; `docs/legal/` regenerated and on your website
+- [ ] Firebase project ownership transferred (or your own project connected)
+- [ ] Latest `firestore.rules` published
+- [ ] Real partner venues and rewards added; "(Mock Data)" venues removed
+- [ ] Someone on your team ready to review microchips and vet/council check-ins
+- [ ] App name, icon and colours checked in `app.json`, `assets/brand/` and `theme/colors.js`
+- [ ] Store listings: privacy policy link, background location declaration, data safety form
+- [ ] Tested on real Android and iPhone devices

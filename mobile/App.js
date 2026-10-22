@@ -12,23 +12,21 @@ import { SettingsProvider } from './src/context/SettingsContext';
 import { UserProfileProvider } from './src/context/UserProfileContext';
 import NotificationScheduler from './src/components/NotificationScheduler';
 
-// Flip to true once the team wants sign-in required before using the app.
-const REQUIRE_AUTH = false;
-
 function Gate() {
   const { user, initializing, profileLoading, needsDogSetup } = useAuth();
 
   if (initializing) {
     return <LoadingScreen />;
   }
-  if (REQUIRE_AUTH && !user) {
+  // Everyone signs in, or creates an account (agreeing to the Terms).
+  if (!user) {
     return <LoginScreen />;
   }
-  if (user && profileLoading) {
+  if (profileLoading) {
     return <LoadingScreen />;
   }
 
-  const storageId = user?.uid || 'guest';
+  const storageId = user.uid;
 
   // DogProfileProvider wraps both branches below — DogSetupScreen needs it
   // for the photo picker, and AppNavigator needs it for Home/Dog Profile.
@@ -36,7 +34,7 @@ function Gate() {
   return (
     <UserProfileProvider key={storageId} user={user}>
       <DogProfileProvider user={user}>
-        {user && needsDogSetup ? (
+        {needsDogSetup ? (
           // Locked onboarding step: no tab bar, no way to skip until the
           // required dog details are saved (see DogSetupScreen).
           <DogSetupScreen />

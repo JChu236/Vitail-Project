@@ -16,6 +16,7 @@ import {
 } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth, db } from '../services/firebase';
+import { LEGAL_VERSION } from '../data/legal';
 import { capitalizeFirst } from '../services/names';
 
 const AuthContext = createContext(undefined);
@@ -169,6 +170,9 @@ export function AuthProvider({ children }) {
         name: capitalizeFirst(name),
         email: credential.user.email,
         createdAt: serverTimestamp(),
+        // Which version of the Terms and Privacy Policy they agreed to on the sign-up screen.
+        legalAcceptedVersion: LEGAL_VERSION,
+        legalAcceptedAt: serverTimestamp(),
       });
     } catch (err) {
       const message = friendlyAuthError(err);

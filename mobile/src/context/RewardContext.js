@@ -4,20 +4,14 @@ import { CODE_TAKEN, makeReferenceCode } from '../services/referenceCodes';
 import { useWalk } from './WalkContext';
 import { useDogProfile } from './DogProfileContext';
 import { rewardsUnlocked } from '../services/microchip';
-import useSyncedList from './useSyncedList';
 import useCloudLedger from './useCloudLedger';
 
 const RewardContext = createContext(null);
 
 export function RewardProvider({ children, storageId }) {
-  // Guests keep claims on this phone; signed-in accounts save each claim to
-  // Firestore, where the security rules check its price and the balance.
-  const isGuest = storageId === 'guest';
-  const localList = useSyncedList({
-    storageId, localKey: `vitail:reward-claims:v1:${storageId}`, docId: 'claims', merge: mergeClaims, cloud: false,
-  });
-  const cloudList = useCloudLedger({ storageId, kind: 'claims', enabled: !isGuest, sort: (items) => mergeClaims([], items) });
-  const list = isGuest ? localList : cloudList;
+  // Each claim is saved to Firestore, where the security rules check its price
+  // and the balance.
+  const list = useCloudLedger({ storageId, kind: 'claims', enabled: true, sort: (items) => mergeClaims([], items) });
   const { totalPoints: earnedPoints, ready: walkReady } = useWalk();
   const { microchip } = useDogProfile();
   const claiming = useRef(false);

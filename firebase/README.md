@@ -30,7 +30,7 @@ without needing paid Cloud Functions:
   again, so each code identifies exactly one claim or check-in across all
   users. Walks don't have codes.
 - **Venues** (`cafes/{cafeId}`): the partner venues and their rewards, the
-  same list for every account. Anyone can read them (guests too); only the team
+  same list for every account. Anyone can read them, even before signing in; only the team
   can change them, in the console or with `seed-venues.mjs`.
 - **Check-in places** (`places/{placeId}`) and **arrivals**
   (`users/{uid}/visits/{placeId}`): anyone can read the places; only the team

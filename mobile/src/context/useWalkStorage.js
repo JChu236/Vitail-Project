@@ -12,14 +12,13 @@ import {
 const SYNC_INTERVAL_MS = 5000;
 
 // Walks are saved on the phone first, then uploaded to users/{uid}/walkState/summary.
-// syncStatus: 'local' (guest, phone only) | 'pending' | 'syncing' | 'synced' | 'error'.
+// syncStatus: 'pending' | 'syncing' | 'synced' | 'error'.
 export default function useWalkStorage(storageId) {
-  const isGuest = storageId === 'guest';
   const key = `vitail:walkCloud:v2:${storageId}`;
   const [journal, setJournal] = useState(null);
   const [remote, setRemote] = useState({});
   const [error, setError] = useState('');
-  const [syncStatus, setSyncStatus] = useState(isGuest ? 'local' : 'pending');
+  const [syncStatus, setSyncStatus] = useState('pending');
   const latest = useRef(null);   // journal in memory
   const saved = useRef(null);    // journal already written to the phone
   const uploaded = useRef('');   // journal last confirmed by Firestore
@@ -74,7 +73,6 @@ export default function useWalkStorage(storageId) {
   }, [journal, remote, key]);
 
   useEffect(() => {
-    if (isGuest) return undefined;
     let disposed = false;
     let busy = false;
     const ref = doc(db, 'users', storageId, 'walkState', 'summary');
@@ -128,9 +126,9 @@ export default function useWalkStorage(storageId) {
       unsubscribe();
       flushRef.current = () => {};
     };
-  }, [isGuest, storageId]);
+  }, [storageId]);
 
-  const markPending = () => { if (!isGuest) setSyncStatus((s) => (s === 'error' ? s : 'pending')); };
+  const markPending = () => { setSyncStatus((s) => (s === 'error' ? s : 'pending')); };
 
   function recordDistance(date, meters) {
     if (!Number.isFinite(meters) || meters <= 0) return;

@@ -154,7 +154,7 @@ export default function DogSetupScreen() {
           return;
         }
       }
-      const storageId = user?.uid || 'guest';
+      const storageId = user.uid;
       await saveDog(
         {
           name: form.name.trim(),

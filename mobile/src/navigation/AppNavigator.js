@@ -22,6 +22,8 @@ import CheckInFormScreen from '../screens/CheckInFormScreen';
 import CafeScreen from '../screens/CafeScreen';
 import PlaceScreen from '../screens/PlaceScreen';
 import WalkthroughScreen from '../screens/WalkthroughScreen';
+import LegalScreen from '../screens/LegalScreen';
+import HelpScreen from '../screens/HelpScreen';
 import useWalkthroughDue from '../hooks/useWalkthrough';
 
 const Tab = createBottomTabNavigator();
@@ -96,7 +98,7 @@ function useShowAutoEndedWalk() {
   }, [endedWalk]);
 }
 
-// The app tour, once, the first time the app opens after signing up (or as a guest).
+// The app tour, once, the first time the app opens after signing up.
 function useShowWalkthrough() {
   const due = useWalkthroughDue();
   const shown = useRef(false);
@@ -126,6 +128,8 @@ export default function AppNavigator() {
         <RootStack.Screen name="CheckInForm" component={CheckInFormScreen} />
         <RootStack.Screen name="Cafe" component={CafeScreen} />
         <RootStack.Screen name="Place" component={PlaceScreen} />
+        <RootStack.Screen name="Legal" component={LegalScreen} />
+        <RootStack.Screen name="Help" component={HelpScreen} />
         <RootStack.Screen name="Walkthrough" component={WalkthroughScreen} options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <RootStack.Screen
           name="DogProfile"

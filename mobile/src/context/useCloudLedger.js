@@ -10,7 +10,7 @@ import { CODE_TAKEN } from '../services/referenceCodes';
 // running totals in users/{uid}/walkState/wallet so the security rules in
 // firebase/firestore.rules can check every change on the server.
 //
-// Same shape as useSyncedList: { ready, items, itemsRef, update, add, error, syncStatus, syncNow }.
+// Returns { ready, items, itemsRef, update, add, submit, error, syncStatus, syncNow }.
 // `kind` is 'awards', 'claims', 'walks' or 'checkins'; `sort` orders the list the way the app expects.
 
 const CLAIM_TIMEOUT_MS = 15000;
