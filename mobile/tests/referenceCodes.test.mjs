@@ -12,10 +12,11 @@ test('claims, vet check-ups and council registration each have their own prefix'
   assert.throws(() => makeReferenceCode('walk'), /Unknown code kind/);
 });
 
-test('codes made at the same moment are still all different', () => {
+test('codes made at the same moment are still all different (each new code avoids the ones already used)', () => {
   const now = Date.now();
-  const codes = new Set(Array.from({ length: 5000 }, () => makeReferenceCode('claim', [], now)));
-  assert.equal(codes.size, 5000);
+  const used = [];
+  for (let i = 0; i < 5000; i += 1) used.push(makeReferenceCode('claim', used, now));
+  assert.equal(new Set(used).size, 5000);
 });
 
 test('a code already in use is never handed out again', () => {

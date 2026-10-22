@@ -1,144 +1,127 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { WebView } from 'react-native-webview';
-import { LEAFLET_MAP_DOCUMENT } from '../services/leafletMapDocument';
-import {
-  commandInjectionScript,
-  createMapCommand,
-  MAP_COMMAND,
-  MAP_EVENT,
-  parseMapEvent,
-  sanitizeMapPath,
-  sanitizeMapPoint,
-} from '../services/mapProtocol';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Constants from 'expo-constants';
+import { Ionicons } from '@expo/vector-icons';
+import { DEFAULT_CENTER, FOLLOW_ZOOM, MAP_STYLE_URL, lngLat, routeFeature } from '../services/mapStyle';
+import { COLORS } from '../theme/colors';
 
-export default function WalkMap({
-  position,
-  path = [],
-  active = false,
-  paused = false,
-  height = 210,
-  webGeolocation = false,
-  onWebPosition,
-  onWebLocationError,
-}) {
-  const webView = useRef(null);
-  const sequence = useRef(0);
-  const ready = useRef(false);
-  const snapshot = useRef({ position, path, active, paused, webGeolocation });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [key, setKey] = useState(0);
+// The walk map on iPhone and Android: MapLibre with the free OpenFreeMap style.
+// The blue dot is MapLibre's own; the camera follows `position` smoothly until
+// the user drags the map, and the button brings it back. `path` is the walk's
+// route, drawn as a copper line.
+//
+// MapLibre is native code that Expo Go doesn't include, so in Expo Go the map
+// area shows a note instead; the map appears in a development or store build.
+const inExpoGo = Constants.executionEnvironment === 'storeClient';
+function loadMapLibre() {
+  try {
+    return require('@maplibre/maplibre-react-native');
+  } catch {
+    return null;
+  }
+}
+const MapLibre = inExpoGo ? null : loadMapLibre();
 
+function MapLibreWalkMap({ position, path = [], active = false, height = 300 }) {
+  const camera = useRef(null);
+  const [following, setFollowing] = useState(true);
+  const zoomedIn = useRef(false);
+
+  // Follow the user until they drag the map.
   useEffect(() => {
-    snapshot.current = { position, path, active, paused, webGeolocation };
-  }, [active, path, paused, position, webGeolocation]);
+    if (!position || !camera.current || !following) return;
+    camera.current.easeTo({
+      center: lngLat(position),
+      ...(zoomedIn.current ? {} : { zoom: FOLLOW_ZOOM }),
+      duration: zoomedIn.current ? 600 : 0,
+    });
+    zoomedIn.current = true;
+  }, [position?.latitude, position?.longitude, following]);
 
-  const send = useCallback((type, payload = {}) => {
-    if (!ready.current || !webView.current) return;
-    const command = createMapCommand(type, payload, `map-${++sequence.current}`);
-    webView.current.injectJavaScript(commandInjectionScript(command));
-  }, []);
+  // Each new walk starts following again.
+  useEffect(() => { if (active) setFollowing(true); }, [active]);
 
-  const sync = useCallback(() => {
-    const value = snapshot.current;
-    send(MAP_COMMAND.SET_MODE, { mode: value.paused ? 'paused' : value.active ? 'active' : 'idle' });
-    send(MAP_COMMAND.SET_GEOLOCATION, { enabled: value.webGeolocation && !value.paused });
-    send(MAP_COMMAND.SET_PATH, { points: sanitizeMapPath(value.path) });
-    const point = sanitizeMapPoint(value.position);
-    if (point) send(MAP_COMMAND.SET_POSITION, { point, center: true });
-  }, [send]);
+  const route = useMemo(() => routeFeature(path, active ? position : null), [path, active, position?.latitude, position?.longitude]);
 
-  useEffect(() => {
-    if (!ready.current) return;
-    send(MAP_COMMAND.SET_MODE, { mode: paused ? 'paused' : active ? 'active' : 'idle' });
-  }, [active, paused, send]);
-  useEffect(() => {
-    if (ready.current) send(MAP_COMMAND.SET_GEOLOCATION, { enabled: webGeolocation && !paused });
-  }, [paused, send, webGeolocation]);
-  useEffect(() => { if (ready.current) send(MAP_COMMAND.SET_PATH, { points: sanitizeMapPath(path) }); }, [path, send]);
-  useEffect(() => {
-    const point = sanitizeMapPoint(position);
-    if (ready.current && point) send(MAP_COMMAND.SET_POSITION, { point, center: active });
-  }, [active, position, send]);
-
-  const onMessage = (event) => {
-    const parsed = parseMapEvent(event.nativeEvent.data);
-    if (!parsed.ok) return;
-    if (parsed.message.type === MAP_EVENT.READY) {
-      ready.current = true;
-      setLoading(false);
-      setError('');
-      sync();
-    } else if (parsed.message.type === MAP_EVENT.POSITION) {
-      onWebPosition?.(parsed.message.payload.point);
-    } else if (parsed.message.type === MAP_EVENT.GEO_ERROR) {
-      onWebLocationError?.(parsed.message.payload.message);
-    } else if (parsed.message.type === MAP_EVENT.ERROR) {
-      setError('The map could not update. Walk tracking is still active.');
-      setLoading(false);
-    }
-  };
-
-  const retry = () => {
-    ready.current = false;
-    setError('');
-    setLoading(true);
-    setKey((value) => value + 1);
-  };
+  function recenter() {
+    setFollowing(true);
+    if (position && camera.current) camera.current.easeTo({ center: lngLat(position), zoom: FOLLOW_ZOOM, duration: 500 });
+  }
 
   return (
-    <View style={[styles.container, active && styles.active, { height }]}>
-      <WebView
-        key={key}
-        ref={webView}
-        source={{ html: LEAFLET_MAP_DOCUMENT, baseUrl: 'https://vitail.local' }}
-        originWhitelist={['*']}
-        javaScriptEnabled
-        domStorageEnabled
-        geolocationEnabled
-        setSupportMultipleWindows={false}
-        onMessage={onMessage}
-        onLoadStart={() => { ready.current = false; setLoading(true); }}
-        onError={() => { setLoading(false); setError('Map unavailable. Walk tracking is still active.'); }}
-        style={styles.webView}
-      />
-      {loading && !error ? (
-        <View style={styles.overlay} pointerEvents="none">
-          <ActivityIndicator color="#CD533B" />
-          <Text style={styles.overlayText}>Loading map…</Text>
-        </View>
-      ) : null}
-      {error ? (
-        <View style={styles.overlay}>
-          <Text style={styles.overlayText}>{error}</Text>
-          <Pressable onPress={retry} style={styles.retry}><Text style={styles.retryText}>Retry</Text></Pressable>
-        </View>
-      ) : null}
-      {!error ? (
-        <Pressable
-          onPress={() => send(MAP_COMMAND.CENTER_USER)}
-          disabled={!position}
-          style={[styles.locate, !position && styles.disabled]}
-          accessibilityRole="button"
-          accessibilityLabel="Centre map on current location"
-        >
-          <Text style={styles.locateText}>◎</Text>
-        </Pressable>
+    <View style={[styles.container, { height }]}>
+      <MapLibre.Map
+        style={StyleSheet.absoluteFill}
+        mapStyle={MAP_STYLE_URL}
+        logo={false}
+        compass={false}
+        onRegionWillChange={(event) => {
+          if (event.nativeEvent?.userInteraction && following) setFollowing(false);
+        }}
+      >
+        <MapLibre.Camera
+          ref={camera}
+          initialViewState={{ center: lngLat(position || DEFAULT_CENTER), zoom: position ? FOLLOW_ZOOM : 12 }}
+        />
+        {/* The route comes before the blue dot, so the dot is always drawn on top. */}
+        {route.geometry.coordinates.length > 1 ? (
+          <MapLibre.GeoJSONSource id="walk-route" data={route}>
+            <MapLibre.Layer
+              id="walk-route-line"
+              type="line"
+              style={{ lineColor: COLORS.primary, lineWidth: 5, lineCap: 'round', lineJoin: 'round' }}
+            />
+          </MapLibre.GeoJSONSource>
+        ) : null}
+        <MapLibre.UserLocation />
+      </MapLibre.Map>
+      <RecenterButton following={following} disabled={!position} onPress={recenter} />
+    </View>
+  );
+}
+
+// Expo Go can't run MapLibre: explain instead of crashing.
+function ExpoGoMapNote({ position, height = 300 }) {
+  return (
+    <View style={[styles.container, styles.note, { height }]} accessibilityLabel="Map available in the full app build">
+      <Ionicons name="map-outline" size={40} color={COLORS.primary} />
+      <Text style={styles.noteTitle}>The map shows in the full app build</Text>
+      <Text style={styles.noteText}>Expo Go can't show this map. Walk tracking, distance and points still work here.</Text>
+      {position ? (
+        <Text style={styles.coords}>You're at {position.latitude.toFixed(5)}, {position.longitude.toFixed(5)}</Text>
       ) : null}
     </View>
   );
 }
 
+export function RecenterButton({ following, disabled, onPress }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [styles.recenter, following && styles.recenterOn, disabled && styles.disabled, pressed && styles.pressed]}
+      accessibilityRole="button"
+      accessibilityLabel={following ? 'Following your location' : 'Recenter map on your location'}
+    >
+      <Ionicons name={following ? 'navigate' : 'navigate-outline'} size={22} color={following ? COLORS.white : COLORS.primary} />
+    </Pressable>
+  );
+}
+
+export default MapLibre ? MapLibreWalkMap : ExpoGoMapNote;
+
 const styles = StyleSheet.create({
-  container: { overflow: 'hidden', borderRadius: 22, backgroundColor: '#DDD9D0', elevation: 3 },
-  active: { borderRadius: 0, elevation: 0 },
-  webView: { ...StyleSheet.absoluteFillObject, backgroundColor: '#DDD9D0' },
-  overlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 20, backgroundColor: '#DDD9D0' },
-  overlayText: { color: '#687078', fontSize: 13, textAlign: 'center' },
-  retry: { minWidth: 76, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#FFFCF7' },
-  retryText: { color: '#CD533B', fontWeight: '800' },
-  locate: { position: 'absolute', right: 12, bottom: 12, width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', elevation: 5 },
-  locateText: { color: '#CD533B', fontSize: 30, lineHeight: 34, fontWeight: '700' },
+  container: { overflow: 'hidden', borderRadius: 22, backgroundColor: COLORS.track },
+  recenter: {
+    position: 'absolute', right: 12, bottom: 12, width: 46, height: 46, borderRadius: 15,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white,
+    shadowColor: '#263238', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 5,
+  },
+  recenterOn: { backgroundColor: COLORS.primary },
   disabled: { opacity: 0.45 },
+  pressed: { opacity: 0.8 },
+  note: { backgroundColor: COLORS.card, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 8 },
+  noteTitle: { color: COLORS.ink, fontSize: 17, fontWeight: '800', textAlign: 'center' },
+  noteText: { color: COLORS.muted, fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  coords: { color: COLORS.secondary, fontSize: 13, fontWeight: '700', marginTop: 4 },
 });

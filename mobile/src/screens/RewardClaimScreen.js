@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { useRewards } from '../context/RewardContext';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import DogAvatarButton from '../components/DogAvatarButton';
 import SwipeToConfirm from '../components/SwipeToConfirm';
 import { useDogProfile } from '../context/DogProfileContext';
@@ -203,6 +204,7 @@ export default function RewardClaimScreen() {
     const collected = activeClaim.status === 'collected';
 
     return (
+      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <ScrollView
         style={styles.container}
         contentContainerStyle={styles.content}
@@ -289,10 +291,12 @@ export default function RewardClaimScreen() {
           <Text style={styles.secondaryButtonText}>Claim another reward</Text>
         </Pressable>
       </ScrollView>
+      </SafeAreaView>
     );
   }
 
   return (
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
@@ -440,6 +444,7 @@ export default function RewardClaimScreen() {
         onAddMicrochip={() => { setLockPrompt(false); navigation.navigate('DogProfile', { editMicrochip: true }); }}
       />
     </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -566,8 +571,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
   },
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#F0EEE9',
+  },
   backButton: {
-    marginTop: 28,
+    marginTop: 4,
     minHeight: 40,
     justifyContent: 'center',
     alignSelf: 'flex-start',

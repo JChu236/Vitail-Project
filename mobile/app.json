@@ -13,7 +13,12 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow Vitail to track your walk distance, calculate walking points and confirm you are at the cafe when claiming a reward."
+          "locationWhenInUsePermission": "Allow Vitail to track your walk distance, calculate walking points and confirm you are at the cafe when claiming a reward.",
+          "locationAlwaysAndWhenInUsePermission": "Allow Vitail to keep tracking your walk when your phone is locked or Vitail is in the background. Location is only used during a walk.",
+          "locationAlwaysPermission": "Allow Vitail to keep tracking your walk when your phone is locked or Vitail is in the background. Location is only used during a walk.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       [
@@ -22,7 +27,10 @@
           "motionPermission": "Allow Vitail to count your steps during a walk."
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-task-manager",
+      "@maplibre/maplibre-react-native",
+      "expo-font"
     ],
     "android": {
       "package": "com.vitail.app",
