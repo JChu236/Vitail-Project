@@ -11,7 +11,9 @@ partner venues. Built with React Native (Expo) and Google Firebase.
 | `mobile/` | The app (Android, iPhone and web) |
 | `firebase/` | Firestore security rules, their tests and the venue loading script ([README](firebase/README.md)) |
 | `docs/legal/` | Website copies of the Terms and Conditions and Privacy Policy |
-| `backend/` | A placeholder for a server that was never needed: the Firestore security rules check points, check-ins and claims on Google's servers instead |
+
+There's no separate server: the Firestore security rules check points, check-ins
+and claims on Google's servers.
 
 More detail:
 - **Points system:** [mobile/POINTS_RULES.md](mobile/POINTS_RULES.md)
