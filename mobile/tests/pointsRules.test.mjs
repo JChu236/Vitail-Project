@@ -68,16 +68,22 @@ test('streak bonuses pay 20 and 100 once per account, outside the 72 daily cap',
 
 test('streak card nudges at halfway and in the last two days, until the bonus is earned', () => {
   const msg = (streak, records = [], today = '2026-01-10') => streakBonusMessage(streak, records, today);
-  assert.deepEqual([0, 1, 2, 3].map((s) => msg(s)), [null, null, null, null]);
+  assert.equal(msg(0), "Hit today's goal to start a streak!");
+  assert.deepEqual([1, 2, 3].map((s) => msg(s)), [null, null, null]);
   assert.equal(msg(4), 'Halfway to your 7-day bonus: +20 pts');
   assert.equal(msg(5), '2 more days to your 7-day bonus: +20 pts');
   assert.equal(msg(6), '1 more day to your 7-day bonus: +20 pts');
   const seven = awardPoints([], event('streak_7', 'streak:7'), at(1, 10)).records;
-  assert.equal(msg(7, seven), '7-day bonus earned: +20 pts', 'celebrated on the day it is earned');
+  assert.equal(msg(7, seven), '7-day streak! +20 pts bonus earned', 'celebrated on the day the streak hits 7');
+  assert.equal(msg(10, seven), null, 'a bonus added on day 10 is not announced as if day 7 were today');
   assert.equal(msg(8, seven, '2026-01-11'), null, 'then back to the usual caption');
   assert.equal(msg(15, seven, '2026-01-18'), 'Halfway to your 30-day bonus: +100 pts');
   assert.equal(msg(28, seven, '2026-01-31'), '2 more days to your 30-day bonus: +100 pts');
   assert.equal(msg(4, seven, '2026-03-01'), null, 'no 7-day nudge again once it has been earned');
+  assert.equal(msg(7, seven, '2026-03-04'), 'One week strong! 7 days in a row', 'reaching 7 again: a cheer, no points');
   const both = awardPoints(seven, event('streak_30', 'streak:30'), at(2, 9)).records;
+  assert.equal(msg(30, both, '2026-02-09'), '30-day streak! +100 pts bonus earned');
   assert.equal(msg(29, both, '2026-03-10'), null);
+  assert.equal(msg(30, both, '2026-04-20'), '30 days in a row! A whole month of walks', 'reaching 30 again: a cheer, no points');
+  assert.equal(msg(0, both, '2026-05-01'), "Hit today's goal to start a streak!");
 });

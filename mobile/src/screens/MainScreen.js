@@ -212,7 +212,7 @@ export default function MainScreen({ navigation }) {
           <View style={styles.streakCopy}>
             <Text style={styles.streakTitle}>{streak}-day streak</Text>
             <Text style={styles.streakCaption}>
-              {streakMessage || (todayActive ? 'Goal met today' : "Hit today's goal to keep it")}
+              {streakMessage || (todayActive ? 'Goal met today!' : "Hit today's goal to keep it!")}
             </Text>
           </View>
         </View>
