@@ -9,7 +9,7 @@ rules_version = '2';
 //    server's clock, and each day's points must match its distance;
 //  - point awards are one record each with a fixed ID and amount, so they
 //    can't be duplicated or inflated;
-//  - claims must match the reward's price and can't overspend the balance;
+//  - claims must match a reward listed in cafes/ and can't overspend the balance;
 //  - the wallet totals can only move together with an award or claim.
 // What they can't check is whether the GPS distance itself is real.
 service cloud.firestore {
@@ -199,17 +199,26 @@ service cloud.firestore {
               && existsAfter(/databases/$(database)/documents/users/$(uid)/checkins/$(code))));
     }
 
-    // ---- Claims -------------------------------------------------------------
+    // ---- Cafes --------------------------------------------------------------
 
-    // Reward prices: must match CAFES in mobile/src/screens/RewardClaimScreen.js.
-    function rewardPrice(cafeId, rewardId) {
-      let catalog = {
-        'paws-and-brew': {'coffee': 300, 'dog-treat': 180},
-        'green-leaf': {'green-tea': 250, 'snack': 200},
-        'corner-cafe': {'latte': 350, 'cookie': 150}
-      };
-      return catalog.get(cafeId, {}).get(rewardId, -1);
+    // cafes/{cafeId}: the partner cafes and their rewards, the same list for every
+    // account. The team edits them in the Firebase console (or with
+    // firebase/seed-cafes.mjs); the app can only read them. A claim must be for a
+    // reward listed at an active cafe, at its price and under its name, so the
+    // claim code staff see is for the reward that was paid for.
+    function cafePath(cafeId) {
+      return /databases/$(database)/documents/cafes/$(cafeId);
     }
+
+    function cafeRewardOk(c) {
+      let cafe = get(cafePath(c.cafeId)).data;
+      let reward = cafe.get('rewards', {}).get(c.rewardId, null);
+      return cafe.get('active', true) == true && reward != null
+        && reward.points is int && c.points == reward.points
+        && c.rewardName == reward.name && c.cafeName == cafe.name;
+    }
+
+    // ---- Claims -------------------------------------------------------------
 
     function claimOk(uid, claimId) {
       let c = request.resource.data;
@@ -219,7 +228,7 @@ service cloud.firestore {
         && microchipVerified(uid)
         && c.status == 'ready' && c.collectedAt == null
         && c.createdAt == request.time
-        && c.points == rewardPrice(c.cafeId, c.rewardId)
+        && c.cafeId is string && c.rewardId is string && exists(cafePath(c.cafeId)) && cafeRewardOk(c)
         && getAfter(w).data.get('spent', 0) == (exists(w) ? get(w).data.get('spent', 0) : 0) + c.points;
     }
 
@@ -265,6 +274,12 @@ service cloud.firestore {
         && (deleting(request.auth.uid)
           || !existsAfter(microchipPath(request.auth.uid))
           || getAfter(microchipPath(request.auth.uid)).data.number != number);
+    }
+
+    match /cafes/{cafeId} {
+      // Public: guests see the cafe list too. Only the team changes it (the
+      // Firebase console and the Admin SDK aren't bound by these rules).
+      allow read: if true;
     }
 
     match /codes/{code} {

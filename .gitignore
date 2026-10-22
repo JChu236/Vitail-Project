@@ -4,3 +4,4 @@ serviceAccountKey.json
 google-services.json
 .DS_Store
 *-debug.log
+*service-account*.json

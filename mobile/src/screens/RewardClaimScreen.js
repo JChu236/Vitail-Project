@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,55 +9,22 @@ import {
 import { useRewards } from '../context/RewardContext';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import DogAvatarButton from '../components/DogAvatarButton';
 import SwipeToConfirm from '../components/SwipeToConfirm';
+import CafeImage from '../components/CafeImage';
+import { LockNote, VerificationPrompt } from '../components/RewardLock';
 import { useDogProfile } from '../context/DogProfileContext';
 import { useAuth } from '../context/AuthContext';
-import { formatMicrochip, rewardsUnlocked } from '../services/microchip';
-import { getCurrentLocation } from '../services/currentLocation';
-import { CLAIM_RADIUS_M, cafeProximity, formatDistance } from '../services/rewardDistance';
+import useCafes from '../hooks/useCafes';
+import useCurrentFix, { locationHelp } from '../hooks/useCurrentFix';
+import { rewardsUnlocked } from '../services/microchip';
+import { CLAIM_RADIUS_M, formatDistance } from '../services/rewardDistance';
+import { MORE_COUNT, cafesByDistance, visibleCafeCount } from '../services/cafes';
 
-// Placeholder cafes near the University of Melbourne until the real partner cafes
-// are added. Rewards can only be claimed within CLAIM_RADIUS_M of the cafe's
-// location. Prices must match rewardPrice() in firebase/firestore.rules.
-const CAFES = [
-  {
-    id: 'paws-and-brew',
-    name: 'Cafe1',
-    latitude: -37.7983,
-    longitude: 144.9610,
-    rewards: [
-      { id: 'coffee', name: 'Regular Coffee', points: 300 },
-      { id: 'dog-treat', name: 'Dog Treat', points: 180 },
-    ],
-  },
-  {
-    id: 'green-leaf',
-    name: 'Cafe2',
-    latitude: -37.8001,
-    longitude: 144.9668,
-    rewards: [
-      { id: 'green-tea', name: 'Green Tea', points: 250 },
-      { id: 'snack', name: 'Snack', points: 200 },
-    ],
-  },
-  {
-    id: 'corner-cafe',
-    name: 'Cafe3',
-    latitude: -37.8045,
-    longitude: 144.9631,
-    rewards: [
-      { id: 'latte', name: 'Latte', points: 350 },
-      { id: 'cookie', name: 'Cookie', points: 150 },
-    ],
-  },
-];
-
-function locationHelp(status) {
-  if (status === 'denied') return 'Allow location access for Vitail so we can confirm you’re at the cafe.';
-  if (status === 'off') return 'Turn on location services so we can confirm you’re at the cafe.';
-  return 'We couldn’t find your location. Check location is on and try again.';
-}
+// Partner cafes, nearest first, from the shared `cafes` list in Firestore (see
+// hooks/useCafes.js). Each opens its own page (CafeScreen) with its details and
+// rewards. A claim made there comes back here to show staff and swipe to collect.
 
 const formatDate = (isoDate) =>
   new Date(isoDate).toLocaleDateString('en-AU', {
@@ -69,20 +35,26 @@ const formatDate = (isoDate) =>
 
 
 export default function RewardClaimScreen() {
-  const { ready, error, claims, createClaim, markCollected, balance, canAfford } = useRewards();
+  const { ready, error, claims, markCollected, balance } = useRewards();
   const route = useRoute();
   const navigation = useNavigation();
+  const { cafes: allCafes } = useCafes();
 
-  const [selectedCafe, setSelectedCafe] = useState(null);
-  const [selectedReward, setSelectedReward] = useState(null);
   const [activeClaim, setActiveClaim] = useState(null);
-  const [claimError, setClaimError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  // How many times "Show more" has been pressed (5 cafes, then 3 more each time).
+  const [morePresses, setMorePresses] = useState(0);
+  // Each visit starts with the nearest 5 again; coming back from a cafe's page
+  // keeps the list as it was, so the cafe just viewed is still there.
+  const openedCafe = useRef(false);
+  useFocusEffect(useCallback(() => {
+    if (!openedCafe.current) setMorePresses(0);
+    openedCafe.current = false;
+  }, []));
   // The last "open this claim" request handled, so tapping the same claim again
   // in History reopens it, but later claim updates don't pull it back open.
   const handledOpen = useRef(null);
-  // Where the user is, to check they're at the cafe before claiming.
-  const [location, setLocation] = useState({ status: 'locating', fix: null });
+  // Where the user is, for distances and to check they're at the cafe.
+  const location = useCurrentFix();
   // Rewards unlock once the dog's microchip is confirmed by the team.
   const { microchip } = useDogProfile();
   const { user } = useAuth();
@@ -90,33 +62,15 @@ export default function RewardClaimScreen() {
   const unlocked = !!user && rewardsUnlocked(microchip);
   const [lockPrompt, setLockPrompt] = useState(false);
 
-  const locate = useCallback(async () => {
-    try {
-      const fix = await getCurrentLocation();
-      setLocation({ status: 'ok', fix });
-      return fix;
-    } catch (e) {
-      setLocation((previous) => ({ status: e.code || 'unavailable', fix: previous.fix }));
-      return null;
-    }
-  }, []);
-
-  // Refresh the location while this screen is open.
-  useFocusEffect(useCallback(() => {
-    locate();
-    const timer = setInterval(locate, 20000);
-    return () => clearInterval(timer);
-  }, [locate]));
-
-  // Back goes to wherever the user came from.
-  const origin = route.params?.claimId ? 'Points History'
-    : { walk: 'Map', history: 'Points History', balance: 'Home' }[route.params?.from] || 'Home';
+  // Back goes to wherever the user came from. A claim made on a cafe's page
+  // carries where the user started (`backTo`).
+  const fromCafe = route.params?.from === 'cafe';
+  const startedFrom = fromCafe ? route.params?.backTo : route.params?.from;
+  const origin = route.params?.claimId && !fromCafe ? 'Points History'
+    : { walk: 'Map', history: 'Points History', balance: 'Home' }[startedFrom] || 'Home';
   const originLabel = { Map: 'Map', 'Points History': 'History', Home: 'Home' }[origin];
   function goBack() {
     setActiveClaim(null);
-    setSelectedCafe(null);
-    setSelectedReward(null);
-    setClaimError('');
     navigation.navigate(origin);
   }
   const backButton = (
@@ -125,15 +79,13 @@ export default function RewardClaimScreen() {
     </Pressable>
   );
 
-  const proximity = (cafe) => (location.fix ? cafeProximity(cafe, location.fix) : null);
-  const cafes = CAFES.map((cafe) => ({ ...cafe, proximity: proximity(cafe) }))
-    .sort((a, b) => (a.proximity?.meters ?? Infinity) - (b.proximity?.meters ?? Infinity));
-  const selectedProximity = selectedCafe ? proximity(selectedCafe) : null;
-  const atSelectedCafe = !!selectedProximity?.near;
+  const cafes = cafesByDistance(allCafes, location.fix);
+  const shown = cafes.slice(0, visibleCafeCount(cafes.length, morePresses));
+  const remaining = cafes.length - shown.length;
 
-  // History can open this screen with a claimId. Rehydrate the exact claim
-  // so the user returns to the same swipe-to-collect UI rather than creating
-  // a new claim.
+  // History (or a cafe's page, right after claiming) can open this screen with a
+  // claimId. Rehydrate the exact claim so the user returns to the same
+  // swipe-to-collect UI rather than creating a new claim.
   useEffect(() => {
     const claimId = route.params?.claimId;
     const request = `${claimId}|${route.params?.openedAt}`;
@@ -143,46 +95,12 @@ export default function RewardClaimScreen() {
     if (claim) {
       handledOpen.current = request;
       setActiveClaim(claim);
-      setSelectedCafe(null);
-      setSelectedReward(null);
-      setClaimError('');
     }
   }, [route.params?.claimId, route.params?.openedAt, claims, ready]);
 
-  function chooseCafe(cafe) {
-    setSelectedCafe(cafe);
-    setSelectedReward(null);
-    setClaimError('');
-  }
-
-  async function confirmReward() {
-    if (!selectedCafe || !selectedReward || submitting) return;
-    if (!unlocked) {
-      setLockPrompt(true);
-      return;
-    }
-
-    setSubmitting(true);
-    setClaimError('');
-    try {
-      const fix = await locate();
-      const here = fix ? cafeProximity(selectedCafe, fix) : null;
-      if (!here?.near) {
-        setClaimError(here
-          ? `You're ${formatDistance(here.meters)} from ${selectedCafe.name}. You can claim this once you're there.`
-          : `We couldn't confirm you're at ${selectedCafe.name}. ${locationHelp(location.status)}`);
-        return;
-      }
-      const claim = await createClaim({
-        cafe: selectedCafe,
-        reward: selectedReward,
-      });
-      setActiveClaim(claim);
-    } catch (e) {
-      setClaimError(e.message || 'Unable to create reward claim.');
-    } finally {
-      setSubmitting(false);
-    }
+  function openCafe(cafe) {
+    openedCafe.current = true;
+    navigation.navigate('Cafe', { cafeId: cafe.id, from: startedFrom });
   }
 
   function collectReward() {
@@ -271,8 +189,6 @@ export default function RewardClaimScreen() {
           onPress={() => {
             // Leave the claim view so the next visit starts from the cafe list.
             setActiveClaim(null);
-            setSelectedCafe(null);
-            setSelectedReward(null);
             navigation.navigate('Points History');
           }}
           accessibilityRole="button"
@@ -282,11 +198,8 @@ export default function RewardClaimScreen() {
 
         <Pressable
           style={styles.secondaryButton}
-          onPress={() => {
-            setActiveClaim(null);
-            setSelectedCafe(null);
-            setSelectedReward(null);
-          }}
+          onPress={() => setActiveClaim(null)}
+          accessibilityRole="button"
         >
           <Text style={styles.secondaryButtonText}>Claim another reward</Text>
         </Pressable>
@@ -307,7 +220,7 @@ export default function RewardClaimScreen() {
         <View style={styles.headerCopy}>
           {/* "Walk Complete" only straight after ending a walk; otherwise it's a normal visit. */}
           <Text style={styles.title}>{route.params?.from === 'walk' ? 'Walk Complete' : 'Claim a Reward'}</Text>
-          <Text style={styles.subtitle}>Choose a cafe</Text>
+          <Text style={styles.subtitle}>Choose a venue to see its rewards</Text>
         </View>
         <DogAvatarButton />
       </View>
@@ -318,132 +231,79 @@ export default function RewardClaimScreen() {
       </View>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {claimError ? <Text style={styles.error}>{claimError}</Text> : null}
 
       {!unlocked ? (
-        <View style={styles.lockNote}>
-          <Text style={styles.lockNoteTitle}>Rewards locked</Text>
-          <Text style={styles.lockNoteText}>
-            {!user
-              ? 'Rewards need an account with a confirmed microchip ID for your dog.'
-              : microchip.status === 'pending'
-                ? "Your dog's microchip ID is pending. Rewards unlock once it's confirmed."
-                : "Rewards unlock once your dog's microchip ID is confirmed."}
-          </Text>
-          {/* A clear next step: add the microchip, or see where things are up to. */}
-          <Pressable
-            onPress={() => (user && (microchip.status === 'none' || microchip.status === 'rejected')
-              ? navigation.navigate('DogProfile', { editMicrochip: true })
-              : setLockPrompt(true))}
-            style={({ pressed }) => [styles.lockButton, pressed && styles.pressed]}
-            accessibilityRole="button"
-          >
-            <Text style={styles.lockButtonText}>
-              {!user ? 'How to unlock ›'
-                : microchip.status === 'pending' ? 'Check status ›'
-                  : microchip.status === 'rejected' ? 'Update microchip ›' : 'Add microchip ›'}
-            </Text>
-          </Pressable>
-        </View>
+        <LockNote
+          user={user}
+          microchip={microchip}
+          onAddMicrochip={() => navigation.navigate('DogProfile', { editMicrochip: true })}
+          onExplain={() => setLockPrompt(true)}
+        />
       ) : null}
 
       <View style={[styles.locationNote, location.status === 'ok' && styles.locationNoteOk]} accessibilityLiveRegion="polite">
         <Text style={styles.locationNoteText}>
           {location.status === 'ok' || location.fix
-            ? `Rewards are claimed at the cafe. Once you're there (within ${CLAIM_RADIUS_M} m), you can claim.`
+            ? `Rewards are claimed at the venue. Once you're there (within ${CLAIM_RADIUS_M} m), you can claim.`
             : location.status === 'locating' ? 'Finding your location…' : locationHelp(location.status)}
         </Text>
         {location.status !== 'ok' && location.status !== 'locating' ? (
-          <Pressable onPress={locate} accessibilityRole="button" hitSlop={8}>
+          <Pressable onPress={location.locate} accessibilityRole="button" hitSlop={8}>
             <Text style={styles.locationRetry}>Try again</Text>
           </Pressable>
         ) : null}
       </View>
 
-      <Text style={styles.sectionTitle}>Nearby Cafes</Text>
+      <View style={styles.sectionRow}>
+        <Text style={styles.sectionTitle}>{location.fix ? 'Nearby Venues' : 'Partner Venues'}</Text>
+        {cafes.length ? <Text style={styles.sectionCount}>{shown.length} of {cafes.length}</Text> : null}
+      </View>
 
-      {cafes.map((cafe) => (
-        <Pressable
-          key={cafe.id}
-          style={({ pressed }) => [
-            styles.cafeCard,
-            selectedCafe?.id === cafe.id && styles.selectedCafe,
-            pressed && styles.pressed,
-          ]}
-          onPress={() => chooseCafe(cafe)}
-        >
-          <View style={styles.cafeCopy}>
-            <Text style={styles.cafeName}>{cafe.name}</Text>
-            <Text style={styles.distance}>
-              {cafe.proximity ? `${formatDistance(cafe.proximity.meters)} away` : 'Distance unknown'}
-            </Text>
-          </View>
-          {cafe.proximity?.near ? (
-            <View style={styles.herePill}><Text style={styles.herePillText}>You're here</Text></View>
-          ) : null}
-        </Pressable>
-      ))}
-
-      {selectedCafe ? (
-        <View style={styles.rewardsSection}>
-          <Text style={styles.sectionTitle}>Available Rewards</Text>
-
-          {selectedCafe.rewards.map((reward) => {
-            const affordable = canAfford(reward.points);
-            return (
-              <Pressable
-                key={reward.id}
-                disabled={!affordable}
-                style={({ pressed }) => [
-                  styles.rewardCard,
-                  selectedReward?.id === reward.id && styles.selectedReward,
-                  !affordable && styles.rewardCardLocked,
-                  pressed && styles.pressed,
-                ]}
-                onPress={() => { setSelectedReward(reward); setClaimError(''); }}
-                accessibilityState={{ disabled: !affordable }}
-                accessibilityLabel={affordable
-                  ? `${reward.name}, ${reward.points} points`
-                  : `${reward.name}, ${reward.points} points, need ${reward.points - balance} more`}
-              >
-                <View>
-                  <Text style={styles.rewardName}>{reward.name}</Text>
-                  <Text style={styles.rewardPoints}>{reward.points} pts</Text>
-                </View>
-                {ready && !affordable ? (
-                  <Text style={styles.needMore}>Need {reward.points - balance} more pts</Text>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
-
-      {selectedReward ? (
-        <>
+      {shown.map((cafe) => {
+        const { status } = cafe;
+        const cheapest = cafe.rewards.length ? Math.min(...cafe.rewards.map((r) => r.points)) : null;
+        return (
           <Pressable
-            disabled={!ready || submitting || !canAfford(selectedReward.points) || (unlocked && !atSelectedCafe)}
-            style={({ pressed }) => [
-              styles.confirmButton,
-              (!ready || submitting || !canAfford(selectedReward.points) || (unlocked && !atSelectedCafe)) && styles.disabledButton,
-              pressed && styles.pressed,
-            ]}
-            onPress={confirmReward}
+            key={cafe.id}
+            style={({ pressed }) => [styles.cafeCard, pressed && styles.pressed]}
+            onPress={() => openCafe(cafe)}
+            accessibilityRole="button"
+            accessibilityLabel={`${cafe.name}${cafe.proximity ? `, ${formatDistance(cafe.proximity.meters)} away` : ''}, see rewards`}
           >
-            <Text style={styles.confirmButtonText}>
-              {!ready ? 'Loading claims…' : submitting ? 'Confirming…' : atSelectedCafe || !unlocked ? 'Claim Reward' : `Claim at ${selectedCafe.name}`}
-            </Text>
+            <CafeImage uri={cafe.imageUrl} style={styles.cafeThumb} iconSize={24} />
+            <View style={styles.cafeCopy}>
+              <View style={styles.cafeTitleRow}>
+                <Text style={styles.cafeName} numberOfLines={1}>{cafe.name}</Text>
+                {cafe.proximity?.near ? (
+                  <View style={styles.herePill}><Text style={styles.herePillText}>You're here</Text></View>
+                ) : null}
+              </View>
+              {cafe.address ? <Text style={styles.cafeAddress} numberOfLines={1}>{cafe.address}</Text> : null}
+              <Text style={styles.distance} numberOfLines={1}>
+                {cafe.proximity ? `${formatDistance(cafe.proximity.meters)} away` : 'Distance unknown'}
+                {' · '}
+                <Text style={status.open ? styles.openNow : null}>{status.open ? 'Open now' : status.open === false ? 'Closed' : 'Hours not listed'}</Text>
+              </Text>
+              {cheapest !== null ? (
+                <Text style={styles.cafeRewards}>
+                  {cafe.rewards.length} {cafe.rewards.length === 1 ? 'reward' : 'rewards'} · from {cheapest} pts
+                </Text>
+              ) : null}
+            </View>
+            <Ionicons name="chevron-forward" size={22} color="#CD533B" />
           </Pressable>
-          {unlocked && !atSelectedCafe ? (
-            <Text style={styles.claimHint}>
-              {selectedProximity?.imprecise
-                ? 'Your location isn’t precise enough yet to confirm you’re at the cafe. Try again in a moment.'
-                : selectedProximity
-                  ? `You're ${formatDistance(selectedProximity.meters)} from ${selectedCafe.name}. You can claim this once you're there.`
-                  : `We need your location to confirm you're at ${selectedCafe.name}.`}
-            </Text>
-          ) : null}
-        </>
+        );
+      })}
+
+      {remaining > 0 ? (
+        <Pressable
+          onPress={() => setMorePresses((n) => n + 1)}
+          style={({ pressed }) => [styles.showMore, pressed && styles.pressed]}
+          accessibilityRole="button"
+        >
+          <Text style={styles.showMoreText}>Show {Math.min(MORE_COUNT, remaining)} more {Math.min(MORE_COUNT, remaining) === 1 ? 'venue' : 'venues'}</Text>
+          <Ionicons name="chevron-down" size={18} color="#CD533B" />
+        </Pressable>
       ) : null}
 
       <VerificationPrompt
@@ -457,53 +317,60 @@ export default function RewardClaimScreen() {
   );
 }
 
-// Shown when someone tries to claim before their dog's microchip is confirmed.
-function VerificationPrompt({ visible, microchip, onClose, onAddMicrochip }) {
-  const status = microchip.status;
-  const content = status === 'pending' ? {
-    title: 'Microchip pending',
-    body: `Your dog's microchip ID (${formatMicrochip(microchip.number)}) is pending. You can claim rewards as soon as it's confirmed.`,
-    canAdd: false,
-  } : status === 'rejected' ? {
-    title: 'Microchip not confirmed',
-    body: `We couldn't confirm your dog's microchip ID.${microchip.reviewNote ? ` ${microchip.reviewNote}` : ''} Check the ID and update it in your dog's profile to unlock rewards.`,
-    canAdd: true, addLabel: 'Update microchip',
-  } : status === 'guest' ? {
-    title: 'Dog verification needed',
-    body: "Rewards need an account so we can confirm your dog's microchip. Create an account or sign in to claim rewards.",
-    canAdd: false,
-  } : status === 'loading' ? {
-    title: 'Checking your dog',
-    body: "We're still loading your dog's verification. Try again in a moment.",
-    canAdd: false,
-  } : {
-    title: 'Dog verification needed',
-    body: "To claim rewards we need to confirm your dog's microchip ID (15 digits, on their registration papers or from your vet). You can add it in your dog's profile.",
-    canAdd: true, addLabel: 'Add microchip',
-  };
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.promptBackdrop}>
-        <View style={styles.promptCard} accessibilityRole="alert">
-          <Text style={styles.promptTitle}>{content.title}</Text>
-          <Text style={styles.promptBody}>{content.body}</Text>
-          <View style={styles.promptActions}>
-            <Pressable onPress={onClose} style={({ pressed }) => [styles.promptButton, styles.promptSecondary, pressed && styles.pressed]} accessibilityRole="button">
-              <Text style={styles.promptSecondaryText}>{content.canAdd ? 'Never mind' : 'OK'}</Text>
-            </Pressable>
-            {content.canAdd ? (
-              <Pressable onPress={onAddMicrochip} style={({ pressed }) => [styles.promptButton, styles.promptPrimary, pressed && styles.pressed]} accessibilityRole="button">
-                <Text style={styles.promptPrimaryText}>{content.addLabel}</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
 const styles = StyleSheet.create({
+  sectionRow: {
+    marginTop: 28,
+    marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+  },
+  sectionCount: {
+    color: '#687078',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  cafeThumb: {
+    width: 60,
+    height: 60,
+    borderRadius: 14,
+  },
+  cafeTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  cafeAddress: {
+    marginTop: 3,
+    fontSize: 13,
+    color: '#687078',
+  },
+  openNow: {
+    color: '#617005',
+    fontWeight: '700',
+  },
+  cafeRewards: {
+    marginTop: 4,
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#CD533B',
+  },
+  showMore: {
+    minHeight: 48,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: '#CD533B',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 2,
+  },
+  showMoreText: {
+    color: '#CD533B',
+    fontSize: 15,
+    fontWeight: '800',
+  },
   container: {
     flex: 1,
     backgroundColor: '#F0EEE9',
@@ -511,88 +378,6 @@ const styles = StyleSheet.create({
   content: {
     padding: 20,
     paddingBottom: 36,
-  },
-  lockNote: {
-    marginTop: 14,
-    backgroundColor: '#F7E4DE',
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    gap: 3,
-  },
-  lockNoteTitle: {
-    color: '#CD533B',
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  lockButton: {
-    alignSelf: 'flex-start',
-    marginTop: 8,
-    minHeight: 40,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    backgroundColor: '#CD533B',
-  },
-  lockButtonText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  lockNoteText: {
-    color: '#263238',
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  promptBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(38, 50, 56, 0.45)',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  promptCard: {
-    backgroundColor: '#FFFCF7',
-    borderRadius: 22,
-    padding: 20,
-    gap: 10,
-  },
-  promptTitle: {
-    color: '#263238',
-    fontSize: 19,
-    fontWeight: '800',
-  },
-  promptBody: {
-    color: '#263238',
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  promptActions: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 6,
-  },
-  promptButton: {
-    flex: 1,
-    minHeight: 46,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  promptSecondary: {
-    backgroundColor: '#EFE9DF',
-  },
-  promptSecondaryText: {
-    color: '#687078',
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  promptPrimary: {
-    backgroundColor: '#CD533B',
-  },
-  promptPrimaryText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '800',
   },
   safeArea: {
     flex: 1,
@@ -644,13 +429,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
   },
-  claimHint: {
-    color: '#687078',
-    fontSize: 13,
-    lineHeight: 18,
-    textAlign: 'center',
-    marginTop: 10,
-  },
   header: {
     marginTop: 4,
     flexDirection: 'row',
@@ -670,8 +448,6 @@ const styles = StyleSheet.create({
     color: '#687078',
   },
   sectionTitle: {
-    marginTop: 28,
-    marginBottom: 12,
     fontSize: 20,
     fontWeight: '800',
     color: '#263238',
@@ -685,48 +461,25 @@ const styles = StyleSheet.create({
   cafeCard: {
     backgroundColor: '#FFFCF7',
     borderRadius: 18,
-    padding: 18,
+    padding: 12,
     marginBottom: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
   cafeName: {
+    flexShrink: 1,
     fontSize: 17,
     fontWeight: '700',
     color: '#263238',
   },
   distance: {
-    marginTop: 6,
-    fontSize: 14,
+    marginTop: 3,
+    fontSize: 13,
     color: '#687078',
-  },
-  selectedCafe: {
-    borderWidth: 2,
-    borderColor: '#CD533B',
   },
   pressed: {
     opacity: 0.8,
-  },
-  rewardsSection: {
-    marginTop: 4,
-  },
-  rewardCard: {
-    backgroundColor: '#FFFCF7',
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  rewardCardLocked: {
-    opacity: 0.55,
-  },
-  needMore: {
-    color: '#CD533B',
-    fontSize: 13,
-    fontWeight: '700',
   },
   balanceCard: {
     marginTop: 16,
@@ -747,37 +500,6 @@ const styles = StyleSheet.create({
   balanceValue: {
     color: '#FFFFFF',
     fontSize: 22,
-    fontWeight: '800',
-  },
-  rewardName: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#263238',
-  },
-  rewardPoints: {
-    marginTop: 6,
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#CD533B',
-  },
-  selectedReward: {
-    borderWidth: 2,
-    borderColor: '#CD533B',
-  },
-  confirmButton: {
-    minHeight: 56,
-    borderRadius: 18,
-    backgroundColor: '#CD533B',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 8,
-  },
-  disabledButton: {
-    opacity: 0.5,
-  },
-  confirmButtonText: {
-    color: '#FFFFFF',
-    fontSize: 17,
     fontWeight: '800',
   },
 

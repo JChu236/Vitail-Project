@@ -29,8 +29,21 @@ function awardBatch(db, uid, id, award, walletChange) {
   return batch.commit();
 }
 
-const claimDoc = (claimId, cafeId, rewardId, points) => ({
-  claimId, cafeId, cafeName: 'Cafe', rewardId, rewardName: 'Reward', points,
+// The cafes the claim tests use, as saved in cafes/ (the app's list is mobile/src/data/cafes.json).
+const CAFES = {
+  'paws-and-brew': { name: 'Cafe1', latitude: -37.7983, longitude: 144.961, active: true, rewards: {
+    coffee: { name: 'Regular Coffee', points: 300 }, 'dog-treat': { name: 'Dog Treat', points: 180 } } },
+  'corner-cafe': { name: 'Cafe3', latitude: -37.8045, longitude: 144.9631, active: true, rewards: {
+    latte: { name: 'Latte', points: 350 }, cookie: { name: 'Cookie', points: 150 } } },
+  'closed-cafe': { name: 'Old Cafe', latitude: -37.8, longitude: 144.96, active: false, rewards: {
+    tea: { name: 'Tea', points: 100 } } },
+};
+const seedCafes = () => Promise.all(Object.entries(CAFES).map(([id, cafe]) => seed(`cafes/${id}`, cafe)));
+
+// Names default to the ones listed for that cafe and reward.
+const claimDoc = (claimId, cafeId, rewardId, points, names = {}) => ({
+  claimId, cafeId, cafeName: names.cafeName ?? CAFES[cafeId]?.name ?? 'Cafe', rewardId,
+  rewardName: names.rewardName ?? CAFES[cafeId]?.rewards[rewardId]?.name ?? 'Reward', points,
   status: 'ready', createdAt: serverTimestamp(), collectedAt: null,
 });
 
@@ -48,7 +61,10 @@ before(async () => {
     firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8085 },
   });
 });
-beforeEach(() => env.clearFirestore());
+beforeEach(async () => {
+  await env.clearFirestore();
+  await seedCafes();
+});
 after(() => env.cleanup());
 
 // ---- Walks ----
@@ -373,6 +389,40 @@ test('claims: collecting only goes from ready to collected, once, and claims can
   await assertSucceeds(updateDoc(ref, { status: 'collected', collectedAt: serverTimestamp() }));
   await assertFails(updateDoc(ref, { status: 'ready', collectedAt: null }));
   await assertFails(deleteDoc(ref));
+});
+
+test('cafes: everyone can read the cafe list, signed in or not', async () => {
+  await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'cafes', 'paws-and-brew')));
+  await assertSucceeds(getDoc(doc(as('alice'), 'cafes', 'paws-and-brew')));
+});
+
+test('cafes: the app can\'t add, change or remove cafes or their rewards', async () => {
+  const db = as('alice');
+  await assertFails(setDoc(doc(db, 'cafes', 'my-cafe'), { name: 'Mine', latitude: 0, longitude: 0, rewards: { a: { name: 'A', points: 1 } } }));
+  await assertFails(updateDoc(doc(db, 'cafes', 'paws-and-brew'), { 'rewards.coffee.points': 1 }));
+  await assertFails(deleteDoc(doc(db, 'cafes', 'paws-and-brew')));
+  await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'cafes', 'x'), { name: 'X' }));
+});
+
+test('claims: the reward, price and names must match the cafe in cafes/', async () => {
+  await aliceWithPoints(5000, 1000);
+  const db = as('alice');
+  await assertFails(claimBatch(db, 'alice', claimDoc('VTCAFE00000001', 'no-such-cafe', 'coffee', 300)), 'unknown cafe');
+  await assertFails(claimBatch(db, 'alice', claimDoc('VTCAFE00000002', 'paws-and-brew', 'latte', 350, { rewardName: 'Latte' })), 'reward from another cafe');
+  await assertFails(claimBatch(db, 'alice', claimDoc('VTCAFE00000003', 'paws-and-brew', 'dog-treat', 180, { rewardName: 'Regular Coffee' })), 'cheap reward under a dearer name');
+  await assertFails(claimBatch(db, 'alice', claimDoc('VTCAFE00000004', 'paws-and-brew', 'dog-treat', 180, { cafeName: 'Cafe3' })), 'wrong cafe name');
+  await assertFails(claimBatch(db, 'alice', claimDoc('VTCAFE00000005', 'closed-cafe', 'tea', 100)), 'cafe no longer active');
+  await assertSucceeds(claimBatch(db, 'alice', claimDoc('VTCAFE00000006', 'paws-and-brew', 'coffee', 300)));
+});
+
+test('claims: rewards and prices the team changes in cafes/ apply straight away', async () => {
+  await aliceWithPoints(5000, 1000);
+  await seed('cafes/paws-and-brew', { ...CAFES['paws-and-brew'], rewards: { ...CAFES['paws-and-brew'].rewards,
+    coffee: { name: 'Regular Coffee', points: 250 }, scone: { name: 'Scone', points: 120 } } });
+  const db = as('alice');
+  await assertFails(claimBatch(db, 'alice', claimDoc('VTCAFE00000011', 'paws-and-brew', 'coffee', 300)), 'old price');
+  await assertSucceeds(claimBatch(db, 'alice', claimDoc('VTCAFE00000012', 'paws-and-brew', 'coffee', 250)));
+  await assertSucceeds(claimBatch(db, 'alice', claimDoc('VTCAFE00000013', 'paws-and-brew', 'scone', 120, { rewardName: 'Scone' })));
 });
 
 // ---- Old list format ----

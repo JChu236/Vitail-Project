@@ -1,0 +1,226 @@
+{
+  "_note": "Placeholder partner cafes near the University of Melbourne. The live list is the `cafes` collection in Firestore (shared by all accounts); this file is what firebase/seed-cafes.mjs uploads, and what the app shows until it has loaded the live list. Reward prices are checked against Firestore when claiming.",
+  "cafes": {
+    "paws-and-brew": {
+      "name": "Cafe1",
+      "description": "Dog-friendly cafe with outdoor seating and water bowls.",
+      "address": "Union House, University of Melbourne, Parkville VIC 3010",
+      "latitude": -37.7983,
+      "longitude": 144.961,
+      "imageUrl": null,
+      "hours": {
+        "mon": { "open": "07:00", "close": "16:00" },
+        "tue": { "open": "07:00", "close": "16:00" },
+        "wed": { "open": "07:00", "close": "16:00" },
+        "thu": { "open": "07:00", "close": "16:00" },
+        "fri": { "open": "07:00", "close": "16:00" },
+        "sat": { "open": "08:00", "close": "14:00" },
+        "sun": null
+      },
+      "rewards": {
+        "coffee": { "name": "Regular Coffee", "points": 300, "description": "Any regular hot coffee.", "imageUrl": null, "order": 1 },
+        "dog-treat": { "name": "Dog Treat", "points": 180, "description": "A house-made treat for your dog.", "imageUrl": null, "order": 2 }
+      },
+      "active": true
+    },
+    "green-leaf": {
+      "name": "Cafe2",
+      "description": "Tea house with a shady courtyard. Dogs welcome outside.",
+      "address": "Lygon St, Carlton VIC 3053",
+      "latitude": -37.8001,
+      "longitude": 144.9668,
+      "imageUrl": null,
+      "hours": {
+        "mon": { "open": "07:30", "close": "17:00" },
+        "tue": { "open": "07:30", "close": "17:00" },
+        "wed": { "open": "07:30", "close": "17:00" },
+        "thu": { "open": "07:30", "close": "17:00" },
+        "fri": { "open": "07:30", "close": "17:00" },
+        "sat": { "open": "08:00", "close": "16:00" },
+        "sun": { "open": "08:00", "close": "16:00" }
+      },
+      "rewards": {
+        "green-tea": { "name": "Green Tea", "points": 250, "description": "A pot of green tea.", "imageUrl": null, "order": 1 },
+        "snack": { "name": "Snack", "points": 200, "description": "Any snack from the counter.", "imageUrl": null, "order": 2 }
+      },
+      "active": true
+    },
+    "corner-cafe": {
+      "name": "Cafe3",
+      "description": "Corner espresso bar, quick takeaway for walkers.",
+      "address": "Swanston St, Carlton VIC 3053",
+      "latitude": -37.8045,
+      "longitude": 144.9631,
+      "imageUrl": null,
+      "hours": {
+        "mon": { "open": "06:30", "close": "15:00" },
+        "tue": { "open": "06:30", "close": "15:00" },
+        "wed": { "open": "06:30", "close": "15:00" },
+        "thu": { "open": "06:30", "close": "15:00" },
+        "fri": { "open": "06:30", "close": "15:00" },
+        "sat": null,
+        "sun": null
+      },
+      "rewards": {
+        "latte": { "name": "Latte", "points": 350, "description": "Regular latte, any milk.", "imageUrl": null, "order": 1 },
+        "cookie": { "name": "Cookie", "points": 150, "description": "Choc chip or oat cookie.", "imageUrl": null, "order": 2 }
+      },
+      "active": true
+    },
+    "cafe-4": {
+      "name": "Cafe4",
+      "description": "Next to Royal Park, popular after a park walk.",
+      "address": "Royal Pde, Parkville VIC 3052",
+      "latitude": -37.796,
+      "longitude": 144.959,
+      "imageUrl": null,
+      "hours": {
+        "mon": { "open": "07:00", "close": "15:00" },
+        "tue": { "open": "07:00", "close": "15:00" },
+        "wed": { "open": "07:00", "close": "15:00" },
+        "thu": { "open": "07:00", "close": "15:00" },
+        "fri": { "open": "07:00", "close": "15:00" },
+        "sat": { "open": "07:30", "close": "15:00" },
+        "sun": { "open": "07:30", "close": "15:00" }
+      },
+      "rewards": {
+        "flat-white": { "name": "Flat White", "points": 300, "description": "Regular flat white.", "imageUrl": null, "order": 1 },
+        "puppuccino": { "name": "Puppuccino", "points": 120, "description": "A cup of milk froth for your dog.", "imageUrl": null, "order": 2 }
+      },
+      "active": true
+    },
+    "cafe-5": {
+      "name": "Cafe5",
+      "description": "Bakery cafe, fresh pastries every morning.",
+      "address": "Barry St, Carlton VIC 3053",
+      "latitude": -37.802,
+      "longitude": 144.96,
+      "imageUrl": null,
+      "hours": {
+        "mon": { "open": "07:00", "close": "16:00" },
+        "tue": { "open": "07:00", "close": "16:00" },
+        "wed": { "open": "07:00", "close": "16:00" },
+        "thu": { "open": "07:00", "close": "16:00" },
+        "fri": { "open": "07:00", "close": "16:00" },
+        "sat": { "open": "08:00", "close": "13:00" },
+        "sun": null
+      },
+      "rewards": {
+        "croissant": { "name": "Croissant", "points": 220, "description": "Plain or almond croissant.", "imageUrl": null, "order": 1 },
+        "long-black": { "name": "Long Black", "points": 280, "description": "Regular long black.", "imageUrl": null, "order": 2 }
+      },
+      "active": true
+    },
+    "cafe-6": {
+      "name": "Cafe6",
+      "description": "Relaxed brunch spot with a dog-friendly front deck.",
+      "address": "Rathdowne St, Carlton VIC 3053",
+      "latitude": -37.799,
+      "longitude": 144.9705,
+      "imageUrl": null,
+      "hours": {
+        "mon": null,
+        "tue": { "open": "07:30", "close": "15:30" },
+        "wed": { "open": "07:30", "close": "15:30" },
+        "thu": { "open": "07:30", "close": "15:30" },
+        "fri": { "open": "07:30", "close": "15:30" },
+        "sat": { "open": "08:00", "close": "15:30" },
+        "sun": { "open": "08:00", "close": "15:30" }
+      },
+      "rewards": {
+        "cappuccino": { "name": "Cappuccino", "points": 300, "description": "Regular cappuccino.", "imageUrl": null, "order": 1 },
+        "banana-bread": { "name": "Banana Bread", "points": 240, "description": "Toasted, with butter.", "imageUrl": null, "order": 2 },
+        "dog-biscuit": { "name": "Dog Biscuit", "points": 100, "description": "One biscuit for your dog.", "imageUrl": null, "order": 3 }
+      },
+      "active": true
+    },
+    "cafe-7": {
+      "name": "Cafe7",
+      "description": "Small Italian-style espresso bar.",
+      "address": "Queensberry St, Carlton VIC 3053",
+      "latitude": -37.807,
+      "longitude": 144.966,
+      "imageUrl": null,
+      "hours": {
+        "mon": { "open": "07:00", "close": "17:00" },
+        "tue": { "open": "07:00", "close": "17:00" },
+        "wed": { "open": "07:00", "close": "17:00" },
+        "thu": { "open": "07:00", "close": "17:00" },
+        "fri": { "open": "07:00", "close": "17:00" },
+        "sat": { "open": "08:00", "close": "17:00" },
+        "sun": null
+      },
+      "rewards": {
+        "espresso": { "name": "Espresso", "points": 200, "description": "A single shot.", "imageUrl": null, "order": 1 },
+        "biscotti": { "name": "Biscotti", "points": 130, "description": "Two almond biscotti.", "imageUrl": null, "order": 2 }
+      },
+      "active": true
+    },
+    "cafe-8": {
+      "name": "Cafe8",
+      "description": "Neighbourhood cafe near Princes Park.",
+      "address": "Princes St, Carlton North VIC 3054",
+      "latitude": -37.793,
+      "longitude": 144.965,
+      "imageUrl": null,
+      "hours": {
+        "mon": { "open": "06:30", "close": "15:00" },
+        "tue": { "open": "06:30", "close": "15:00" },
+        "wed": { "open": "06:30", "close": "15:00" },
+        "thu": { "open": "06:30", "close": "15:00" },
+        "fri": { "open": "06:30", "close": "15:00" },
+        "sat": { "open": "07:00", "close": "14:00" },
+        "sun": { "open": "07:00", "close": "14:00" }
+      },
+      "rewards": {
+        "iced-coffee": { "name": "Iced Coffee", "points": 320, "description": "Regular iced coffee.", "imageUrl": null, "order": 1 },
+        "muffin": { "name": "Muffin", "points": 200, "description": "Blueberry or choc muffin.", "imageUrl": null, "order": 2 }
+      },
+      "active": true
+    },
+    "cafe-9": {
+      "name": "Cafe9",
+      "description": "City cafe on the way to the State Library.",
+      "address": "La Trobe St, Melbourne VIC 3000",
+      "latitude": -37.81,
+      "longitude": 144.962,
+      "imageUrl": null,
+      "hours": {
+        "mon": { "open": "07:00", "close": "18:00" },
+        "tue": { "open": "07:00", "close": "18:00" },
+        "wed": { "open": "07:00", "close": "18:00" },
+        "thu": { "open": "07:00", "close": "18:00" },
+        "fri": { "open": "07:00", "close": "18:00" },
+        "sat": null,
+        "sun": null
+      },
+      "rewards": {
+        "chai-latte": { "name": "Chai Latte", "points": 300, "description": "Regular chai latte.", "imageUrl": null, "order": 1 },
+        "brownie": { "name": "Brownie", "points": 180, "description": "Chocolate brownie.", "imageUrl": null, "order": 2 }
+      },
+      "active": true
+    },
+    "cafe-10": {
+      "name": "Cafe10",
+      "description": "Kiosk at the edge of Royal Park, great for a mid-walk stop.",
+      "address": "Gatehouse St, Parkville VIC 3052",
+      "latitude": -37.789,
+      "longitude": 144.956,
+      "imageUrl": null,
+      "hours": {
+        "mon": { "open": "07:00", "close": "14:00" },
+        "tue": { "open": "07:00", "close": "14:00" },
+        "wed": { "open": "07:00", "close": "14:00" },
+        "thu": { "open": "07:00", "close": "14:00" },
+        "fri": { "open": "07:00", "close": "14:00" },
+        "sat": { "open": "07:00", "close": "15:00" },
+        "sun": { "open": "07:00", "close": "15:00" }
+      },
+      "rewards": {
+        "hot-chocolate": { "name": "Hot Chocolate", "points": 280, "description": "Regular hot chocolate.", "imageUrl": null, "order": 1 },
+        "water-and-treat": { "name": "Dog Water & Treat", "points": 90, "description": "Fresh water bowl and a small treat.", "imageUrl": null, "order": 2 }
+      },
+      "active": true
+    }
+  }
+}
