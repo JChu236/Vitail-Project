@@ -75,7 +75,7 @@ function checkinRows(checkins, awards) {
       const award = awardFor.get(c.id);
       return {
         id: `checkin:${c.id}`, type: 'checkin', checkinType: c.type, status: award ? 'approved' : c.status || 'pending',
-        code: c.code || c.id, reference: c.reference, reviewNote: c.reviewNote, atMs: c.submittedAt,
+        code: c.code || c.id, reference: c.reference, reviewNote: c.reviewNote, reviewedAt: c.reviewedAt ?? null, atMs: c.submittedAt,
         points: award ? award.points : null, awardedAt: award?.at ?? null,
       };
     });
@@ -103,7 +103,8 @@ export function buildHistoryEntries({ walkDays = {}, walks = [], awards = [], cl
     }));
   const rewardClaims = claims.map((claim) => ({
     id: `claim:${claim.claimId}`, type: 'claim', atMs: Date.parse(claim.createdAt),
-    merchant: claim.cafeName, item: claim.rewardName, cost: claim.points, claim,
+    // Cancelled claims cost nothing (their held points were released).
+    merchant: claim.cafeName, item: claim.rewardName, cost: claim.status === 'cancelled' ? 0 : claim.points, claim,
   }));
   return [...walkRows(walkDays, walks), ...bonuses, ...checkinRows(checkins, awards), ...rewardClaims];
 }

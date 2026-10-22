@@ -4,12 +4,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { useWalk } from '../context/WalkContext';
 import { useRewards } from '../context/RewardContext';
+import usePlaces from '../hooks/usePlaces';
+import { PLACE_TYPES } from '../services/places';
 import DogAvatarButton from '../components/DogAvatarButton';
 import HistoryCalendar from '../components/HistoryCalendar';
 import RangeSlider from '../components/RangeSlider';
 import { formatDateTyping, fromIsoDate, normalizeDateInput, toIsoDate } from '../services/historyCalendar';
 import { EMPTY_HISTORY_RANGE, compileHistoryRange, matchesHistoryRange, rangeIsActive, sliderMax } from '../services/historyFilters';
-import { groupHistoryRows } from '../services/historyGroups';
+import { PAGE_SIZE, groupHistoryRows, historyPage } from '../services/historyGroups';
 import { CHECKIN_LABELS, checkinStatusLabel } from '../services/checkins';
 import { bonusLabel, buildHistoryEntries, formatDuration, formatHistoryTime, matchesHistoryTab } from '../services/historyEntries';
 import { COLORS } from '../theme/colors';
@@ -25,6 +27,8 @@ const SLIDER_STEP = 10;
 export default function PointsHistoryScreen({ navigation, route }) {
   const { walkDays, walks, pointRecords, checkins, ready: walkReady, error } = useWalk();
   const { claims, balance, ready: rewardsReady } = useRewards();
+  // Names for place check-ins (dog parks, restaurants, cafes).
+  const { places } = usePlaces();
   const ready = walkReady && rewardsReady;
   const [filter, setFilter] = useState('all');
   const [rangeInput, setRangeInput] = useState({ ...EMPTY_HISTORY_RANGE });
@@ -35,16 +39,19 @@ export default function PointsHistoryScreen({ navigation, route }) {
   const [calendarField, setCalendarField] = useState(null);
   const scrollY = useRef(new Animated.Value(0)).current;
   const listRef = useRef(null);
+  // Which 10 records are showing (0 = the newest; see historyPage).
+  const [pageStart, setPageStart] = useState(0);
   const rangeActive = rangeIsActive(rangeInput);
   // Slider runs from 0 to the balance rounded up to the next 100 (at least 1000).
   const pointsTop = sliderMax(balance);
 
   const morph = (expanded, collapsed) => scrollY.interpolate({ inputRange: [0, 140], outputRange: [expanded, collapsed], extrapolate: 'clamp' });
   const scrollToTop = () => { scrollY.setValue(0); listRef.current?.scrollToOffset({ offset: 0, animated: false }); };
-  const selectFilter = (next) => { setFilter(next); scrollToTop(); };
+  const selectFilter = (next) => { setFilter(next); setPageStart(0); scrollToTop(); };
+  const showPage = (start) => { setPageStart(start); scrollToTop(); };
   // Opened from the Check in page: show the Check-ins tab.
   useEffect(() => {
-    if (route?.params?.tab) { setFilter(route.params.tab); navigation.setParams({ tab: undefined }); }
+    if (route?.params?.tab) { setFilter(route.params.tab); setPageStart(0); navigation.setParams({ tab: undefined }); }
   }, [route?.params?.tab]);
   const openRange = () => {
     setDraftRange({ ...rangeInput, max: rangeInput.max ?? pointsTop, min: Math.min(rangeInput.min, pointsTop) });
@@ -62,6 +69,7 @@ export default function PointsHistoryScreen({ navigation, route }) {
         ...(draftRange.kind ? {} : { min: 0, max: null }),
       };
       setRange(compileHistoryRange(normalized));
+      setPageStart(0);
       setRangeInput(normalized);
       setRangeError('');
       setRangeOpen(false);
@@ -72,7 +80,12 @@ export default function PointsHistoryScreen({ navigation, route }) {
   const records = buildHistoryEntries({ walkDays, walks, awards: pointRecords, claims, checkins })
     .filter((entry) => matchesHistoryTab(entry, filter))
     .filter((entry) => matchesHistoryRange(entry, range));
-  const groupedRows = groupHistoryRows(records);
+  const page = historyPage(records, pageStart);
+  const pageLabel = page.total > PAGE_SIZE ? `Showing ${page.start + 1}–${page.start + page.records.length} of ${page.total}` : '';
+  const groupedRows = [
+    ...(page.newerStart !== null ? [{ id: 'page-newer', type: 'page-newer' }] : []),
+    ...groupHistoryRows(page.records),
+  ];
   const pendingClaims = claims.filter((claim) => claim.status === 'ready').length;
 
   const controls = (
@@ -93,8 +106,17 @@ export default function PointsHistoryScreen({ navigation, route }) {
   const header = (
     <Animated.View style={[styles.heading, { paddingTop: morph(8, 4), paddingBottom: morph(14, 8) }]}>
       <View style={styles.titleRow}>
-        <Animated.Text style={[styles.title, { fontSize: morph(28, 24), lineHeight: morph(34, 30) }]}>Points History</Animated.Text>
-        <DogAvatarButton />
+        <Animated.Text style={[styles.title, { fontSize: morph(28, 24), lineHeight: morph(34, 30) }]}>History</Animated.Text>
+        {/* Date and points filter, beside the dog photo. */}
+        <View style={styles.titleActions}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Filter history by date and points" accessibilityState={{ selected: rangeActive }}
+            onPress={openRange} style={[styles.rangeIcon, rangeActive && styles.selected]}>
+            <Svg width={24} height={24} viewBox="0 0 24 24">
+              <Path d="M3 4h18l-7 8v7l-4 2v-9L3 4z" fill="none" stroke={rangeActive ? COLORS.white : COLORS.primary} strokeWidth={1.8} strokeLinejoin="round" />
+            </Svg>
+          </Pressable>
+          <DogAvatarButton />
+        </View>
       </View>
       <Animated.View style={[styles.balanceCard, { minHeight: morph(140, 90), paddingVertical: morph(22, 10), paddingHorizontal: morph(22, 16), borderRadius: morph(22, 14), marginBottom: morph(16, 10) }]}>
         <View style={styles.balanceCopy}>
@@ -111,17 +133,7 @@ export default function PointsHistoryScreen({ navigation, route }) {
         </Pressable>
       </Animated.View>
       {controls}
-      <View style={styles.rangeToolbar}>
-        <Text style={[styles.note, styles.rangeHint]}>
-          {rangeActive ? `${records.length} matching records` : 'Tap walks for details · tap pending claims to collect'}
-        </Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Filter history by date and points" accessibilityState={{ selected: rangeActive }}
-          onPress={openRange} style={[styles.rangeIcon, rangeActive && styles.selected]}>
-          <Svg width={24} height={24} viewBox="0 0 24 24">
-            <Path d="M3 4h18l-7 8v7l-4 2v-9L3 4z" fill="none" stroke={rangeActive ? COLORS.white : COLORS.primary} strokeWidth={1.8} strokeLinejoin="round" />
-          </Svg>
-        </Pressable>
-      </View>
+      {rangeActive ? <Text style={[styles.note, styles.rangeHint]}>{records.length} matching records</Text> : null}
       {!ready && error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
     </Animated.View>
   );
@@ -133,6 +145,15 @@ export default function PointsHistoryScreen({ navigation, route }) {
         : 'No records yet. Walks, bonuses and reward claims will appear here.';
 
   function renderItem({ item }) {
+    if (item.type === 'page-newer') {
+      return (
+        <Pressable accessibilityRole="button" onPress={() => showPage(page.newerStart)}
+          style={({ pressed }) => [styles.pageButton, pressed && styles.pressed]}>
+          <Text style={styles.pageButtonText}>Show newer ↑</Text>
+          <Text style={styles.pageLabel}>{pageLabel}</Text>
+        </Pressable>
+      );
+    }
     if (item.type === 'date-heading') {
       return (
         <View style={styles.dateSection}>
@@ -169,6 +190,31 @@ export default function PointsHistoryScreen({ navigation, route }) {
         </View>
       );
     }
+    if (item.type === 'checkin' && item.checkinType === 'venue_checkin') {
+      // Where and when: opens the place's page.
+      const place = places.find((pl) => pl.id === item.venueId);
+      const kind = place ? PLACE_TYPES[place.type].label : 'Place';
+      return (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${kind} check-in at ${place ? place.name : 'a place no longer listed'}, ${item.points} points`}
+          disabled={!place}
+          onPress={() => navigation.navigate('Place', { placeId: item.venueId })}
+          style={({ pressed }) => pressed && styles.pressed}
+        >
+          <View style={styles.card}>
+            <View style={styles.row}>
+              <Text style={styles.cardTitle}>{kind} check-in</Text>
+              <Text style={styles.earned}>+{item.points} pts</Text>
+            </View>
+            <Text style={styles.detail}>Place: {place ? place.name : 'No longer listed'}</Text>
+            {place?.address ? <Text style={styles.detail}>Address: {place.address}</Text> : null}
+            <Text style={styles.detail}>Checked in: {formatHistoryTime(item.atMs)}</Text>
+            {place ? <Text style={styles.link}>See place ›</Text> : null}
+          </View>
+        </Pressable>
+      );
+    }
     if (item.type === 'checkin') {
       const statusStyle = { approved: styles.statusApproved, rejected: styles.statusRejected }[item.status] || styles.statusPending;
       return (
@@ -179,35 +225,42 @@ export default function PointsHistoryScreen({ navigation, route }) {
               ? <Text style={styles.earned}>+{item.points} pts</Text>
               : <Text style={[styles.statusPill, statusStyle]}>{checkinStatusLabel(item.status)}</Text>}
           </View>
-          {item.checkinType === 'venue_checkin'
-            ? <Text style={styles.detail}>Checked in: {formatHistoryTime(item.atMs)}</Text>
-            : <>
-              <Text style={styles.detail}>Sent: {formatHistoryTime(item.atMs)}</Text>
-              <Text style={styles.detail}>Check-in code: {item.code}</Text>
-              <Text style={styles.detail}>Your reference: {item.reference}</Text>
-              <Text style={styles.detail}>Status: {checkinStatusLabel(item.status)}
-                {item.status === 'approved' && !Number.isFinite(item.points) ? ' · adding points…' : ''}</Text>
-              {Number.isFinite(item.awardedAt) ? <Text style={styles.detail}>Points added: {formatHistoryTime(item.awardedAt)}</Text> : null}
-              {item.reviewNote ? <Text style={styles.detail}>Note: {item.reviewNote}</Text> : null}
-            </>}
+          <Text style={styles.detail}>Sent: {formatHistoryTime(item.atMs)}</Text>
+          <Text style={styles.detail}>Check-in code: {item.code}</Text>
+          <Text style={styles.detail}>Your reference: {item.reference}</Text>
+          <Text style={styles.detail}>Status: {checkinStatusLabel(item.status)}
+            {item.status === 'approved' && !Number.isFinite(item.points) ? ' · adding points…' : ''}</Text>
+          {/* When the team approved (or turned down) it: their reviewedAt, or else when the points were added. */}
+          {item.status === 'approved' && Number.isFinite(item.reviewedAt ?? item.awardedAt)
+            ? <Text style={styles.detail}>Approved: {formatHistoryTime(item.reviewedAt ?? item.awardedAt)}</Text> : null}
+          {item.status === 'rejected' && Number.isFinite(item.reviewedAt)
+            ? <Text style={styles.detail}>Reviewed: {formatHistoryTime(item.reviewedAt)}</Text> : null}
+          {item.reviewNote ? <Text style={styles.detail}>Note: {item.reviewNote}</Text> : null}
         </View>
       );
     }
     const { claim } = item;
+    const onHold = claim.status === 'ready' && claim.held === true;
+    const cancelled = claim.status === 'cancelled';
     const card = (
       <View style={[styles.card, claim.status === 'ready' && styles.readyCard]}>
         <View style={styles.row}>
           <Text style={styles.cardTitle}>Reward claim</Text>
-          <Text style={styles.spent}>−{item.cost} pts</Text>
+          {/* Points come off only once it's swiped as collected; until then they're on hold. */}
+          {cancelled ? <Text style={[styles.statusPill, styles.statusRejected]}>Cancelled</Text>
+            : onHold ? <Text style={styles.heldPoints}>{item.cost} pts on hold</Text>
+              : <Text style={styles.spent}>−{item.cost} pts</Text>}
         </View>
         <Text style={styles.detail}>Date: {formatHistoryTime(item.atMs)}</Text>
         <Text style={styles.detail}>Merchant: {item.merchant}</Text>
         <Text style={styles.detail}>Reward: {item.item}</Text>
         <Text style={styles.detail}>Claim ID: {claim.claimId}</Text>
-        <Text style={styles.detail}>Status: {claim.status === 'collected' ? 'Collected' : 'Ready to collect'}</Text>
+        <Text style={styles.detail}>Status: {claim.status === 'collected' ? 'Collected' : cancelled ? `Cancelled · ${claim.points} pts released` : 'Ready to collect'}</Text>
         {claim.status === 'collected'
           ? (claim.collectedAt ? <Text style={styles.detail}>Collected: {formatHistoryTime(Date.parse(claim.collectedAt))}</Text> : null)
-          : <Text style={styles.link}>Tap to open · swipe to collect ›</Text>}
+          : cancelled
+            ? (claim.cancelledAt ? <Text style={styles.detail}>Cancelled: {formatHistoryTime(Date.parse(claim.cancelledAt))}</Text> : null)
+            : <Text style={styles.link}>Tap to open · swipe to collect{onHold ? ' or cancel' : ''} ›</Text>}
       </View>
     );
     if (claim.status !== 'ready') return card;
@@ -221,10 +274,23 @@ export default function PointsHistoryScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
+      {/* One page is at most ~21 rows (10 records, their day headings, Show newer): draw it all at once. */}
       <FlatList ref={listRef} data={groupedRows} keyExtractor={(row) => row.id} contentContainerStyle={styles.list}
+        initialNumToRender={groupedRows.length}
         onScroll={({ nativeEvent }) => scrollY.setValue(Math.max(0, nativeEvent.contentOffset.y))} scrollEventThrottle={16}
         ListHeaderComponent={header} stickyHeaderIndices={[0]}
-        ListFooterComponent={<Animated.View style={{ height: morph(0, 78) }} />}
+        ListFooterComponent={(
+          <>
+            {page.olderStart !== null ? (
+              <Pressable accessibilityRole="button" onPress={() => showPage(page.olderStart)}
+                style={({ pressed }) => [styles.pageButton, pressed && styles.pressed]}>
+                <Text style={styles.pageButtonText}>Show older ↓</Text>
+                <Text style={styles.pageLabel}>{pageLabel}</Text>
+              </Pressable>
+            ) : pageLabel ? <Text style={[styles.note, styles.pageEnd]}>{pageLabel} · that's everything</Text> : null}
+            <Animated.View style={{ height: morph(0, 78) }} />
+          </>
+        )}
         ListEmptyComponent={<Text style={styles.note}>{emptyText}</Text>}
         renderItem={renderItem} />
 
@@ -320,8 +386,8 @@ const styles = StyleSheet.create({
   filterText: { color: COLORS.muted, fontSize: 12, fontWeight: '700', textAlign: 'center' },
   selected: { backgroundColor: COLORS.primary },
   selectedText: { color: COLORS.white, fontSize: 13, fontWeight: '700' },
-  rangeToolbar: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6 },
-  rangeHint: { flex: 1 },
+  titleActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  rangeHint: { marginTop: 6 },
   rangeIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primarySoft },
   dateSection: { marginTop: 12, marginBottom: 12 },
   dateTitle: { color: COLORS.ink, fontSize: 16, fontWeight: '800', marginBottom: 8 },
@@ -329,6 +395,14 @@ const styles = StyleSheet.create({
   card: { backgroundColor: COLORS.card, borderRadius: 18, padding: 16, marginBottom: 12 },
   readyCard: { borderWidth: 1, borderColor: COLORS.primaryBorder },
   pressed: { opacity: 0.78 },
+  heldPoints: { color: COLORS.secondary, fontSize: 15, fontWeight: '800' },
+  pageButton: {
+    minHeight: 52, borderRadius: 16, borderWidth: 2, borderColor: COLORS.primary,
+    alignItems: 'center', justifyContent: 'center', paddingVertical: 6, marginVertical: 8,
+  },
+  pageButtonText: { color: COLORS.primary, fontSize: 15, fontWeight: '800' },
+  pageLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '700', marginTop: 2 },
+  pageEnd: { textAlign: 'center', marginVertical: 10 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 10, marginBottom: 8 },
   cardTitle: { flex: 1, fontSize: 17, fontWeight: '800', color: COLORS.ink },
   earned: { fontSize: 17, fontWeight: '800', color: COLORS.successText },

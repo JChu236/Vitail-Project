@@ -36,17 +36,20 @@ function fromAwardDoc(snapshot) {
   return {
     id: snapshot.id, type: data.type, points: data.points, date: data.date, at: data.at?.toMillis?.() ?? Date.now(),
     ...(data.checkinId ? { checkinId: data.checkinId } : {}), ...(data.cycleId ? { cycleId: data.cycleId } : {}),
+    ...(data.venueId ? { venueId: data.venueId } : {}),
   };
 }
 
 // Vet check / council registration requests. `status` is changed by the team in
-// the Firebase console ('approved' or 'rejected'), optionally with a `reviewNote`.
+// the Firebase console ('approved' or 'rejected'), optionally with a `reviewNote`
+// and `reviewedAt` (a timestamp: when it was reviewed, shown in History).
 function fromCheckinDoc(snapshot) {
   const data = snapshot.data({ serverTimestamps: 'estimate' });
   return {
     id: snapshot.id, code: data.code || snapshot.id, type: data.type, reference: data.reference, status: data.status || 'pending',
     submittedAt: data.submittedAt?.toMillis?.() ?? Date.now(),
     ...(typeof data.reviewNote === 'string' && data.reviewNote ? { reviewNote: data.reviewNote } : {}),
+    ...(data.reviewedAt?.toMillis ? { reviewedAt: data.reviewedAt.toMillis() } : {}),
   };
 }
 
@@ -57,7 +60,10 @@ function fromWalkDoc(snapshot) {
 function fromClaimDoc(snapshot) {
   const data = snapshot.data({ serverTimestamps: 'estimate' });
   const iso = (value) => (value?.toDate ? value.toDate().toISOString() : value ?? null);
-  return { ...data, createdAt: iso(data.createdAt) || new Date().toISOString(), collectedAt: iso(data.collectedAt) };
+  return {
+    ...data, createdAt: iso(data.createdAt) || new Date().toISOString(), collectedAt: iso(data.collectedAt),
+    ...(data.cancelledAt ? { cancelledAt: iso(data.cancelledAt) } : {}),
+  };
 }
 
 export default function useCloudLedger({ storageId, kind, enabled, sort }) {
@@ -95,6 +101,8 @@ export default function useCloudLedger({ storageId, kind, enabled, sort }) {
       type: record.type, points: record.points, date: record.date, at: serverTimestamp(), tzOffsetMin: tzOffsetMin(),
       // Vet check / council points: the approved check-in they're for (the rules check it).
       ...(record.checkinId ? { checkinId: record.checkinId } : {}), ...(record.cycleId ? { cycleId: record.cycleId } : {}),
+      // Place check-ins: which place (the rules check the visit there).
+      ...(record.venueId ? { venueId: record.venueId } : {}),
     });
     batch.set(wallet(), { awarded: increment(record.points), lastAward: record.id }, { merge: true });
     return batch.commit();
@@ -109,9 +117,22 @@ export default function useCloudLedger({ storageId, kind, enabled, sort }) {
     return batch.commit();
   }
 
-  function collectClaim(claimId) {
+  // Swiping to collect: the claim's held points become spent, in the same write.
+  // Claims from before holds existed were already spent, so only their status changes.
+  function collectClaim(claim) {
     const batch = writeBatch(db);
-    batch.update(itemDoc(claimId), { status: 'collected', collectedAt: serverTimestamp() });
+    batch.update(itemDoc(claim.claimId), { status: 'collected', collectedAt: serverTimestamp() });
+    if (claim.held === true) {
+      batch.set(wallet(), { spent: increment(claim.points), held: increment(-claim.points), lastClaim: claim.claimId }, { merge: true });
+    }
+    return batch.commit();
+  }
+
+  // Cancelling a claim not yet collected: its held points are released.
+  function cancelClaim(claim) {
+    const batch = writeBatch(db);
+    batch.update(itemDoc(claim.claimId), { status: 'cancelled', cancelledAt: serverTimestamp() });
+    batch.set(wallet(), { held: increment(-claim.points), lastClaim: claim.claimId }, { merge: true });
     return batch.commit();
   }
 
@@ -128,7 +149,8 @@ export default function useCloudLedger({ storageId, kind, enabled, sort }) {
       let write = null;
       if (!previous && kind === 'awards') write = saveAward(item);
       else if (!previous && kind === 'walks') write = saveWalk(item);
-      else if (previous && kind === 'claims' && previous.status === 'ready' && item.status === 'collected') write = collectClaim(item.claimId);
+      else if (previous && kind === 'claims' && previous.status === 'ready' && item.status === 'collected') write = collectClaim(previous);
+      else if (previous && kind === 'claims' && previous.status === 'ready' && item.status === 'cancelled' && previous.held === true) write = cancelClaim(previous);
       write?.catch(() => setSyncStatus('error'));
     }
     itemsRef.current = next;
@@ -136,7 +158,7 @@ export default function useCloudLedger({ storageId, kind, enabled, sort }) {
     return next;
   }
 
-  // Creates a claim, registers its code and spends its points in one transaction.
+  // Creates a claim, registers its code and puts its points on hold, in one transaction.
   // Needs a connection: it only resolves once the server has checked the price,
   // the balance and that the code is new. Throws CODE_TAKEN if the code is in use.
   async function add(claim) {
@@ -144,12 +166,12 @@ export default function useCloudLedger({ storageId, kind, enabled, sort }) {
     await confirmed(runTransaction(db, async (transaction) => {
       await transaction.get(wallet());
       if ((await transaction.get(codeDoc(claim.claimId))).exists()) throw codeTaken();
-      transaction.set(itemDoc(claim.claimId), { ...claim, status: 'ready', createdAt: serverTimestamp(), collectedAt: null });
+      transaction.set(itemDoc(claim.claimId), { ...claim, held: true, status: 'ready', createdAt: serverTimestamp(), collectedAt: null });
       transaction.set(codeDoc(claim.claimId), { kind: 'claim', uid: storageId, createdAt: serverTimestamp() });
-      transaction.set(wallet(), { spent: increment(claim.points), lastClaim: claim.claimId }, { merge: true });
+      transaction.set(wallet(), { held: increment(claim.points), lastClaim: claim.claimId }, { merge: true });
     }), 'You need to be online to claim a reward. Check your connection and try again.',
     'This claim could not be confirmed. Check your points balance and try again.');
-    return { ...claim, status: 'ready', createdAt: new Date().toISOString(), collectedAt: null };
+    return { ...claim, held: true, status: 'ready', createdAt: new Date().toISOString(), collectedAt: null };
   }
 
   // Sends a vet check / council registration check-in for the team to review,

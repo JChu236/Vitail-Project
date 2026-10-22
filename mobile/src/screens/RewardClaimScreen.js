@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,7 +21,10 @@ import useCafes from '../hooks/useCafes';
 import useCurrentFix, { locationHelp } from '../hooks/useCurrentFix';
 import { rewardsUnlocked } from '../services/microchip';
 import { CLAIM_RADIUS_M, formatDistance } from '../services/rewardDistance';
-import { MORE_COUNT, cafesByDistance, visibleCafeCount } from '../services/cafes';
+import { DISTANCE_MAX_KM, NO_VENUE_FILTERS, cafesByDistance, filterVenues, venueFiltersActive, venueIcon } from '../services/cafes';
+import RangeSlider from '../components/RangeSlider';
+import Svg, { Path } from 'react-native-svg';
+import { pageOf } from '../services/historyGroups';
 
 // Partner cafes, nearest first, from the shared `cafes` list in Firestore (see
 // hooks/useCafes.js). Each opens its own page (CafeScreen) with its details and
@@ -35,19 +39,26 @@ const formatDate = (isoDate) =>
 
 
 export default function RewardClaimScreen() {
-  const { ready, error, claims, markCollected, balance } = useRewards();
+  const { ready, error, claims, markCollected, cancelClaim, balance, heldPoints, available } = useRewards();
   const route = useRoute();
   const navigation = useNavigation();
   const { cafes: allCafes } = useCafes();
 
   const [activeClaim, setActiveClaim] = useState(null);
-  // How many times "Show more" has been pressed (5 cafes, then 3 more each time).
-  const [morePresses, setMorePresses] = useState(0);
-  // Each visit starts with the nearest 5 again; coming back from a cafe's page
-  // keeps the list as it was, so the cafe just viewed is still there.
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  // Which 10 venues are showing (0 = the closest; see pageOf).
+  const [pageStart, setPageStart] = useState(0);
+  // Type (all / restaurants / cafes), open now, and distance (0–10 km).
+  const [filters, setFilters] = useState(NO_VENUE_FILTERS);
+  // The filters open from the funnel button beside the heading (like History).
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtering = venueFiltersActive(filters);
+  const changeFilters = (change) => { setFilters((previous) => ({ ...previous, ...change })); setPageStart(0); };
+  // Each visit starts with the closest 10 again; coming back from a venue's page
+  // keeps the list as it was, so the venue just viewed is still there.
   const openedCafe = useRef(false);
   useFocusEffect(useCallback(() => {
-    if (!openedCafe.current) setMorePresses(0);
+    if (!openedCafe.current) setPageStart(0);
     openedCafe.current = false;
   }, []));
   // The last "open this claim" request handled, so tapping the same claim again
@@ -79,9 +90,9 @@ export default function RewardClaimScreen() {
     </Pressable>
   );
 
-  const cafes = cafesByDistance(allCafes, location.fix);
-  const shown = cafes.slice(0, visibleCafeCount(cafes.length, morePresses));
-  const remaining = cafes.length - shown.length;
+  const cafes = filterVenues(cafesByDistance(allCafes, location.fix), filters);
+  const page = pageOf(cafes, pageStart);
+  const pageLabel = page.total > page.items.length ? `${page.start + 1}–${page.start + page.items.length} of ${page.total}` : `${page.total}`;
 
   // History (or a cafe's page, right after claiming) can open this screen with a
   // claimId. Rehydrate the exact claim so the user returns to the same
@@ -103,6 +114,13 @@ export default function RewardClaimScreen() {
     navigation.navigate('Cafe', { cafeId: cafe.id, from: startedFrom });
   }
 
+  function cancelActiveClaim() {
+    if (!activeClaim) return;
+    cancelClaim(activeClaim.claimId);
+    setActiveClaim((previous) => (previous ? { ...previous, status: 'cancelled', cancelledAt: new Date().toISOString() } : previous));
+    setConfirmCancel(false);
+  }
+
   function collectReward() {
     if (!activeClaim) return;
 
@@ -120,6 +138,8 @@ export default function RewardClaimScreen() {
 
   if (activeClaim) {
     const collected = activeClaim.status === 'collected';
+    const cancelled = activeClaim.status === 'cancelled';
+    const onHold = activeClaim.status === 'ready' && activeClaim.held === true;
 
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
@@ -129,10 +149,10 @@ export default function RewardClaimScreen() {
         showsVerticalScrollIndicator={false}
       >
         {backButton}
-        <View style={[styles.statusBanner, collected && styles.collectedBanner]}>
-          <Text style={styles.statusIcon}>{collected ? '✓' : '○'}</Text>
+        <View style={[styles.statusBanner, collected && styles.collectedBanner, cancelled && styles.cancelledBanner]}>
+          <Text style={styles.statusIcon}>{collected ? '✓' : cancelled ? '✕' : '○'}</Text>
           <Text style={styles.statusText}>
-            {collected ? 'Collected' : 'Ready to collect'}
+            {collected ? 'Collected' : cancelled ? 'Cancelled' : 'Ready to collect'}
           </Text>
         </View>
 
@@ -159,20 +179,38 @@ export default function RewardClaimScreen() {
               <Text style={styles.infoValue}>{formatDate(activeClaim.createdAt)}</Text>
             </View>
             <View style={styles.rightInfo}>
-              <Text style={styles.fieldLabel}>POINTS</Text>
+              <Text style={styles.fieldLabel}>{onHold ? 'ON HOLD' : cancelled ? 'RELEASED' : 'POINTS'}</Text>
               <Text style={styles.infoValue}>{activeClaim.points} pts</Text>
             </View>
           </View>
         </View>
 
-        {!collected ? (
+        {cancelled ? (
+          <View style={styles.cancelledCard}>
+            <Text style={styles.successTitle}>Claim cancelled</Text>
+            <Text style={styles.successText}>
+              The {activeClaim.points} pts on hold are back in your balance.
+            </Text>
+          </View>
+        ) : !collected ? (
           <>
             <Text style={styles.instruction}>
-              Show this claim ID to the cafe staff, then mark the reward as
-              collected when you receive it.
+              Show this claim ID to the venue staff, then swipe when you receive it.
+              {onHold ? ` The ${activeClaim.points} pts are on hold and only come off your balance when you swipe.` : ''}
             </Text>
 
             <SwipeToConfirm onComplete={collectReward} />
+
+            {/* Not wanting it after all: release the held points. */}
+            {onHold ? (
+              <Pressable
+                onPress={() => setConfirmCancel(true)}
+                style={({ pressed }) => [styles.cancelLink, pressed && styles.pressed]}
+                accessibilityRole="button"
+              >
+                <Text style={styles.cancelLinkText}>Cancel claim</Text>
+              </Pressable>
+            ) : null}
           </>
         ) : (
           <View style={styles.successCard}>
@@ -204,6 +242,24 @@ export default function RewardClaimScreen() {
           <Text style={styles.secondaryButtonText}>Claim another reward</Text>
         </Pressable>
       </ScrollView>
+      <Modal visible={confirmCancel} transparent animationType="fade" onRequestClose={() => setConfirmCancel(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard} accessibilityRole="alert">
+            <Text style={styles.modalTitle}>Cancel this claim?</Text>
+            <Text style={styles.modalBody}>
+              {activeClaim.rewardName} at {activeClaim.cafeName}. The {activeClaim.points} pts on hold go back to your balance, and the claim ID stops working.
+            </Text>
+            <View style={styles.modalActions}>
+              <Pressable onPress={() => setConfirmCancel(false)} style={({ pressed }) => [styles.modalButton, styles.modalKeep, pressed && styles.pressed]} accessibilityRole="button">
+                <Text style={styles.modalKeepText}>Keep it</Text>
+              </Pressable>
+              <Pressable onPress={cancelActiveClaim} style={({ pressed }) => [styles.modalButton, styles.modalCancel, pressed && styles.pressed]} accessibilityRole="button">
+                <Text style={styles.modalCancelText}>Cancel claim</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
       </SafeAreaView>
     );
   }
@@ -227,7 +283,10 @@ export default function RewardClaimScreen() {
 
       <View style={styles.balanceCard} accessibilityLiveRegion="polite">
         <Text style={styles.balanceLabel}>YOUR BALANCE</Text>
-        <Text style={styles.balanceValue}>{ready ? `${balance.toLocaleString()} pts` : '…'}</Text>
+        <View style={styles.balanceRight}>
+          <Text style={styles.balanceValue}>{ready ? `${balance.toLocaleString()} pts` : '…'}</Text>
+          {ready && heldPoints ? <Text style={styles.heldText}>{heldPoints} on hold · {available.toLocaleString()} free</Text> : null}
+        </View>
       </View>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -256,10 +315,55 @@ export default function RewardClaimScreen() {
 
       <View style={styles.sectionRow}>
         <Text style={styles.sectionTitle}>{location.fix ? 'Nearby Venues' : 'Partner Venues'}</Text>
-        {cafes.length ? <Text style={styles.sectionCount}>{shown.length} of {cafes.length}</Text> : null}
+        <View style={styles.sectionActions}>
+          {cafes.length ? <Text style={styles.sectionCount}>{pageLabel}</Text> : null}
+          <Pressable onPress={() => setFiltersOpen((open) => !open)} accessibilityRole="button" accessibilityLabel="Filter venues"
+            accessibilityState={{ expanded: filtersOpen, selected: filtering }}
+            style={({ pressed }) => [styles.filterButton, filtering && styles.filterButtonOn, pressed && styles.pressed]}>
+            <Svg width={22} height={22} viewBox="0 0 24 24">
+              <Path d="M3 4h18l-7 8v7l-4 2v-9L3 4z" fill="none" stroke={filtering ? '#FFFFFF' : '#CD533B'} strokeWidth={1.8} strokeLinejoin="round" />
+            </Svg>
+          </Pressable>
+        </View>
       </View>
 
-      {shown.map((cafe) => {
+      {filtersOpen ? (
+        <View style={styles.filterPanel}>
+          <View style={styles.filterChips}>
+            {[['all', 'All'], ['restaurant', 'Restaurants'], ['cafe', 'Cafes']].map(([type, label]) => (
+              <Pressable key={type} onPress={() => changeFilters({ type })} accessibilityRole="button" accessibilityState={{ selected: filters.type === type }}
+                style={({ pressed }) => [styles.chip, filters.type === type && styles.chipOn, pressed && styles.pressed]}>
+                <Text style={[styles.chipText, filters.type === type && styles.chipTextOn]}>{label}</Text>
+              </Pressable>
+            ))}
+            <Pressable onPress={() => changeFilters({ openOnly: !filters.openOnly })} accessibilityRole="switch" accessibilityState={{ checked: filters.openOnly }}
+              style={({ pressed }) => [styles.chip, filters.openOnly && styles.chipOn, pressed && styles.pressed]}>
+              <Text style={[styles.chipText, filters.openOnly && styles.chipTextOn]}>Open now</Text>
+            </Pressable>
+          </View>
+          <View style={styles.distanceFilter}>
+            <RangeSlider min={0} max={DISTANCE_MAX_KM} step={0.5} unit="km" label="Distance"
+              low={filters.minKm} high={filters.maxKm} onChange={(minKm, maxKm) => changeFilters({ minKm, maxKm })} />
+            <Text style={styles.distanceHint}>
+              {!location.fix ? 'Distance needs your location.' : filters.maxKm >= DISTANCE_MAX_KM ? `At ${DISTANCE_MAX_KM} km this includes anything further.` : ' '}
+            </Text>
+            {filtering ? (
+              <Pressable onPress={() => changeFilters(NO_VENUE_FILTERS)} accessibilityRole="button" hitSlop={8}>
+                <Text style={styles.clearFilters}>Clear filters</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+      {!cafes.length ? <Text style={styles.noMatch}>No venues match these filters.</Text> : null}
+
+      {page.prevStart !== null ? (
+        <Pressable onPress={() => setPageStart(page.prevStart)} style={({ pressed }) => [styles.showMore, pressed && styles.pressed]} accessibilityRole="button">
+          <Text style={styles.showMoreText}>Show closer</Text>
+          <Ionicons name="chevron-up" size={18} color="#CD533B" />
+        </Pressable>
+      ) : null}
+      {page.items.map((cafe) => {
         const { status } = cafe;
         const cheapest = cafe.rewards.length ? Math.min(...cafe.rewards.map((r) => r.points)) : null;
         return (
@@ -270,7 +374,7 @@ export default function RewardClaimScreen() {
             accessibilityRole="button"
             accessibilityLabel={`${cafe.name}${cafe.proximity ? `, ${formatDistance(cafe.proximity.meters)} away` : ''}, see rewards`}
           >
-            <CafeImage uri={cafe.imageUrl} style={styles.cafeThumb} iconSize={24} />
+            <CafeImage uri={cafe.imageUrl} icon={venueIcon(cafe)} style={styles.cafeThumb} iconSize={24} />
             <View style={styles.cafeCopy}>
               <View style={styles.cafeTitleRow}>
                 <Text style={styles.cafeName} numberOfLines={1}>{cafe.name}</Text>
@@ -295,13 +399,9 @@ export default function RewardClaimScreen() {
         );
       })}
 
-      {remaining > 0 ? (
-        <Pressable
-          onPress={() => setMorePresses((n) => n + 1)}
-          style={({ pressed }) => [styles.showMore, pressed && styles.pressed]}
-          accessibilityRole="button"
-        >
-          <Text style={styles.showMoreText}>Show {Math.min(MORE_COUNT, remaining)} more {Math.min(MORE_COUNT, remaining) === 1 ? 'venue' : 'venues'}</Text>
+      {page.nextStart !== null ? (
+        <Pressable onPress={() => setPageStart(page.nextStart)} style={({ pressed }) => [styles.showMore, pressed && styles.pressed]} accessibilityRole="button">
+          <Text style={styles.showMoreText}>Show further</Text>
           <Ionicons name="chevron-down" size={18} color="#CD533B" />
         </Pressable>
       ) : null}
@@ -322,8 +422,76 @@ const styles = StyleSheet.create({
     marginTop: 28,
     marginBottom: 12,
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  sectionActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  filterButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F7E4DE',
+  },
+  filterButtonOn: {
+    backgroundColor: '#CD533B',
+  },
+  filterPanel: {
+    marginBottom: 4,
+  },
+  filterChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  chip: {
+    minHeight: 36,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    justifyContent: 'center',
+    backgroundColor: '#FFFCF7',
+    borderWidth: 1,
+    borderColor: '#E2DED5',
+  },
+  chipOn: {
+    backgroundColor: '#CD533B',
+    borderColor: '#CD533B',
+  },
+  chipText: {
+    color: '#263238',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  chipTextOn: {
+    color: '#FFFFFF',
+  },
+  distanceFilter: {
+    marginTop: 6,
+    marginBottom: 12,
+    backgroundColor: '#FFFCF7',
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingBottom: 10,
+  },
+  distanceHint: {
+    color: '#687078',
+    fontSize: 12,
+  },
+  clearFilters: {
+    color: '#CD533B',
+    fontSize: 13,
+    fontWeight: '800',
+    marginTop: 6,
+  },
+  noMatch: {
+    color: '#687078',
+    fontSize: 14,
+    marginBottom: 12,
   },
   sectionCount: {
     color: '#687078',
@@ -365,6 +533,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     marginTop: 2,
+    marginBottom: 12,
   },
   showMoreText: {
     color: '#CD533B',
@@ -496,6 +665,87 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 1.1,
+  },
+  balanceRight: {
+    alignItems: 'flex-end',
+  },
+  heldText: {
+    color: '#F7E4DE',
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  cancelledBanner: {
+    backgroundColor: '#687078',
+  },
+  cancelledCard: {
+    marginTop: 18,
+    backgroundColor: '#EFE9DF',
+    borderRadius: 18,
+    padding: 20,
+    alignItems: 'center',
+  },
+  cancelLink: {
+    marginTop: 14,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelLinkText: {
+    color: '#687078',
+    fontSize: 15,
+    fontWeight: '800',
+    textDecorationLine: 'underline',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(38, 50, 56, 0.45)',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    backgroundColor: '#FFFCF7',
+    borderRadius: 22,
+    padding: 20,
+    gap: 10,
+  },
+  modalTitle: {
+    color: '#263238',
+    fontSize: 19,
+    fontWeight: '800',
+  },
+  modalBody: {
+    color: '#263238',
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 6,
+  },
+  modalButton: {
+    flex: 1,
+    minHeight: 46,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalKeep: {
+    backgroundColor: '#EFE9DF',
+  },
+  modalKeepText: {
+    color: '#687078',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  modalCancel: {
+    backgroundColor: '#CD533B',
+  },
+  modalCancelText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '800',
   },
   balanceValue: {
     color: '#FFFFFF',

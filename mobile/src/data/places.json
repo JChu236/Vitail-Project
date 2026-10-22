@@ -1,0 +1,75 @@
+{
+  "_note": "Placeholder dog parks, named \"(Mock Data)\" so they're not mistaken for real ones. Partner cafes and restaurants come from cafes.json and are check-in places too, so they aren't repeated here (other cafes or restaurants can still be added, with `type`). The live list is the `places` collection in Firestore (shared by all accounts); firebase/seed-venues.mjs uploads this file, and the app shows it until it has loaded the live list. `radius` is a dog park's check-in area in metres (parks vary in size); restaurants and cafes all use 80 m. Dog parks are open all the time unless `hours` is set.",
+  "places": {
+    "dog-park-a": {
+      "name": "Dog Park A (Mock Data)",
+      "type": "dog_park",
+      "description": "Open lawn with shade trees.",
+      "address": "South Lawn, University of Melbourne, Parkville VIC 3010",
+      "latitude": -37.799,
+      "longitude": 144.961,
+      "radius": 150,
+      "active": true
+    },
+    "dog-park-b": {
+      "name": "Dog Park B (Mock Data)",
+      "type": "dog_park",
+      "description": "Large off-leash area with walking paths.",
+      "address": "Royal Park, Parkville VIC 3052",
+      "latitude": -37.7905,
+      "longitude": 144.953,
+      "radius": 200,
+      "active": true
+    },
+    "dog-park-c": {
+      "name": "Dog Park C (Mock Data)",
+      "type": "dog_park",
+      "description": "Off-leash oval, popular in the mornings.",
+      "address": "Princes Park, Carlton North VIC 3054",
+      "latitude": -37.787,
+      "longitude": 144.964,
+      "radius": 200,
+      "active": true
+    },
+    "dog-park-d": {
+      "name": "Dog Park D (Mock Data)",
+      "type": "dog_park",
+      "description": "On-leash gardens with water fountains.",
+      "address": "Carlton Gardens, Carlton VIC 3053",
+      "latitude": -37.8045,
+      "longitude": 144.9715,
+      "radius": 150,
+      "active": true
+    },
+    "dog-park-e": {
+      "name": "Dog Park E (Mock Data)",
+      "type": "dog_park",
+      "description": "Small fenced square.",
+      "address": "Lincoln Square, Carlton VIC 3053",
+      "latitude": -37.803,
+      "longitude": 144.962,
+      "radius": 80,
+      "active": true
+    },
+    "dog-park-f": {
+      "name": "Dog Park F (Mock Data)",
+      "type": "dog_park",
+      "description": "Grassy square near Lygon St.",
+      "address": "Argyle Square, Carlton VIC 3053",
+      "latitude": -37.8025,
+      "longitude": 144.9665,
+      "radius": 80,
+      "active": true
+    },
+    "dog-park-g": {
+      "name": "Dog Park G (Mock Data)",
+      "type": "dog_park",
+      "description": "City square with a dog water bowl.",
+      "address": "University Square, Carlton VIC 3053",
+      "latitude": -37.8005,
+      "longitude": 144.9605,
+      "radius": 80,
+      "active": true
+    }
+  }
+}

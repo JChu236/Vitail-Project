@@ -11,7 +11,7 @@ import { useAuth } from '../context/AuthContext';
 import useCafes from '../hooks/useCafes';
 import useCurrentFix, { locationHelp } from '../hooks/useCurrentFix';
 import { rewardsUnlocked } from '../services/microchip';
-import { directionsUrl, openStatus, walkingTime, weekHours } from '../services/cafes';
+import { directionsUrl, openStatus, venueIcon, walkingTime, weekHours } from '../services/cafes';
 import { CLAIM_RADIUS_M, cafeProximity, formatDistance } from '../services/rewardDistance';
 import { COLORS } from '../theme/colors';
 
@@ -104,7 +104,7 @@ export default function CafeScreen() {
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View>
-          <CafeImage uri={cafe.imageUrl} style={[styles.hero, { height: 230 + top }]} iconSize={46} label="Venue photo" />
+          <CafeImage uri={cafe.imageUrl} icon={venueIcon(cafe)} style={[styles.hero, { height: 230 + top }]} iconSize={46} label="Venue photo" />
           <Pressable
             onPress={back}
             style={({ pressed }) => [styles.backButton, { top: top + 10 }, pressed && styles.pressed]}

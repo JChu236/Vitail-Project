@@ -16,6 +16,11 @@ const checkinsSource = (await readFile(new URL('../src/services/checkins.js', im
   .replace("'./pointsRules'", JSON.stringify(rulesUrl)).replace("'./walkMath'", JSON.stringify(mathUrl))
   .replace("'./referenceCodes'", JSON.stringify(codesUrl));
 const checkins = await import('data:text/javascript;base64,' + Buffer.from(checkinsSource).toString('base64'));
+const toUrl = (code) => 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
+const distanceUrl = toUrl((await readFile(new URL('../src/services/rewardDistance.js', import.meta.url), 'utf8')).replace("'./walkMath'", JSON.stringify(mathUrl)));
+const cafesUrl = toUrl((await readFile(new URL('../src/services/cafes.js', import.meta.url), 'utf8')).replace("'./rewardDistance'", JSON.stringify(distanceUrl)));
+const places = await import(toUrl((await readFile(new URL('../src/services/places.js', import.meta.url), 'utf8'))
+  .replace("'./walkMath'", JSON.stringify(mathUrl)).replace("'./cafes'", JSON.stringify(cafesUrl))));
 const require = createRequire(import.meta.url);
 const { transformSync } = require('@babel/core');
 const source = (await readFile(new URL('../src/context/WalkContext.js', import.meta.url), 'utf8'))
@@ -50,7 +55,7 @@ async function setup(meters = 0) {
       }
     },
     AsyncStorage: { getItem: async () => null, setItem: async () => {} },
-    ...math, ...rules, ...checkins, ...codes, dayKey: () => '2026-10-07',
+    ...math, ...rules, ...checkins, ...codes, ...places, dayKey: () => '2026-10-07',
     awardPoints: (records, event) => rules.awardPoints(records, event, now),
     validFix: () => false, measureSegment: () => { throw new Error('GPS should not be required for the timer'); },
     Platform: { OS: 'web' }, Pedometer: {},
@@ -165,4 +170,16 @@ test('provider awards real goal once, includes verification separately and block
   assert.equal(state.totalPoints, 260);
   assert.equal(state.claimVerifiedReward({ type: 'venue_checkin', id: 'bypass', verified: true, venueId: 'park' }).awarded, 0);
   assert.equal(state.claimVenueCheckIn({ id: 'park', latitude: 0, longitude: 0, radiusMeters: 50 }, null).awarded, 0);
+  // A place check-in needs a fresh reading inside the area after the minimum stay
+  // (the provider's clock is 7 Oct 2026, 12:00).
+  const T = new Date(2026, 9, 7, 12).getTime();
+  const park = { id: 'park', type: 'dog_park', latitude: -37.799, longitude: 144.961, radius: 150 };
+  const here = { timestamp: T, coords: { latitude: -37.799, longitude: 144.961, accuracy: 10 } };
+  const stayed = (minutes) => ({ arrivedAt: T - minutes * 60000, lastSeen: T });
+  assert.equal(state.claimVenueCheckIn(park, here, stayed(1), true).awarded, 0, 'too soon');
+  assert.equal(state.claimVenueCheckIn(park, here, null, true).awarded, 0, 'no arrival');
+  assert.equal(state.claimVenueCheckIn(park, { ...here, timestamp: T - 5 * 60000 }, stayed(10), true).awarded, 0, 'old reading');
+  assert.equal(state.claimVenueCheckIn(park, here, stayed(6), false).awarded, 0, 'closed');
+  assert.equal(state.claimVenueCheckIn(park, here, stayed(6), true).awarded, 12);
+  assert.equal(state.claimVenueCheckIn(park, here, stayed(6), true).awarded, 0, 'once a day');
 });

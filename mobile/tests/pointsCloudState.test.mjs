@@ -6,7 +6,7 @@ const dataUrl = (source) => `data:text/javascript;base64,${Buffer.from(source).t
 const mathUrl = dataUrl(await readFile(new URL('../src/services/walkMath.js', import.meta.url), 'utf8'));
 const rulesUrl = dataUrl((await readFile(new URL('../src/services/pointsRules.js', import.meta.url), 'utf8'))
   .replace("'./walkMath'", `'${mathUrl}'`));
-const { mergeRecords, mergeClaims, spentPoints, validClaim, listKey } = await import(dataUrl(
+const { mergeRecords, mergeClaims, spentPoints, heldPoints, validClaim, listKey } = await import(dataUrl(
   (await readFile(new URL('../src/services/pointsCloudState.js', import.meta.url), 'utf8')).replace("'./pointsRules'", `'${rulesUrl}'`),
 ));
 const { dayKey } = await import(mathUrl);
@@ -57,4 +57,23 @@ test('a list read back from the cloud matches the phone copy even with fields in
   assert.equal(listKey(fromCloud), listKey(local));
   assert.notEqual(listKey([...local, record('vet-1', 'vet_check', 200)]), listKey(local));
   assert.equal(listKey([claim('A')]), listKey(mergeClaims([], [claim('A')])));
+});
+
+test('points on hold until swiped: held claims are not spent; collecting spends, cancelling releases', () => {
+  const c = (id, status, points, extra = {}) => ({ claimId: id, cafeId: 'cafe', rewardId: 'r', points, status, createdAt: '2026-10-22T01:00:00.000Z', collectedAt: null, ...extra });
+  const claims = [
+    c('HELD', 'ready', 150, { held: true }),
+    c('DONE', 'collected', 300, { held: true }),
+    c('GONE', 'cancelled', 200, { held: true }),
+    c('OLD', 'ready', 180), // claimed before holds: already spent
+  ];
+  assert.equal(heldPoints(claims), 150);
+  assert.equal(spentPoints(claims), 300 + 180);
+  assert.equal(validClaim(c('X', 'cancelled', 10)), true);
+  // Cancelled on one phone, still ready on another: it stays cancelled.
+  const merged = mergeClaims([c('HELD', 'ready', 150, { held: true })], [c('HELD', 'cancelled', 150, { held: true, cancelledAt: '2026-10-22T02:00:00.000Z' })]);
+  assert.equal(merged[0].status, 'cancelled');
+  assert.equal(merged[0].cancelledAt, '2026-10-22T02:00:00.000Z');
+  // Collected wins over everything.
+  assert.equal(mergeClaims([c('A', 'collected', 5, { collectedAt: '2026-10-22T03:00:00.000Z' })], [c('A', 'ready', 5)])[0].status, 'collected');
 });

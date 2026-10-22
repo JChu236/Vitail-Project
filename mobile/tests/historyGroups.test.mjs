@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const source = await readFile(new URL('../src/services/historyGroups.js', import.meta.url), 'utf8');
-const { historyDay, groupHistoryRows } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const { historyDay, groupHistoryRows, historyPage, PAGE_SIZE } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
 test('history groups mixed records newest first by local day without changing data', () => {
   const local = (day, hour) => new Date(2026, 9, day, hour).getTime();
@@ -33,4 +33,33 @@ test('pending claim has one whole-card button and preserves stored identity and 
   assert.equal((screen.match(/navigation.navigate\('Rewards', \{ claimId/g) || []).length, 1);
   // The Redeem button opens the reward list without a claim, so saved points can be spent without walking.
   assert.match(screen, /accessibilityLabel="Redeem points for a reward"[\s\S]*?navigation.navigate\('Rewards', \{ from: 'history' \}\)/);
+});
+
+test('History shows 10 at a time, newest first; the oldest page is always a full 10', () => {
+  assert.equal(PAGE_SIZE, 10);
+  // 24 records, given oldest first: ids 0 (newest) … 23 (oldest).
+  const records = Array.from({ length: 24 }, (_, i) => ({ id: i, atMs: 10000 - i })).reverse();
+  const ids = (page) => page.records.map((r) => r.id);
+  let page = historyPage(records, 0);
+  assert.deepEqual(ids(page), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual([page.newerStart, page.olderStart, page.total], [null, 10, 24]);
+  page = historyPage(records, page.olderStart);
+  assert.deepEqual(ids(page), [10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+  // Only 4 left: the last page shows them with the 6 just before.
+  page = historyPage(records, page.olderStart);
+  assert.deepEqual(ids(page), [14, 15, 16, 17, 18, 19, 20, 21, 22, 23]);
+  assert.equal(page.olderStart, null);
+  // Going back up returns to the pages seen on the way down.
+  page = historyPage(records, page.newerStart);
+  assert.equal(page.start, 10);
+  page = historyPage(records, page.newerStart);
+  assert.equal(page.start, 0);
+});
+
+test('History paging with 10 or fewer records, and a page that no longer exists', () => {
+  const few = Array.from({ length: 7 }, (_, i) => ({ id: i, atMs: 100 - i }));
+  assert.deepEqual(historyPage(few, 0), { records: few, start: 0, total: 7, olderStart: null, newerStart: null });
+  // Filtering down after paging: falls back to a page that exists.
+  assert.equal(historyPage(few, 30).start, 0);
+  assert.deepEqual(historyPage([], 0).records, []);
 });

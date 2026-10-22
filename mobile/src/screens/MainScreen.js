@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useWalk } from '../context/WalkContext';
 import { useDogProfile } from '../context/DogProfileContext';
 import { useRewards } from '../context/RewardContext';
@@ -50,13 +50,13 @@ function greetingSize(name) {
 export default function MainScreen({ navigation }) {
   const {
     dailyMeters, dailyPoints, startWalk, isWalking, ready, error, streak, todayActive,
-    dailyGoalKm: dailyGoal, setDailyGoalKm, syncStatus, syncNow,
+    dailyGoalKm: dailyGoal, setDailyGoalKm, goalLocked, syncStatus, syncNow,
     dailyActivityPoints, dailyVerificationPoints, dailyGoalPoints, dailyCheckInPoints,
     dailyStreakBonusPoints, streakMessage, checkins,
   } = useWalk();
   const pendingCheckins = checkins.filter((c) => c.status === 'pending').length;
   const { dog } = useDogProfile();
-  const { balance } = useRewards();
+  const { balance, heldPoints } = useRewards();
 
   const [editingGoal, setEditingGoal] = useState(false);
   const [goalDraft, setGoalDraft] = useState(dailyGoal);
@@ -77,7 +77,18 @@ export default function MainScreen({ navigation }) {
     dog.breedId, dog.isBrachycephalic, dog.ageMonths, dog.weightKg, dog.exerciseLevel,
   ]);
 
+  // Tapping the lock (or edit, if it just got locked) explains why it can't change.
+  const [goalLockedNote, setGoalLockedNote] = useState(false);
+  const lockedNoteTimer = useRef(null);
+  function showGoalLockedNote() {
+    setGoalLockedNote(true);
+    clearTimeout(lockedNoteTimer.current);
+    lockedNoteTimer.current = setTimeout(() => setGoalLockedNote(false), 5000);
+  }
+  useEffect(() => () => clearTimeout(lockedNoteTimer.current), []);
+
   function startEditingGoal() {
+    if (goalLocked) { showGoalLockedNote(); return; }
     setGoalDraft(Math.min(goalRange.max, Math.max(goalRange.min, dailyGoal)));
     setEditingGoal(true);
   }
@@ -93,6 +104,8 @@ export default function MainScreen({ navigation }) {
 
   const walkingProgress = dailyMeters / 5000;
   const walkedKm = dailyMeters / 1000;
+  // The goal card stops counting at the goal (Today's Walk shows the full distance).
+  const goalKmShown = Math.min(walkedKm, dailyGoal);
   const goalProgress = walkedKm / dailyGoal;
   const distanceRemaining = Math.max(dailyGoal - walkedKm, 0);
   const goalComplete = todayActive;
@@ -146,7 +159,7 @@ export default function MainScreen({ navigation }) {
               <Text style={styles.sectionTitle}>Daily Goal</Text>
               {!editingGoal ? (
                 <Text style={styles.goalValue}>
-                  {walkedKm.toFixed(1)} <Text style={styles.goalTotal}>/ {dailyGoal} km</Text>
+                  {goalKmShown.toFixed(1)} <Text style={styles.goalTotal}>/ {dailyGoal} km</Text>
                 </Text>
               ) : null}
             </View>
@@ -169,14 +182,26 @@ export default function MainScreen({ navigation }) {
               </View>
             ) : (
               <View style={styles.goalHeaderActions}>
-                <Pressable
-                  onPress={startEditingGoal}
-                  style={({ pressed }) => [styles.editPill, pressed && styles.pressed]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Edit daily goal"
-                >
-                  <Ionicons name="pencil" size={15} color={COLORS.primary} />
-                </Pressable>
+                {/* Met today: the goal is locked until tomorrow. */}
+                {goalLocked ? (
+                  <Pressable
+                    onPress={showGoalLockedNote}
+                    style={({ pressed }) => [styles.editPill, styles.lockedPill, pressed && styles.pressed]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Daily goal locked until tomorrow"
+                  >
+                    <Ionicons name="lock-closed" size={14} color={COLORS.successText} />
+                  </Pressable>
+                ) : (
+                  <Pressable
+                    onPress={startEditingGoal}
+                    style={({ pressed }) => [styles.editPill, pressed && styles.pressed]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Edit daily goal"
+                  >
+                    <Ionicons name="pencil" size={15} color={COLORS.primary} />
+                  </Pressable>
+                )}
                 <View style={[styles.goalBadge, goalComplete && styles.goalBadgeComplete]}>
                   {goalComplete ? <Ionicons name="checkmark" size={14} color={COLORS.successText} /> : null}
                   <Text style={[styles.goalBadgeText, goalComplete && styles.goalBadgeTextComplete]}>
@@ -200,21 +225,36 @@ export default function MainScreen({ navigation }) {
           ) : (
             <>
               <ProgressBar value={goalProgress} color={goalComplete ? COLORS.success : COLORS.primary} />
-              <Text style={styles.helperText}>Hit your goal for +20 pts</Text>
+              <Text style={styles.helperText}>
+                {goalLocked ? 'Goal met: +20 pts. You can change your goal again tomorrow.' : 'Hit your goal for +20 pts'}
+              </Text>
+              {goalLockedNote ? (
+                <View style={styles.lockedNote} accessibilityRole="alert" accessibilityLiveRegion="polite">
+                  <Ionicons name="lock-closed" size={16} color={COLORS.secondary} />
+                  <Text style={styles.lockedNoteText}>You've hit today's goal, so it's locked for the rest of the day. You can change it again tomorrow.</Text>
+                </View>
+              ) : null}
             </>
           )}
         </View>
 
-        <View style={styles.streakCard}>
-          <View style={styles.flameCircle}>
-            <Ionicons name="flame-outline" size={30} color={COLORS.primary} />
+        {/* Lights up once today's goal is met. */}
+        <View style={[styles.streakCard, todayActive && styles.streakCardHit]}>
+          <View style={[styles.flameCircle, todayActive && styles.flameCircleHit]}>
+            <Ionicons name={todayActive ? 'flame' : 'flame-outline'} size={todayActive ? 28 : 30} color={todayActive ? COLORS.white : COLORS.primary} />
           </View>
           <View style={styles.streakCopy}>
-            <Text style={styles.streakTitle}>{streak}-day streak</Text>
-            <Text style={styles.streakCaption}>
+            <Text style={[styles.streakTitle, todayActive && styles.streakTitleHit]}>{streak}-day streak</Text>
+            <Text style={[styles.streakCaption, todayActive && styles.streakCaptionHit]}>
               {streakMessage || (todayActive ? 'Goal met today!' : "Hit today's goal to keep it!")}
             </Text>
           </View>
+          {todayActive ? (
+            <View style={styles.streakTodayPill}>
+              <Ionicons name="checkmark" size={14} color={COLORS.primary} />
+              <Text style={styles.streakTodayText}>Today</Text>
+            </View>
+          ) : null}
         </View>
 
         <Pressable
@@ -226,7 +266,9 @@ export default function MainScreen({ navigation }) {
           <View>
             <Text style={styles.pointsLabel}>POINTS BALANCE</Text>
             <Text style={styles.totalPoints}>{balance.toLocaleString()} pts</Text>
-            <Text style={styles.todayPointsLine}>+{dailyActivityPoints + dailyVerificationPoints + dailyStreakBonusPoints} today</Text>
+            <Text style={styles.todayPointsLine}>
+              +{dailyActivityPoints + dailyVerificationPoints + dailyStreakBonusPoints} today{heldPoints ? ` · ${heldPoints} on hold` : ''}
+            </Text>
           </View>
           {/* Makes it obvious the card opens the rewards (same as History's balance card). */}
           <View style={styles.redeemButton}>
@@ -348,6 +390,9 @@ const styles = StyleSheet.create({
   goalBadgeTextComplete: { color: COLORS.successText },
   goalSliderWrap: { marginTop: 4, marginBottom: 2 },
   editPill: { backgroundColor: COLORS.primarySoft, borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  lockedPill: { backgroundColor: COLORS.successSoft },
+  lockedNote: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 10, backgroundColor: COLORS.secondarySoft, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  lockedNoteText: { flex: 1, color: COLORS.ink, fontSize: 13, lineHeight: 18 },
   editActions: { flexDirection: 'row', gap: 8 },
   ghostBtn: { borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7, backgroundColor: '#EFE9DF' },
   ghostBtnText: { color: COLORS.muted, fontSize: 13, fontWeight: '800' },
@@ -379,6 +424,13 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: '#E8E3DA', marginTop: 15, marginLeft: 51 },
   streakCard: { borderRadius: 26, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, paddingVertical: 20, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center' },
   flameCircle: { width: 36, alignItems: 'center', justifyContent: 'center' },
+  // Hit today: a soft copper tint (the points card below is the bold one).
+  streakCardHit: { backgroundColor: COLORS.primarySoft, borderColor: COLORS.primaryBorder },
+  flameCircleHit: { width: 46, height: 46, borderRadius: 23, backgroundColor: COLORS.primary },
+  streakTitleHit: { color: COLORS.ink },
+  streakCaptionHit: { color: COLORS.primary, fontWeight: '700' },
+  streakTodayPill: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: COLORS.card, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, marginLeft: 8 },
+  streakTodayText: { color: COLORS.primary, fontSize: 12, fontWeight: '800' },
   streakCopy: { marginLeft: 16, flex: 1 },
   streakTitle: { color: COLORS.ink, fontSize: 18, fontWeight: '800' },
   streakCaption: { color: COLORS.muted, fontSize: 14, marginTop: 4 },

@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useWalk } from '../context/WalkContext';
 import SwipeToConfirm from '../components/SwipeToConfirm';
-import { CHECKIN_TYPES, normalizeReference, validReference } from '../services/checkins';
+import { CHECKIN_TYPES, nextCheckinLabel, normalizeReference, validReference } from '../services/checkins';
 import { COLORS } from '../theme/colors';
 
 // Vet check-up or council registration: the owner types the reference number
@@ -12,7 +12,7 @@ import { COLORS } from '../theme/colors';
 export default function CheckInFormScreen({ navigation, route }) {
   const type = route.params?.type;
   const info = CHECKIN_TYPES[type];
-  const { submitCheckin, checkinBlockReason, checkinsReady, checkinsError } = useWalk();
+  const { submitCheckin, checkinBlockReason, nextCheckinDate, checkinsReady, checkinsError } = useWalk();
   const [reference, setReference] = useState('');
   const [error, setError] = useState('');
   const [sent, setSent] = useState(null);
@@ -72,6 +72,7 @@ export default function CheckInFormScreen({ navigation, route }) {
                 <Ionicons name="time-outline" size={22} color={COLORS.secondary} />
                 <Text style={styles.blockedText}>{blocked}</Text>
               </View>
+              {nextCheckinDate(type) ? <Text style={styles.nextText}>{nextCheckinLabel(nextCheckinDate(type))}</Text> : null}
             </View>
           ) : (
             <View style={styles.card}>
@@ -151,6 +152,7 @@ const styles = StyleSheet.create({
   swipeHint: { color: COLORS.muted, fontSize: 12, textAlign: 'center', marginTop: 8 },
   blockedRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   blockedText: { flex: 1, color: COLORS.ink, fontSize: 15, lineHeight: 21 },
+  nextText: { color: COLORS.secondary, fontSize: 14, fontWeight: '800', marginTop: 10, marginLeft: 32 },
   doneIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: COLORS.successSoft, alignItems: 'center', justifyContent: 'center' },
   doneTitle: { color: COLORS.ink, fontSize: 20, fontWeight: '800', marginTop: 10, marginBottom: 12 },
   codeBox: { backgroundColor: COLORS.parchment, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10, marginBottom: 4 },

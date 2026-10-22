@@ -1,5 +1,5 @@
 {
-  "_note": "Placeholder partner venues, named \"(Mock Data)\" so they're not mistaken for real partners, near the University of Melbourne. The live list is the `cafes` collection in Firestore (shared by all accounts); this file is what firebase/seed-cafes.mjs uploads, and what the app shows until it has loaded the live list. Reward prices are checked against Firestore when claiming.",
+  "_note": "Placeholder partner venues (cafes and restaurants; `type`), named \"(Mock Data)\" so they're not mistaken for real partners, near the University of Melbourne. The live list is the `cafes` collection in Firestore (shared by all accounts); this file is what firebase/seed-venues.mjs uploads, and what the app shows until it has loaded the live list. Reward prices are checked against Firestore when claiming.",
   "cafes": {
     "paws-and-brew": {
       "name": "Cafe1 (Mock Data)",
@@ -51,7 +51,8 @@
           "order": 2
         }
       },
-      "active": true
+      "active": true,
+      "type": "cafe"
     },
     "green-leaf": {
       "name": "Cafe2 (Mock Data)",
@@ -106,7 +107,8 @@
           "order": 2
         }
       },
-      "active": true
+      "active": true,
+      "type": "cafe"
     },
     "corner-cafe": {
       "name": "Cafe3 (Mock Data)",
@@ -155,7 +157,8 @@
           "order": 2
         }
       },
-      "active": true
+      "active": true,
+      "type": "cafe"
     },
     "cafe-4": {
       "name": "Cafe4 (Mock Data)",
@@ -210,7 +213,8 @@
           "order": 2
         }
       },
-      "active": true
+      "active": true,
+      "type": "cafe"
     },
     "cafe-5": {
       "name": "Cafe5 (Mock Data)",
@@ -262,7 +266,8 @@
           "order": 2
         }
       },
-      "active": true
+      "active": true,
+      "type": "cafe"
     },
     "cafe-6": {
       "name": "Cafe6 (Mock Data)",
@@ -321,7 +326,8 @@
           "order": 3
         }
       },
-      "active": true
+      "active": true,
+      "type": "cafe"
     },
     "cafe-7": {
       "name": "Cafe7 (Mock Data)",
@@ -373,7 +379,8 @@
           "order": 2
         }
       },
-      "active": true
+      "active": true,
+      "type": "cafe"
     },
     "cafe-8": {
       "name": "Cafe8 (Mock Data)",
@@ -428,7 +435,8 @@
           "order": 2
         }
       },
-      "active": true
+      "active": true,
+      "type": "cafe"
     },
     "cafe-9": {
       "name": "Cafe9 (Mock Data)",
@@ -477,7 +485,8 @@
           "order": 2
         }
       },
-      "active": true
+      "active": true,
+      "type": "cafe"
     },
     "cafe-10": {
       "name": "Cafe10 (Mock Data)",
@@ -528,6 +537,337 @@
           "name": "Dog Water & Treat",
           "points": 90,
           "description": "Fresh water bowl and a small treat.",
+          "imageUrl": null,
+          "order": 2
+        }
+      },
+      "active": true,
+      "type": "cafe"
+    },
+    "restaurant-a": {
+      "name": "Restaurant A (Mock Data)",
+      "type": "restaurant",
+      "description": "Dog-friendly courtyard seating.",
+      "address": "Union House, University of Melbourne, Parkville VIC 3010",
+      "latitude": -37.7985,
+      "longitude": 144.9608,
+      "imageUrl": null,
+      "hours": {
+        "mon": {
+          "open": "11:30",
+          "close": "21:30"
+        },
+        "tue": {
+          "open": "11:30",
+          "close": "21:30"
+        },
+        "wed": {
+          "open": "11:30",
+          "close": "21:30"
+        },
+        "thu": {
+          "open": "11:30",
+          "close": "21:30"
+        },
+        "fri": {
+          "open": "11:30",
+          "close": "21:30"
+        },
+        "sat": {
+          "open": "11:30",
+          "close": "21:30"
+        },
+        "sun": {
+          "open": "11:30",
+          "close": "21:30"
+        }
+      },
+      "rewards": {
+        "garlic-bread": {
+          "name": "Garlic Bread",
+          "points": 220,
+          "description": "Fresh from the oven, to share.",
+          "imageUrl": null,
+          "order": 1
+        },
+        "dog-bowl-meal": {
+          "name": "Dog Bowl Meal",
+          "points": 260,
+          "description": "Rice and chicken for your dog.",
+          "imageUrl": null,
+          "order": 2
+        }
+      },
+      "active": true
+    },
+    "restaurant-b": {
+      "name": "Restaurant B (Mock Data)",
+      "type": "restaurant",
+      "description": "Italian, dogs welcome on the terrace.",
+      "address": "Lygon St, Carlton VIC 3053",
+      "latitude": -37.799,
+      "longitude": 144.9668,
+      "imageUrl": null,
+      "hours": {
+        "mon": null,
+        "tue": {
+          "open": "12:00",
+          "close": "22:00"
+        },
+        "wed": {
+          "open": "12:00",
+          "close": "22:00"
+        },
+        "thu": {
+          "open": "12:00",
+          "close": "22:00"
+        },
+        "fri": {
+          "open": "12:00",
+          "close": "22:00"
+        },
+        "sat": {
+          "open": "12:00",
+          "close": "22:00"
+        },
+        "sun": {
+          "open": "12:00",
+          "close": "22:00"
+        }
+      },
+      "rewards": {
+        "pasta-entree": {
+          "name": "Pasta Entree",
+          "points": 450,
+          "description": "Any entree-size pasta.",
+          "imageUrl": null,
+          "order": 1
+        },
+        "dog-gelato": {
+          "name": "Dog Gelato",
+          "points": 150,
+          "description": "Dog-safe frozen treat.",
+          "imageUrl": null,
+          "order": 2
+        }
+      },
+      "active": true
+    },
+    "restaurant-c": {
+      "name": "Restaurant C (Mock Data)",
+      "type": "restaurant",
+      "description": "Pizza with a dog-friendly footpath area.",
+      "address": "Lygon St, Carlton VIC 3053",
+      "latitude": -37.802,
+      "longitude": 144.9668,
+      "imageUrl": null,
+      "hours": {
+        "mon": {
+          "open": "11:30",
+          "close": "22:00"
+        },
+        "tue": {
+          "open": "11:30",
+          "close": "22:00"
+        },
+        "wed": {
+          "open": "11:30",
+          "close": "22:00"
+        },
+        "thu": {
+          "open": "11:30",
+          "close": "22:00"
+        },
+        "fri": {
+          "open": "11:30",
+          "close": "22:00"
+        },
+        "sat": {
+          "open": "11:30",
+          "close": "22:00"
+        },
+        "sun": {
+          "open": "11:30",
+          "close": "22:00"
+        }
+      },
+      "rewards": {
+        "pizza-slice": {
+          "name": "Margherita Slice",
+          "points": 300,
+          "description": "One slice, any time.",
+          "imageUrl": null,
+          "order": 1
+        },
+        "pup-crust": {
+          "name": "Pup Pizza Crust",
+          "points": 120,
+          "description": "Plain crust for your dog.",
+          "imageUrl": null,
+          "order": 2
+        }
+      },
+      "active": true
+    },
+    "restaurant-d": {
+      "name": "Restaurant D (Mock Data)",
+      "type": "restaurant",
+      "description": "Pub dining, dogs allowed in the beer garden.",
+      "address": "Lygon St, Carlton VIC 3053",
+      "latitude": -37.805,
+      "longitude": 144.9665,
+      "imageUrl": null,
+      "hours": {
+        "mon": {
+          "open": "11:00",
+          "close": "23:00"
+        },
+        "tue": {
+          "open": "11:00",
+          "close": "23:00"
+        },
+        "wed": {
+          "open": "11:00",
+          "close": "23:00"
+        },
+        "thu": {
+          "open": "11:00",
+          "close": "23:00"
+        },
+        "fri": {
+          "open": "11:00",
+          "close": "23:00"
+        },
+        "sat": {
+          "open": "11:00",
+          "close": "23:00"
+        },
+        "sun": {
+          "open": "11:00",
+          "close": "23:00"
+        }
+      },
+      "rewards": {
+        "chips": {
+          "name": "Bowl of Chips",
+          "points": 250,
+          "description": "With aioli.",
+          "imageUrl": null,
+          "order": 1
+        },
+        "dog-treat-plate": {
+          "name": "Dog Treat Plate",
+          "points": 160,
+          "description": "A few treats and fresh water.",
+          "imageUrl": null,
+          "order": 2
+        }
+      },
+      "active": true
+    },
+    "restaurant-e": {
+      "name": "Restaurant E (Mock Data)",
+      "type": "restaurant",
+      "description": "Thai, outdoor tables for dog owners.",
+      "address": "Elgin St, Carlton VIC 3053",
+      "latitude": -37.7985,
+      "longitude": 144.968,
+      "imageUrl": null,
+      "hours": {
+        "mon": {
+          "open": "11:30",
+          "close": "21:00"
+        },
+        "tue": null,
+        "wed": {
+          "open": "11:30",
+          "close": "21:00"
+        },
+        "thu": {
+          "open": "11:30",
+          "close": "21:00"
+        },
+        "fri": {
+          "open": "11:30",
+          "close": "21:00"
+        },
+        "sat": {
+          "open": "11:30",
+          "close": "21:00"
+        },
+        "sun": {
+          "open": "11:30",
+          "close": "21:00"
+        }
+      },
+      "rewards": {
+        "spring-rolls": {
+          "name": "Spring Rolls",
+          "points": 280,
+          "description": "Two vegetable spring rolls.",
+          "imageUrl": null,
+          "order": 1
+        },
+        "chicken-bites": {
+          "name": "Chicken Bites for Dogs",
+          "points": 170,
+          "description": "Plain grilled chicken.",
+          "imageUrl": null,
+          "order": 2
+        }
+      },
+      "active": true
+    },
+    "restaurant-f": {
+      "name": "Restaurant F (Mock Data)",
+      "type": "restaurant",
+      "description": "Burgers, water bowls at the door.",
+      "address": "Swanston St, Carlton VIC 3053",
+      "latitude": -37.8075,
+      "longitude": 144.963,
+      "imageUrl": null,
+      "hours": {
+        "mon": {
+          "open": "11:00",
+          "close": "22:00"
+        },
+        "tue": {
+          "open": "11:00",
+          "close": "22:00"
+        },
+        "wed": {
+          "open": "11:00",
+          "close": "22:00"
+        },
+        "thu": {
+          "open": "11:00",
+          "close": "22:00"
+        },
+        "fri": {
+          "open": "11:00",
+          "close": "22:00"
+        },
+        "sat": {
+          "open": "11:00",
+          "close": "22:00"
+        },
+        "sun": {
+          "open": "11:00",
+          "close": "22:00"
+        }
+      },
+      "rewards": {
+        "kids-burger": {
+          "name": "Kids Burger",
+          "points": 400,
+          "description": "Small cheeseburger.",
+          "imageUrl": null,
+          "order": 1
+        },
+        "dog-patty": {
+          "name": "Dog Patty",
+          "points": 220,
+          "description": "Plain beef patty for your dog.",
           "imageUrl": null,
           "order": 2
         }

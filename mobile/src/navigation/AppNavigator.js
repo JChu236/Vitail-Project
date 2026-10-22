@@ -20,6 +20,7 @@ import WalkDetailsScreen from '../screens/WalkDetailsScreen';
 import CheckInsScreen from '../screens/CheckInsScreen';
 import CheckInFormScreen from '../screens/CheckInFormScreen';
 import CafeScreen from '../screens/CafeScreen';
+import PlaceScreen from '../screens/PlaceScreen';
 
 const Tab = createBottomTabNavigator();
 const RootStack = createNativeStackNavigator();
@@ -103,6 +104,7 @@ export default function AppNavigator() {
         <RootStack.Screen name="CheckIns" component={CheckInsScreen} />
         <RootStack.Screen name="CheckInForm" component={CheckInFormScreen} />
         <RootStack.Screen name="Cafe" component={CafeScreen} />
+        <RootStack.Screen name="Place" component={PlaceScreen} />
         <RootStack.Screen
           name="DogProfile"
           component={DogProfileScreen}

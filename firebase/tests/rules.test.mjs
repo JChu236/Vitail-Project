@@ -2,7 +2,7 @@
 import test, { after, before, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, increment, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { Timestamp, deleteDoc, doc, getDoc, increment, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 
 const TZ = 600; // Melbourne, UTC+10
 let env;
@@ -35,10 +35,21 @@ const CAFES = {
     coffee: { name: 'Regular Coffee', points: 300 }, 'dog-treat': { name: 'Dog Treat', points: 180 } } },
   'corner-cafe': { name: 'Cafe3', latitude: -37.8045, longitude: 144.9631, active: true, rewards: {
     latte: { name: 'Latte', points: 350 }, cookie: { name: 'Cookie', points: 150 } } },
+  'bistro': { name: 'Bistro', type: 'restaurant', latitude: -37.8, longitude: 144.962, active: true, rewards: {
+    chips: { name: 'Chips', points: 250 } } },
   'closed-cafe': { name: 'Old Cafe', latitude: -37.8, longitude: 144.96, active: false, rewards: {
     tea: { name: 'Tea', points: 100 } } },
 };
 const seedCafes = () => Promise.all(Object.entries(CAFES).map(([id, cafe]) => seed(`cafes/${id}`, cafe)));
+
+// Check-in places (the app's list is mobile/src/data/places.json).
+const PLACES = {
+  'dog-park-a': { name: 'Dog Park A', type: 'dog_park', latitude: -37.799, longitude: 144.961, radius: 150, alwaysOpen: true, active: true },
+  'cafe-a': { name: 'Cafe A', type: 'cafe', latitude: -37.7983, longitude: 144.9612, radius: 50, active: true },
+  'restaurant-a': { name: 'Restaurant A', type: 'restaurant', latitude: -37.7985, longitude: 144.9608, radius: 60, active: true },
+  'gone-park': { name: 'Gone', type: 'dog_park', latitude: -37.8, longitude: 144.96, radius: 100, active: false },
+};
+const seedPlaces = () => Promise.all(Object.entries(PLACES).map(([id, place]) => seed(`places/${id}`, place)));
 
 // Names default to the ones listed for that cafe and reward.
 const claimDoc = (claimId, cafeId, rewardId, points, names = {}) => ({
@@ -64,6 +75,7 @@ before(async () => {
 beforeEach(async () => {
   await env.clearFirestore();
   await seedCafes();
+  await seedPlaces();
 });
 after(() => env.cleanup());
 
@@ -423,6 +435,133 @@ test('claims: rewards and prices the team changes in cafes/ apply straight away'
   await assertFails(claimBatch(db, 'alice', claimDoc('VTCAFE00000011', 'paws-and-brew', 'coffee', 300)), 'old price');
   await assertSucceeds(claimBatch(db, 'alice', claimDoc('VTCAFE00000012', 'paws-and-brew', 'coffee', 250)));
   await assertSucceeds(claimBatch(db, 'alice', claimDoc('VTCAFE00000013', 'paws-and-brew', 'scone', 120, { rewardName: 'Scone' })));
+});
+
+
+// ---- Places and check-ins ----
+
+const minutesAgo = (m) => Timestamp.fromMillis(Date.now() - m * 60000);
+const arrived = (uid, placeId, m) => seed(path(uid, 'visits', placeId), { startedAt: minutesAgo(m) });
+const placeAward = (placeId, extra = {}) => ({ type: 'venue_checkin', points: 12, date: day(0), venueId: placeId, ...extra });
+const checkIn = (db, uid, placeId, extra = {}, id = `venue:${day(0)}`) => awardBatch(db, uid, id, placeAward(placeId, extra), { awarded: increment(12) });
+
+test('places: everyone can read the list; the app can\'t change it', async () => {
+  await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'places', 'dog-park-a')));
+  await assertSucceeds(getDoc(doc(as('alice'), 'places', 'cafe-a')));
+  await assertFails(setDoc(doc(as('alice'), 'places', 'my-park'), { name: 'Mine', type: 'dog_park', latitude: 0, longitude: 0 }));
+  await assertFails(updateDoc(doc(as('alice'), 'places', 'cafe-a'), { radius: 100000 }));
+  await assertFails(deleteDoc(doc(as('alice'), 'places', 'cafe-a')));
+});
+
+test('visits: an arrival is saved with the server\'s time, at a listed place, by its owner only', async () => {
+  const db = as('alice');
+  await assertSucceeds(setDoc(doc(db, path('alice', 'visits', 'cafe-a')), { startedAt: serverTimestamp() }));
+  await assertSucceeds(setDoc(doc(db, path('alice', 'visits', 'cafe-a')), { startedAt: serverTimestamp() }), 'arriving again restarts it');
+  await assertFails(setDoc(doc(db, path('alice', 'visits', 'cafe-a')), { startedAt: minutesAgo(30) }), 'back-dated by the phone');
+  await assertFails(setDoc(doc(db, path('alice', 'visits', 'nowhere')), { startedAt: serverTimestamp() }), 'not a listed place');
+  await assertFails(setDoc(doc(db, path('alice', 'visits', 'cafe-a')), { startedAt: serverTimestamp(), extra: 1 }));
+  await assertFails(setDoc(doc(as('mallory'), path('alice', 'visits', 'cafe-a')), { startedAt: serverTimestamp() }));
+  await assertFails(getDoc(doc(as('mallory'), path('alice', 'visits', 'cafe-a'))));
+});
+
+test('check-ins: allowed after the minimum stay: dog park 5 min, cafe 10, restaurant 20', async () => {
+  for (const [placeId, enough, tooShort] of [['dog-park-a', 6, 3], ['cafe-a', 11, 8], ['restaurant-a', 21, 15]]) {
+    await env.clearFirestore(); await seedPlaces();
+    const db = as('alice');
+    await arrived('alice', placeId, tooShort);
+    await assertFails(checkIn(db, 'alice', placeId), `${placeId} after ${tooShort} min`);
+    await arrived('alice', placeId, enough);
+    await assertSucceeds(checkIn(db, 'alice', placeId));
+  }
+});
+
+test('check-ins at partner venues (cafes/): cafe 10 min (also when `type` is missing), restaurant 20', async () => {
+  for (const [placeId, enough, tooShort] of [['paws-and-brew', 11, 8], ['bistro', 21, 15]]) {
+    await env.clearFirestore(); await seedCafes(); await seedPlaces();
+    const db = as('alice');
+    await assertSucceeds(setDoc(doc(db, path('alice', 'visits', placeId)), { startedAt: serverTimestamp() }), `arrival at ${placeId}`);
+    await arrived('alice', placeId, tooShort);
+    await assertFails(checkIn(db, 'alice', placeId), `${placeId} after ${tooShort} min`);
+    await arrived('alice', placeId, enough);
+    await assertSucceeds(checkIn(db, 'alice', placeId));
+  }
+  await arrived('alice', 'closed-cafe', 30);
+  await assertFails(checkIn(as('alice'), 'alice', 'closed-cafe'), 'partner no longer active');
+});
+
+test('check-ins: need an arrival at that place, an active place, +12, and one a day', async () => {
+  const db = as('alice');
+  await assertFails(checkIn(db, 'alice', 'cafe-a'), 'never arrived');
+  await arrived('alice', 'dog-park-a', 30);
+  await assertFails(checkIn(db, 'alice', 'cafe-a'), 'arrived somewhere else');
+  await arrived('alice', 'gone-park', 30);
+  await assertFails(checkIn(db, 'alice', 'gone-park'), 'place no longer active');
+  await assertFails(checkIn(db, 'alice', 'dog-park-a', { points: 50 }), 'more points');
+  await assertFails(checkIn(db, 'alice', 'dog-park-a', {}, `venue:dog-park-a:${day(0)}`), 'other ID');
+  await assertSucceeds(checkIn(db, 'alice', 'dog-park-a'));
+  await arrived('alice', 'cafe-a', 30);
+  await assertFails(checkIn(db, 'alice', 'cafe-a'), 'second check-in the same day');
+});
+
+
+// ---- Points on hold until a claim is swiped ----
+
+const heldClaim = (claimId, cafeId, rewardId, points) => ({ ...claimDoc(claimId, cafeId, rewardId, points), held: true });
+const holdBatch = (db, uid, claim, walletChange = { held: increment(claim.points) }) => claimBatch(db, uid, claim, walletChange);
+function settleBatch(db, uid, claim, status, walletChange) {
+  const batch = writeBatch(db);
+  const time = status === 'collected' ? 'collectedAt' : 'cancelledAt';
+  batch.update(doc(db, path(uid, 'claims', claim.claimId)), { status, [time]: serverTimestamp() });
+  if (walletChange) batch.set(doc(db, path(uid, 'walkState', 'wallet')), { lastClaim: claim.claimId, ...walletChange }, { merge: true });
+  return batch.commit();
+}
+
+test('hold: claiming puts the points on hold, not spent; holds can\'t go past the balance', async () => {
+  await aliceWithPoints(400); // 400 pts
+  const db = as('alice');
+  const coffee = heldClaim('VTHOLD00000001', 'paws-and-brew', 'coffee', 300);
+  await assertFails(holdBatch(db, 'alice', coffee, { spent: increment(300) }), 'a held claim must hold, not spend');
+  await assertSucceeds(holdBatch(db, 'alice', coffee));
+  const wallet = (await getDoc(doc(db, path('alice', 'walkState', 'wallet')))).data();
+  if (wallet.held !== 300 || (wallet.spent || 0) !== 0) throw new Error(JSON.stringify(wallet));
+  // Only 100 free: 180 more can't be held.
+  await assertFails(holdBatch(db, 'alice', heldClaim('VTHOLD00000002', 'paws-and-brew', 'dog-treat', 180)), 'over the free points');
+  await assertFails(holdBatch(db, 'alice', heldClaim('VTHOLD00000003', 'corner-cafe', 'cookie', 150)), '150 is more than the 100 free');
+});
+
+test('hold: swiping to collect moves the points from held to spent, in the same write', async () => {
+  await aliceWithPoints(400);
+  const db = as('alice');
+  const treat = heldClaim('VTHOLD00000011', 'paws-and-brew', 'dog-treat', 180);
+  await assertSucceeds(holdBatch(db, 'alice', treat));
+  await assertFails(updateDoc(doc(db, path('alice', 'claims', treat.claimId)), { status: 'collected', collectedAt: serverTimestamp() }), 'without the wallet');
+  await assertFails(settleBatch(db, 'alice', treat, 'collected', { spent: increment(1), held: increment(-180) }), 'spending less than held');
+  await assertSucceeds(settleBatch(db, 'alice', treat, 'collected', { spent: increment(180), held: increment(-180) }));
+  const wallet = (await getDoc(doc(db, path('alice', 'walkState', 'wallet')))).data();
+  if (wallet.held !== 0 || wallet.spent !== 180) throw new Error(JSON.stringify(wallet));
+  await assertFails(settleBatch(db, 'alice', treat, 'cancelled', { held: increment(-180) }), 'collected can\'t be cancelled');
+});
+
+test('hold: cancelling releases the held points; a cancelled claim can\'t be collected', async () => {
+  await aliceWithPoints(400);
+  const db = as('alice');
+  const coffee = heldClaim('VTHOLD00000021', 'paws-and-brew', 'coffee', 300);
+  await assertSucceeds(holdBatch(db, 'alice', coffee));
+  await assertFails(settleBatch(db, 'alice', coffee, 'cancelled', { held: increment(-100) }), 'releasing the wrong amount');
+  await assertFails(settleBatch(db, 'alice', coffee, 'cancelled', { held: increment(-300), spent: increment(300) }), 'cancel can\'t spend');
+  await assertSucceeds(settleBatch(db, 'alice', coffee, 'cancelled', { held: increment(-300) }));
+  await assertFails(settleBatch(db, 'alice', coffee, 'collected', { spent: increment(300), held: increment(-300) }), 'already cancelled');
+  // The points are free again.
+  await assertSucceeds(holdBatch(db, 'alice', heldClaim('VTHOLD00000022', 'paws-and-brew', 'coffee', 300)));
+});
+
+test('hold: claims from before holds keep working (spent on claiming, collect without the wallet, no cancel)', async () => {
+  await aliceWithPoints(400);
+  const db = as('alice');
+  const old = claimDoc('VTOLDCLAIM0001', 'corner-cafe', 'cookie', 150);
+  await assertSucceeds(claimBatch(db, 'alice', old));
+  await assertFails(settleBatch(db, 'alice', old, 'cancelled', { held: increment(-150) }), 'old claims can\'t be cancelled');
+  await assertSucceeds(updateDoc(doc(db, path('alice', 'claims', old.claimId)), { status: 'collected', collectedAt: serverTimestamp() }));
 });
 
 // ---- Old list format ----

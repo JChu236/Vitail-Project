@@ -69,6 +69,31 @@ export function checkinBlockReason(type, checkins, records, now = Date.now()) {
   return probe.reason ? LIMIT_MESSAGES[probe.reason] || probe.reason : null;
 }
 
+// When a check-in of this type can be claimed again, if a limit (yearly cap, 60
+// days between vet checks) is what's stopping it now: { at, days } with `at` the
+// start of that day. Null if it can be sent now, or if one is waiting for review.
+export function nextCheckinDate(type, checkins, records, now = Date.now()) {
+  if (!CHECKIN_TYPES[type] || checkins.some((c) => c.type === type && c.status === 'pending')) return null;
+  if (!checkinBlockReason(type, checkins, records, now)) return null;
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  for (let days = 1; days <= 400; days += 1) {
+    const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + days);
+    // Allowed from the start of that day, so it's open all day.
+    if (!checkinBlockReason(type, checkins, records, day.getTime())) return { at: day.getTime(), days };
+  }
+  return null;
+}
+
+// "Claim again in 45 days · 6 Dec 2026" (or "tomorrow").
+export function nextCheckinLabel(next) {
+  if (!next) return '';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const d = new Date(next.at);
+  const when = next.days === 1 ? 'tomorrow' : `in ${next.days} days`;
+  return `Claim again ${when} · ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 export function checkinStatusLabel(status) {
   return { pending: 'Waiting for review', approved: 'Approved', rejected: 'Not approved' }[status] || 'Waiting for review';
 }

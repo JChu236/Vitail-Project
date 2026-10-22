@@ -2,15 +2,15 @@ import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { getCurrentLocation } from '../services/currentLocation';
 
-// Where the user is, refreshed every 20 seconds while the screen is open, to show
-// distances to cafes and check they're at one before claiming.
+// Where the user is, refreshed every `everyMs` (20 seconds) while the screen is
+// open, to show distances to places and check the user is at one.
 // status: 'locating' | 'ok' | 'denied' | 'off' | 'unavailable'. `locate()` asks
 // again straight away and resolves with the fix (or null).
 // The last reading any screen got, so the next screen (e.g. a venue's page
 // opened from the list) can show distances straight away while it checks again.
 let lastFix = null;
 
-export default function useCurrentFix() {
+export default function useCurrentFix(everyMs = 20000) {
   const [location, setLocation] = useState(() => (lastFix ? { status: 'ok', fix: lastFix } : { status: 'locating', fix: null }));
 
   const locate = useCallback(async () => {
@@ -27,9 +27,9 @@ export default function useCurrentFix() {
 
   useFocusEffect(useCallback(() => {
     locate();
-    const timer = setInterval(locate, 20000);
+    const timer = setInterval(locate, everyMs);
     return () => clearInterval(timer);
-  }, [locate]));
+  }, [locate, everyMs]));
 
   return { ...location, locate };
 }

@@ -43,15 +43,18 @@ test('slider runs to the balance rounded up to the next 100, never below 1000', 
   assert.equal(rangeIsActive(input({ to: '01/10/2026' })), true);
 });
 
-test('date and points conditions combine and the icon appears between tabs and date rows', async () => {
+test('date and points conditions combine and the filter icon sits in the title row beside the dog photo', async () => {
   const range = compile(input({ from: '01/10/2026', to: '02/10/2026', kind: 'earned', min: 8, max: 16 }));
   assert.equal(matches({ type: 'walk', points: 8, atMs: new Date(2026, 9, 2, 23).getTime() }, range), true);
   assert.equal(matches({ type: 'walk', points: 7, atMs: range.from }, range), false);
   const screen = await readFile(new URL('../src/screens/PointsHistoryScreen.js', import.meta.url), 'utf8');
   assert.match(screen, /filter\(\(entry\) => matchesHistoryRange\(entry, range\)\)/);
   assert.match(screen, /accessibilityLabel="Filter history by date and points"/);
-  assert.ok(screen.indexOf('{controls}') < screen.indexOf('style={styles.rangeToolbar}'));
-  assert.match(screen, /const groupedRows = groupHistoryRows\(records\)/);
+  const titleRow = screen.slice(screen.indexOf('<View style={styles.titleRow}>'), screen.indexOf('<DogAvatarButton />'));
+  assert.match(titleRow, /Filter history by date and points/);
+  // Filtered records, then one page of 10, grouped by day.
+  assert.match(screen, /const page = historyPage\(records, pageStart\)/);
+  assert.match(screen, /groupHistoryRows\(page\.records\)/);
   assert.match(screen, /accessibilityRole="checkbox"/);
   assert.match(screen, /<RangeSlider min=\{0\} max=\{pointsTop\}/);
 });

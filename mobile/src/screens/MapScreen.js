@@ -41,7 +41,7 @@ const LOCATION_PROBLEMS = {
 export default function MapScreen() {
   const {
     ready, error, session, position, dailyMeters, dailyPoints, isWalking, isPaused, startWalk, stopWalk, resumeWalk,
-    trackingMode, backgroundDenied, isExpoGo, endedWalk, dismissEndedWalk, locationIssue, restoredWalk,
+    trackingMode, backgroundDenied, isExpoGo, endedWalk, dismissEndedWalk, locationIssue, restoredWalk, dailyGoalKm,
   } = useWalk();
 
   const navigation = useNavigation();
@@ -59,7 +59,10 @@ export default function MapScreen() {
   const walkingNow = isWalking && !isPaused;
   const problem = isWalking ? locationIssue : (['denied', 'off', 'unavailable'].includes(live.status) ? live.status : null);
   const pace = walkingNow ? formatPace(session.meters, session.seconds) : '';
-  const progress = Math.min(dailyMeters / 5000, 1);
+  // The ring is today's progress towards the daily goal (full once it's met);
+  // the line under it is walked vs goal, and the walked part can go past the goal.
+  const progress = Math.min(dailyMeters / (dailyGoalKm * 1000), 1);
+  const goalMet = progress >= 1;
   const percent = Math.round(progress * 100);
   const dashoffset = CIRCUMFERENCE * (1 - progress);
 
@@ -171,7 +174,7 @@ export default function MapScreen() {
               />
               <Circle
                 cx={RING_SIZE / 2} cy={RING_SIZE / 2} r={RADIUS}
-                stroke={COLORS.primary} strokeWidth={STROKE} fill="none"
+                stroke={goalMet ? COLORS.success : COLORS.primary} strokeWidth={STROKE} fill="none"
                 strokeDasharray={CIRCUMFERENCE}
                 strokeDashoffset={dashoffset}
                 strokeLinecap="round"
@@ -189,7 +192,7 @@ export default function MapScreen() {
           </View>
 
           <Text style={styles.ringSub} allowFontScaling={false} numberOfLines={1}>
-            {(dailyMeters / 1000).toFixed(2)} / 5.00 km today
+            {(dailyMeters / 1000).toFixed(2)} / {dailyGoalKm.toFixed(2)} km today
           </Text>
           {pace ? <Text style={styles.pace} accessibilityLabel={`Pace ${pace}`}>Pace {pace}</Text> : null}
 

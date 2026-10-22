@@ -1,0 +1,115 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AppState, Platform } from 'react-native';
+import * as Location from 'expo-location';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { db } from '../services/firebase';
+import { useAuth } from './AuthContext';
+import { useWalk } from './WalkContext';
+import usePlaces from '../hooks/usePlaces';
+import { updateVisits } from '../services/places';
+
+// Check-in timers: when the user arrived at each place they're at,
+// { placeId: { arrivedAt, lastSeen } }. They start by themselves as soon as a
+// location reading lands inside a place's area, on any screen:
+//  - while Vitail is open, from a location watch (only if location access is
+//    already allowed; this never asks for it);
+//  - during a walk, from the walk's own readings (including in the background);
+//  - from the Check in page's readings.
+// Kept on the phone so a timer carries on across screens and restarts.
+//
+// Signed-in accounts also record each arrival in users/{uid}/visits/{placeId}
+// with the server's time, which firestore.rules uses to check the check-in came
+// after the place's minimum stay, whatever the phone's clock says.
+
+const PlaceVisitsContext = createContext(null);
+const WATCH = { accuracy: Location.Accuracy.High, timeInterval: 15000, distanceInterval: 10 };
+
+export function PlaceVisitsProvider({ children }) {
+  const { user } = useAuth();
+  const { position } = useWalk();
+  const { places } = usePlaces();
+  const key = `vitail:place-visits:v1:${user?.uid || 'guest'}`;
+  const [visits, setVisits] = useState({});
+  const visitsRef = useRef({});
+  const loaded = useRef(false);
+  const placesRef = useRef(places);
+  placesRef.current = places;
+  const userRef = useRef(user);
+  userRef.current = user;
+
+  useEffect(() => {
+    let cancelled = false;
+    loaded.current = false;
+    AsyncStorage.getItem(key).then((raw) => {
+      if (cancelled) return;
+      visitsRef.current = raw ? JSON.parse(raw) : {};
+      setVisits(visitsRef.current);
+    }).catch(() => {}).finally(() => { if (!cancelled) loaded.current = true; });
+    return () => { cancelled = true; };
+  }, [key]);
+
+  // Any location reading from anywhere in the app.
+  const report = useCallback((fix) => {
+    if (!loaded.current || !fix?.coords || !placesRef.current.length) return;
+    const { visits: next, arrived } = updateVisits(visitsRef.current, placesRef.current, fix);
+    if (JSON.stringify(next) === JSON.stringify(visitsRef.current)) return;
+    visitsRef.current = next;
+    setVisits(next);
+    AsyncStorage.setItem(key, JSON.stringify(next)).catch(() => {});
+    const signedIn = userRef.current;
+    if (signedIn) {
+      for (const placeId of arrived) {
+        setDoc(doc(db, 'users', signedIn.uid, 'visits', placeId), { startedAt: serverTimestamp() }).catch(() => {});
+      }
+    }
+  }, [key]);
+
+  // While Vitail is open: watch the location, if it's already allowed.
+  useEffect(() => {
+    let subscription = null;
+    let cancelled = false;
+    async function start() {
+      if (subscription) return;
+      try {
+        if (Platform.OS === 'web') {
+          if (!globalThis.isSecureContext || !navigator.geolocation) return;
+          const permission = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
+          if (cancelled || permission?.state !== 'granted') return;
+          const id = navigator.geolocation.watchPosition(report, () => {}, { enableHighAccuracy: true, maximumAge: 10000 });
+          subscription = { remove: () => navigator.geolocation.clearWatch(id) };
+          return;
+        }
+        if (!(await Location.getForegroundPermissionsAsync()).granted || cancelled) return;
+        const watcher = await Location.watchPositionAsync(WATCH, report);
+        if (cancelled) watcher.remove(); else subscription = watcher;
+      } catch {
+        // No location: timers start from the walk or the Check in page instead.
+      }
+    }
+    function stop() {
+      subscription?.remove();
+      subscription = null;
+    }
+    start();
+    const appState = AppState.addEventListener('change', (state) => (state === 'active' ? start() : stop()));
+    return () => { cancelled = true; appState.remove(); stop(); };
+  }, [report]);
+
+  // During a walk: the walk's readings (these keep coming in the background).
+  useEffect(() => {
+    if (position) report({ coords: position, timestamp: Date.now() });
+  }, [position?.latitude, position?.longitude, report]);
+
+  return (
+    <PlaceVisitsContext.Provider value={{ visits, report }}>
+      {children}
+    </PlaceVisitsContext.Provider>
+  );
+}
+
+export function usePlaceVisits() {
+  const value = useContext(PlaceVisitsContext);
+  if (!value) throw new Error('usePlaceVisits must be used within PlaceVisitsProvider');
+  return value;
+}
