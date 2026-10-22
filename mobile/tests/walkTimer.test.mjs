@@ -54,7 +54,11 @@ async function setup(meters = 0) {
     awardPoints: (records, event) => rules.awardPoints(records, event, now),
     validFix: () => false, measureSegment: () => { throw new Error('GPS should not be required for the timer'); },
     Platform: { OS: 'web' }, Pedometer: {},
-    watchWalkLocation: async (_onPosition, onError) => { locationError = onError; return { remove() {} }; },
+    // Stands in for the walk tracking service (foreground tracking, nothing saved).
+    startWalkTracking: async (_onPosition, onError) => { locationError = onError; return { mode: 'foreground', backgroundDenied: false, remove() {} }; },
+    backgroundUpdatesRunning: async () => false, loadActiveWalk: async () => null, saveActiveWalk: async () => {},
+    clearActiveWalk: async () => {}, drainQueuedFixes: async () => [], locationProblem: async () => null,
+    reattachBackgroundTracking: () => ({ remove() {} }), isExpoGo: false,
     setInterval(fn) { timer = fn; return 1; }, clearInterval() {},
   };
   // Stands in for the cloud-synced walk storage hook: today's meters, an editable goal.

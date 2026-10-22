@@ -1,8 +1,8 @@
 import { Platform } from 'react-native';
 import * as Location from 'expo-location';
 
-// One location reading, e.g. to check the user is at a cafe before claiming.
-// Rejects with { code: 'denied' | 'off' | 'unavailable', message }.
+// One fresh, accurate location reading, e.g. to check the user is at a cafe
+// before claiming. Rejects with { code: 'denied' | 'off' | 'unavailable', message }.
 export async function getCurrentLocation() {
   const fail = (code, message) => Object.assign(new Error(message), { code });
   if (Platform.OS === 'web') {

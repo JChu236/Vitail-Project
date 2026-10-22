@@ -8,6 +8,9 @@ import { COLORS } from '../theme/colors';
 
 // Opened from History with either { walkId } for one saved walk, or { date } for
 // walking recorded before walks were saved one by one ("Earlier walking").
+// "+1 pt", "+12 pts".
+const pts = (n) => `+${n} ${n === 1 ? 'pt' : 'pts'}`;
+
 export default function WalkDetailsScreen({ route, navigation }) {
   const { walkDays, walks, goalKmFor, pointRecords } = useWalk();
   const walkId = route.params?.walkId;
@@ -18,7 +21,6 @@ export default function WalkDetailsScreen({ route, navigation }) {
   const goalKm = goalKmFor(date);
   const goalMet = dayMeters >= goalKm * 1000;
   const bonuses = pointRecords.filter((record) => record.date === date && record.points > 0);
-  const dayTotal = walkingPoints(dayMeters) + bonuses.reduce((sum, record) => sum + record.points, 0);
   const earlier = !walk ? entries.find((entry) => entry.earlier && entry.date === date) : null;
 
   const back = (
@@ -63,37 +65,31 @@ export default function WalkDetailsScreen({ route, navigation }) {
           <Text style={styles.distance}>{Math.floor((walk || earlier || { meters: dayMeters }).meters).toLocaleString()} m</Text>
           {walk ? (
             <>
-              <View style={styles.row}><Text style={styles.detail}>Active time</Text><Text style={styles.detail}>{formatDuration(walk.seconds)}</Text></View>
-              <View style={styles.row}><Text style={styles.detail}>Steps</Text><Text style={styles.detail}>{(walk.steps || 0).toLocaleString()}</Text></View>
-              <Text style={styles.note}>Active time doesn't include pauses.</Text>
+              <View style={styles.row}><Text style={[styles.detail, styles.rowLabel]}>Active time</Text><Text style={styles.detail}>{formatDuration(walk.seconds)}</Text></View>
+              <View style={styles.row}><Text style={[styles.detail, styles.rowLabel]}>Steps</Text><Text style={styles.detail}>{(walk.steps || 0).toLocaleString()}</Text></View>
             </>
           ) : null}
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.label}>POINTS</Text>
           <View style={styles.row}>
-            <Text style={styles.detail}>{walk ? 'This walk' : 'Earlier walking'}</Text>
-            <Text style={styles.detail}>+{(walk || earlier || { points: walkingPoints(dayMeters) }).points} pts</Text>
+            <Text style={[styles.detail, styles.rowLabel]}>Points</Text>
+            <Text style={[styles.detail, styles.walkPoints]} numberOfLines={1}>{pts((walk || earlier || { points: walkingPoints(dayMeters) }).points)}</Text>
           </View>
           <Text style={styles.note}>
-            Walking earns 8 points per km, up to {DAILY_CAP_METERS.toLocaleString()} m ({walkingPoints(DAILY_CAP_METERS)} pts) a day. Each walk gets the points it added to the day.
+            {walk ? "Active time doesn't include pauses. " : ''}Walking earns 8 points per km, up to {DAILY_CAP_METERS.toLocaleString()} m ({walkingPoints(DAILY_CAP_METERS)} pts) a day.
           </Text>
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.label}>THAT DAY</Text>
-          <View style={styles.row}><Text style={styles.detail}>All walking</Text><Text style={styles.detail}>{Math.floor(dayMeters).toLocaleString()} m · +{walkingPoints(dayMeters)} pts</Text></View>
+          <Text style={styles.label}>DAY STATISTICS</Text>
+          <View style={styles.row}><Text style={[styles.detail, styles.rowLabel]}>All walking</Text><Text style={styles.detail}>{Math.floor(dayMeters).toLocaleString()} m · {pts(walkingPoints(dayMeters))}</Text></View>
           {bonuses.map((record) => (
             <View key={record.id} style={styles.row}>
-              <Text style={styles.detail}>{bonusLabel(record.type)}</Text>
-              <Text style={styles.detail}>+{record.points} pts</Text>
+              <Text style={[styles.detail, styles.rowLabel]}>{bonusLabel(record.type)}</Text>
+              <Text style={styles.detail}>{pts(record.points)}</Text>
             </View>
           ))}
           <Text style={[styles.detail, goalMet && styles.done]}>
             Daily goal ({goalKm} km): {goalMet ? 'complete' : `${Math.round((dayMeters / (goalKm * 1000)) * 100)}%`}
           </Text>
-          <Text style={styles.points}>+{dayTotal} pts that day</Text>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -110,9 +106,12 @@ const styles = StyleSheet.create({
   label: { color: COLORS.muted, fontSize: 12, fontWeight: '700', marginBottom: 10 },
   value: { fontSize: 19, fontWeight: '700', color: COLORS.ink, marginBottom: 4 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
+  // Takes the free space, so Android never cuts a label short (it showed "This" for "This walk").
+  rowLabel: { flex: 1 },
   detail: { fontSize: 15, lineHeight: 24, color: COLORS.ink },
   done: { color: COLORS.successText, fontWeight: '700' },
   note: { color: COLORS.muted, fontSize: 12, lineHeight: 18, marginTop: 8 },
   distance: { fontSize: 30, fontWeight: '800', color: COLORS.ink, marginBottom: 6 },
-  points: { fontSize: 22, fontWeight: '800', color: COLORS.primary, marginTop: 12 },
+  // Never wraps or gets squeezed: the label beside it takes what's left.
+  walkPoints: { color: COLORS.primary, fontWeight: '800', flexShrink: 0 },
 });

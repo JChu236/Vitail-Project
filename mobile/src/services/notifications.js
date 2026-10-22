@@ -1,10 +1,24 @@
 import { Platform } from 'react-native';
-import * as Notifications from 'expo-notifications';
+import Constants from 'expo-constants';
+import { requireOptionalNativeModule } from 'expo-modules-core';
 import { dayKey } from './walkMath';
 
 // Local notifications only — scheduled on the device, no server involved.
-// expo-notifications can't schedule on web, so everything here is a no-op there.
-export const NOTIFICATIONS_SUPPORTED = Platform.OS !== 'web';
+// expo-notifications can't schedule on web, and Expo Go on Android no longer
+// includes its native module (importing it there crashes the app), so it's
+// loaded only where it works and everything here is a no-op elsewhere.
+// Development and store builds, and Expo Go on iPhone, get notifications.
+const inExpoGoAndroid = Platform.OS === 'android'
+  && (Constants.executionEnvironment === 'storeClient' || !requireOptionalNativeModule('ExpoTopicSubscriptionModule'));
+function loadNotifications() {
+  try {
+    return require('expo-notifications');
+  } catch {
+    return null;
+  }
+}
+const Notifications = Platform.OS === 'web' || inExpoGoAndroid ? null : loadNotifications();
+export const NOTIFICATIONS_SUPPORTED = !!Notifications;
 
 // Default reminder time (after work, before dinner); users can change it in Settings.
 export const REMINDER_HOUR = 17;

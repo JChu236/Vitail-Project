@@ -1,32 +1,75 @@
-# Map Walk setup (Expo Go)
+# Map and walk tracking
 
-The project now uses the existing `WalkContext` as the single source of truth for GPS distance, daily points, persistence, steps, pause/resume, tasks and the walk summary.
+The Map tab shows a live map with your location (blue dot) and draws each walk's
+route as a copper line. The map is **MapLibre** with the free **OpenFreeMap**
+style, built from OpenStreetMap data. It needs no key, account or card, and has no usage limits.
 
-## Run in PowerShell
+| Where the app runs | Map | Walk tracking |
+|---|---|---|
+| **Development / store build** (iPhone, Android) | MapLibre | **In the background too**, with a "Walk in progress" notification on Android |
+| **Expo Go** (iPhone, Android) | A note instead (MapLibre is native code Expo Go doesn't include) | While the app is open (screen kept awake) |
+| **Web** (localhost) | MapLibre GL | While the page is open |
 
-```powershell
-cd "C:\path\to\project\mobile"
-npm.cmd install
-npx.cmd expo start --go --lan -c
+Walk tracking works the same way everywhere:
+- **Starting:** a walk can only start once GPS is accurate (within 30 m). Start Walk on Home only starts if it is; otherwise it opens the Map tab and waits.
+- **Bad readings:** inaccurate readings and jumps over 3.5 m/s are ignored.
+- **Vehicle speed:** a walk ends automatically above 25 km/h, after 2 readings in a row, and is saved up to that point.
+- **Reopening the app:** if the app is closed mid-walk, the walk is restored when it reopens.
+
+## See the map
+
+### In the browser (quickest)
+
+```bash
+cd mobile
+npx expo start --web
 ```
 
-Scan the QR code with Expo Go. Allow location and physical-activity permission when prompted.
+### On an Android emulator or phone (development build)
 
-If LAN mode cannot connect, use:
+You need Android Studio's SDK and an emulator once. Then:
 
-```powershell
-npx.cmd expo start --go --tunnel -c
+```bash
+cd mobile
+npx expo run:android
 ```
 
-## Automated verification
+1. **Build and install:** this builds Vitail, installs it on the running emulator (or a connected phone with USB debugging), and starts the dev server. Later changes to JavaScript reload instantly. Re-run it only after adding native packages.
+2. **Set a location on the emulator:** go to **⋯ (Extended controls) → Location**. A route there can be played to simulate a walk.
+3. **Or from the terminal:** `adb emu geo fix <longitude> <latitude>`.
 
-```powershell
-npm.cmd test
-npx.cmd expo export --platform android
+### In the cloud with EAS (no Android Studio needed)
+
+```bash
+npm install -g eas-cli
+eas login
+eas build:configure
+eas build --profile development --platform android   # install the APK it gives you
+npx expo start --dev-client
 ```
 
-The tests cover time formatting, Haversine distance, GPS filtering, state transitions, pause accounting, Summary values, map bridge protocol validation and removal of Map demo data.
+### iPhone
 
-## Map service
+`npx expo run:ios` builds for the iOS simulator (needs Xcode). For a real iPhone, use EAS with an Apple developer account.
 
-The in-app map uses Leaflet with OpenStreetMap tiles inside `react-native-webview`. On Android devices without Google Mobile Services (including Huawei devices), a `LocationServices.API` / `SERVICE_INVALID` failure automatically switches real GPS collection to WebView geolocation. No simulated route is used. An internet connection is still required to load map scripts and tiles.
+## Background tracking
+
+Background tracking works only in development and store builds, not Expo Go:
+
+1. **Allow background location:** start a walk and allow location **"All the time"** when asked. Android asks for it after "While using the app".
+2. **Check it keeps tracking:** lock the phone and walk. On Android a "Walk in progress" notification stays while tracking. Reopen the app, and the walk and route include the time the phone was locked.
+3. **If background location is refused:** walks still work while the app is open, and the Map tab explains how to allow it.
+
+## Files
+
+- **Map tab:** `src/screens/MapScreen.js`. It shows the map, stats, pace, location messages, GPS readiness and the walk-end summary.
+- **Phone map:** `src/components/WalkMap.native.js` (MapLibre, with a note in Expo Go).
+- **Web map:** `src/components/WalkMap.web.js` (MapLibre GL).
+- **Map style, starting point and route shape:** `src/services/mapStyle.js`.
+- **Tracking modes, saving the walk in progress, permissions:** `src/services/walkTracker.js`.
+- **Background task:** `src/tasks/walkLocationTask.js`, registered in `index.js`.
+- **The single source of truth for walks, distance and points:** `src/context/WalkContext.js`.
+- **GPS filtering, speed limit, pace:** `src/services/walkMath.js`.
+- **Location before a walk:** `src/hooks/useLiveLocation.js`.
+- **Background location permissions and the MapLibre plugin:** `app.json`.
+- **Native folders:** `android/` and `ios/` are generated from `app.json` (and ignored by git).

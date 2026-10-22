@@ -129,7 +129,8 @@ export default function MainScreen({ navigation }) {
           <Pressable
             style={({ pressed }) => [styles.startButton, pressed && styles.startButtonPressed]}
             disabled={!ready}
-            onPress={() => { navigation.navigate('Map'); startWalk(); }}
+            // Opens the Map tab, which starts the walk only once GPS is accurate.
+            onPress={() => navigation.navigate('Map', isWalking ? undefined : { startWalk: Date.now() })}
             accessibilityRole="button"
             accessibilityLabel="Start Walk"
           >

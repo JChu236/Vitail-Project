@@ -12,15 +12,6 @@ export function walkingPoints(meters) {
   if (!Number.isFinite(meters)) return 0;
   return Math.floor(Math.min(DAILY_CAP_METERS, Math.max(0, meters)) * 8 / 1000);
 }
-// mm:ss, or h:mm:ss once a walk passes an hour.
-export function formatElapsedTime(totalSeconds) {
-  const value = Number(totalSeconds);
-  const seconds = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
-  const pad = (n) => String(n).padStart(2, '0');
-  const hours = Math.floor(seconds / 3600);
-  const clock = `${pad(Math.floor((seconds % 3600) / 60))}:${pad(seconds % 60)}`;
-  return hours ? `${pad(hours)}:${clock}` : clock;
-}
 // Consecutive days the daily goal was met, ending today — or ending yesterday
 // while today is still open, so an unwalked morning doesn't show the streak as
 // broken. goalKmFor(date) gives the goal that applied on that date.
@@ -67,4 +58,37 @@ export function measureSegment(previous, next) {
   }
   const threshold = 1.2;
   return meters < threshold ? { meters: 0, anchor: previous } : { meters, anchor: next };
+}
+
+// Walks end automatically above this speed (e.g. in a car or on a bike).
+export const AUTO_END_KMH = 25;
+// How many accurate readings in a row must be over the limit, so one bad GPS
+// jump can't end a walk.
+export const AUTO_END_READINGS = 2;
+
+// Speed in km/h at `next`: the phone's own reading if it has one, otherwise
+// worked out from the distance and time since `previous`. Null if unknown.
+export function fixSpeedKmh(previous, next) {
+  const reported = next?.coords?.speed;
+  if (Number.isFinite(reported) && reported >= 0) return reported * 3.6;
+  if (!previous?.coords || !next?.coords) return null;
+  const seconds = (next.timestamp - previous.timestamp) / 1000;
+  if (!(seconds > 0)) return null;
+  return (distanceMeters(previous.coords, next.coords) / seconds) * 3.6;
+}
+
+// Counts accurate readings over AUTO_END_KMH in a row; returns the new count.
+// The walk should end once it reaches AUTO_END_READINGS.
+export function overSpeedCount(count, previous, next) {
+  const speed = fixSpeedKmh(previous, next);
+  if (speed === null || !(next?.coords?.accuracy <= 30)) return count;
+  return speed > AUTO_END_KMH ? count + 1 : 0;
+}
+
+// Minutes per km, e.g. "12:30 /km"; empty until there's enough distance.
+export function formatPace(meters, seconds) {
+  if (!(meters >= 50) || !(seconds > 0)) return '';
+  const secPerKm = Math.round(seconds / (meters / 1000));
+  if (secPerKm > 99 * 60) return '';
+  return `${Math.floor(secPerKm / 60)}:${String(secPerKm % 60).padStart(2, '0')} /km`;
 }

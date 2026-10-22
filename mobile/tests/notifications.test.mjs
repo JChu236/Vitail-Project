@@ -8,7 +8,9 @@ const dataUrl = (source) => `data:text/javascript;base64,${Buffer.from(source).t
 const walkMath = dataUrl(await readFile(new URL('../src/services/walkMath.js', import.meta.url), 'utf8'));
 const source = (await readFile(new URL('../src/services/notifications.js', import.meta.url), 'utf8'))
   .replace("import { Platform } from 'react-native';", 'const Platform = globalThis.__platform;')
-  .replace("import * as Notifications from 'expo-notifications';", 'const Notifications = globalThis.__notifications;')
+  .replace("import Constants from 'expo-constants';", 'const Constants = { executionEnvironment: "standalone" };')
+  .replace("import { requireOptionalNativeModule } from 'expo-modules-core';", 'const requireOptionalNativeModule = () => ({});')
+  .replace("const Notifications = Platform.OS === 'web' || inExpoGoAndroid ? null : loadNotifications();", 'const Notifications = Platform.OS === "web" ? null : globalThis.__notifications;')
   .replace("from './walkMath'", `from '${walkMath}'`);
 
 const scheduled = [];
