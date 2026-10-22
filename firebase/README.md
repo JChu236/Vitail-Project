@@ -28,8 +28,11 @@ without needing paid Cloud Functions:
   as the claim or check-in. A code that already exists can't be registered
   again, so each code identifies exactly one claim or check-in across all
   users. Walks don't have codes.
-- **Claims** (`users/{uid}/claims/{claimId}`): the price must match the reward
-  list, and the balance can't go below zero. Collecting can only change a claim
+- **Venues** (`cafes/{cafeId}`): the partner venues and their rewards, the
+  same list for every account. Anyone can read them (guests too); only the team
+  can change them, in the console or with `seed-cafes.mjs`.
+- **Claims** (`users/{uid}/claims/{claimId}`): the reward, its price and the
+  names must match an active venue in `cafes/`, and the balance can't go below zero. Collecting can only change a claim
   from `ready` to `collected`, once. Claims can't be deleted.
 - **Wallet** (`users/{uid}/walkState/wallet`): running totals of points awarded
   and spent. They only change together with the award or claim they're for.
@@ -76,6 +79,41 @@ in **Dog Profile**. It's saved as `users/{uid}/verification/microchip` with
 
 Once `verified` the owner can't change it. If an owner needs a confirmed ID
 changed, edit or delete the record in the console (and its `microchips/{id}`).
+
+## Partner venues (cafes)
+
+The Rewards screen lists the venues in the `cafes` collection, nearest first
+(open ones at the top), and each opens its own page with its rewards. Every
+account sees the same list, and changes show in the app straight away.
+
+**First time:** load the starting list from `mobile/src/data/cafes.json`:
+
+1. Firebase console → Project settings → **Service accounts** → **Generate new
+   private key**. It's free. Save it outside the project, or name it
+   `something-service-account.json` (ignored by git). Never commit it.
+2. `cd firebase && npm install && node seed-cafes.mjs --key <path-to-key>.json`
+
+Running it again only adds venues that aren't there yet; `--overwrite` replaces
+them all with the file's version (undoing console edits).
+
+**Editing:** Firestore Database → Data → `cafes` → a venue. Fields:
+
+| Field | Example |
+|---|---|
+| `name` | `"Cafe1"` |
+| `description` | `"Dog-friendly cafe with outdoor seating."` |
+| `address` | `"Union House, University of Melbourne, Parkville VIC 3010"` |
+| `latitude`, `longitude` (numbers) | `-37.7983`, `144.961`: claims must be within 150 m |
+| `imageUrl` | An `https://` link to a photo (shown at the top and as the list preview), or `null` |
+| `phone` (optional) | `"03 9000 0000"` |
+| `hours` | `mon` … `sun`, each `{ open: "07:00", close: "16:00" }` (24-hour) or `null` for closed |
+| `rewards` | A map: reward ID → `{ name, points, description, imageUrl, order }` |
+| `active` | `false` hides the venue and stops new claims there |
+
+Reward `points` must be a whole number (an integer in the console). Claims are
+checked against the price and name saved here, so a change applies to the next
+claim. Photos have to be links to images hosted elsewhere: Firebase Storage
+uploads need the paid plan.
 
 ## Publishing changes
 
