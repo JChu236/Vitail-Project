@@ -13,7 +13,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { pickSquarePhoto } from '../services/photoPicker';
-import { useAuth } from '../context/AuthContext';
 import { useDogProfile } from '../context/DogProfileContext';
 import BreedPicker from '../components/BreedPicker';
 import BirthdayField from '../components/BirthdayField';
@@ -42,7 +41,6 @@ function sanitizeDecimal(text) {
 // --- Screen ---
 
 export default function DogProfileScreen({ navigation, route }) {
-  const { user } = useAuth();
   const { dog, saveDog, photoUri, setPhotoUri, loading: loadingProfile, microchip, submitMicrochip, removeMicrochip } = useDogProfile();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(dog);
@@ -105,7 +103,7 @@ export default function DogProfileScreen({ navigation, route }) {
       setChipProblem('A microchip ID is 15 digits.');
       return;
     }
-    const pendingChip = !!user && !!microchip.number && (microchip.status === 'pending' || microchip.status === 'rejected');
+    const pendingChip = !!microchip.number && (microchip.status === 'pending' || microchip.status === 'rejected');
     const replacing = !chipLocked && chip && chip !== microchip.number;
     const removing = !chipLocked && !chip && !!microchip.number;
     if (pendingChip && (replacing || removing) && !chipConfirmed) {
@@ -127,7 +125,6 @@ export default function DogProfileScreen({ navigation, route }) {
     const { microchip: _chip, ...details } = draft;
     const next = {
       ...details,
-      ...(user ? {} : { microchip: chip || dog.microchip || '' }),
       birthday,
       ageMonths: ageInMonths(birthday),
       weightKg: Number(draft.weightKg) || 0,
@@ -210,9 +207,6 @@ export default function DogProfileScreen({ navigation, route }) {
             <Pressable onPress={removePhoto} accessibilityRole="button" accessibilityLabel="Remove dog photo">
               <Text style={styles.removePhotoText}>Remove photo</Text>
             </Pressable>
-          ) : null}
-          {!user ? (
-            <Text style={styles.photoHint}>Sign in to save these details to your account</Text>
           ) : null}
         </View>
 
@@ -303,9 +297,7 @@ export default function DogProfileScreen({ navigation, route }) {
                       accessibilityLabel="Microchip ID"
                     />
                     <Text style={styles.helperText}>
-                      {user
-                        ? 'Needed to claim rewards. It stays pending until we confirm it; until then you can replace it, or clear it to remove it.'
-                        : 'Needed to claim rewards. Sign in so we can check it.'}
+                      Needed to claim rewards. It stays pending until we confirm it; until then you can replace it, or clear it to remove it.
                     </Text>
                   </>
                 )}

@@ -16,7 +16,6 @@ import SwipeToConfirm from '../components/SwipeToConfirm';
 import CafeImage from '../components/CafeImage';
 import { LockNote, VerificationPrompt } from '../components/RewardLock';
 import { useDogProfile } from '../context/DogProfileContext';
-import { useAuth } from '../context/AuthContext';
 import useCafes from '../hooks/useCafes';
 import useCurrentFix, { locationHelp } from '../hooks/useCurrentFix';
 import { rewardsUnlocked } from '../services/microchip';
@@ -68,9 +67,7 @@ export default function RewardClaimScreen() {
   const location = useCurrentFix();
   // Rewards unlock once the dog's microchip is confirmed by the team.
   const { microchip } = useDogProfile();
-  const { user } = useAuth();
-  // Guests can't be verified (there's no account to check), so they're always locked.
-  const unlocked = !!user && rewardsUnlocked(microchip);
+  const unlocked = rewardsUnlocked(microchip);
   const [lockPrompt, setLockPrompt] = useState(false);
 
   // Back goes to wherever the user came from. A claim made on a cafe's page
@@ -293,7 +290,6 @@ export default function RewardClaimScreen() {
 
       {!unlocked ? (
         <LockNote
-          user={user}
           microchip={microchip}
           onAddMicrochip={() => navigation.navigate('DogProfile', { editMicrochip: true })}
           onExplain={() => setLockPrompt(true)}
@@ -408,7 +404,7 @@ export default function RewardClaimScreen() {
 
       <VerificationPrompt
         visible={lockPrompt}
-        microchip={user ? microchip : { ...microchip, status: 'guest' }}
+        microchip={microchip}
         onClose={() => setLockPrompt(false)}
         onAddMicrochip={() => { setLockPrompt(false); navigation.navigate('DogProfile', { editMicrochip: true }); }}
       />

@@ -19,7 +19,7 @@ test('normalised to digits and shown in groups of three', () => {
 
 test('rewards unlock only once the microchip is confirmed', () => {
   assert.equal(rewardsUnlocked({ status: 'verified' }), true);
-  for (const status of ['pending', 'rejected', 'none', 'guest', undefined]) assert.equal(rewardsUnlocked({ status }), false, String(status));
+  for (const status of ['pending', 'rejected', 'none', 'loading', undefined]) assert.equal(rewardsUnlocked({ status }), false, String(status));
   assert.equal(rewardsUnlocked(null), false);
 });
 

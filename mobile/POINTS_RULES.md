@@ -35,14 +35,12 @@ checks the reference and approves it in the Firebase console (steps in
 (so the yearly limits apply) as `checkin:<checkinId>`, and the Firestore rules
 only accept that award for an approved check-in. This is an honest-but-limited
 check: it relies on the team actually checking each reference.
-Guests can't send check-ins, since there's no account to review.
 
 Reward claims and check-ins each get a reference code (`src/services/referenceCodes.js`):
 `VT…` for claims, `VC…` for vet check-ups, `CR…` for council registration (2 letters,
-then 6 characters from the time and 6 random). For signed-in accounts the code is the
+then 6 characters from the time and 6 random). The code is the
 record's ID and is registered in `codes/{code}` in the same write; the rules refuse a
-code that already exists, and the app makes a new one and retries. Guests' claims stay
-on the device, so their codes are only unique on that device. Walks don't have codes.
+code that already exists, and the app makes a new one and retries. Walks don't have codes.
 
 `claimVerifiedReward({ type, id, verified: true, cycleId? })` is still there for
 a future trusted verifier, but the rules refuse vet/council awards without an
@@ -53,15 +51,15 @@ team (`src/services/microchip.js`). It's optional at sign-up and can be added in
 Profile; it's saved as `pending`, can be changed (a new form) until it's confirmed,
 and is locked once `verified`. The reward page explains this and links to Dog Profile
 when someone tries to claim before then; the Firestore rules refuse claims until the
-microchip is `verified`. Guests can't be verified, so guests can't claim rewards.
+microchip is `verified`.
 
 Streak bonuses: +20 at a 7-day streak and +100 at 30 days, each once per account,
 outside the Daily Activity cap.
 
 ## Storage and enforcement
 
-Guests keep walks, awards and claims on the device only. Signed-in accounts store
-them in Firestore, and the security rules in `firebase/firestore.rules` enforce the
+Everyone signs in (there's no guest mode). Walks, awards and claims are stored
+in Firestore, and the security rules in `firebase/firestore.rules` enforce the
 limits on Google's servers (see `firebase/README.md`):
 
 - walks can only change for today and the 2 days before, by the server's clock;

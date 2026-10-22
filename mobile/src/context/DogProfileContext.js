@@ -46,9 +46,8 @@ function withAge(dog) {
   return months === null ? dog : { ...dog, ageMonths: months };
 }
 
-// The dog's name/breed/etc. sync to Firestore for signed-in accounts (see
-// saveDog) and fall back to on-device storage for guests. The photo always
-// stays on-device (no Firebase Storage yet). Either way, this is the single
+// The dog's name/breed/etc. sync to Firestore (see saveDog). The photo stays
+// on-device (no Firebase Storage yet). This is the single
 // source of truth both the Home screen avatar/greeting and the Dog Profile
 // screen read from, so edits in one place show up in the other immediately.
 export function DogProfileProvider({ children, user }) {
@@ -57,9 +56,7 @@ export function DogProfileProvider({ children, user }) {
   const [loading, setLoading] = useState(true);
   // Signed-in accounts: users/{uid}/verification/microchip, confirmed by the team.
   const [chipRecord, setChipRecord] = useState(null);
-  const storageId = user?.uid || 'guest';
-  const dogKey = `vitail:dogProfile:v1:${storageId}`;
-  const photoKey = `vitail:dogPhoto:v1:${storageId}`;
+  const photoKey = `vitail:dogPhoto:v1:${user.uid}`;
 
   useEffect(() => {
     let cancelled = false;
@@ -70,11 +67,6 @@ export function DogProfileProvider({ children, user }) {
     });
 
     async function loadDog() {
-      if (!user) {
-        const raw = await AsyncStorage.getItem(dogKey);
-        if (!cancelled) setDog(migrateDog(raw ? JSON.parse(raw) : null));
-        return;
-      }
       const snap = await getDoc(doc(db, 'users', user.uid));
       const saved = snap.exists() ? snap.data().dog : null;
       if (!cancelled) setDog(migrateDog(saved));
@@ -91,11 +83,10 @@ export function DogProfileProvider({ children, user }) {
     return () => {
       cancelled = true;
     };
-  }, [user, dogKey, photoKey]);
+  }, [user, photoKey]);
 
   useEffect(() => {
     setChipRecord(null);
-    if (!user) return undefined;
     return onSnapshot(doc(db, 'users', user.uid, 'verification', 'microchip'), (snap) => {
       const data = snap.exists() ? snap.data() : null;
       setChipRecord(data
@@ -104,21 +95,15 @@ export function DogProfileProvider({ children, user }) {
     }, () => setChipRecord({ number: '', status: 'none', error: true }));
   }, [user]);
 
-  // The dog's microchip and where it's up to: 'none', 'pending', 'verified',
-  // 'rejected' (signed in) or 'guest' (saved on this phone, can't be checked).
-  const microchip = user
-    ? (chipRecord || { number: '', status: 'loading' })
-    : { number: dog.microchip || '', status: dog.microchip ? 'guest' : 'none' };
+  // The dog's microchip and where it's up to: 'loading', 'none', 'pending',
+  // 'verified' or 'rejected'.
+  const microchip = chipRecord || { number: '', status: 'loading' };
 
   // Sends the microchip ID for the team to confirm. Until it's confirmed it
   // can be changed (a new form); once confirmed it's locked.
   async function submitMicrochip(value) {
     const number = normalizeMicrochip(value);
     if (!validMicrochip(value)) throw new Error('A microchip ID is 15 digits.');
-    if (!user) {
-      await saveDog({ ...dog, microchip: number });
-      return;
-    }
     const current = chipRecord || { number: '', status: 'none' };
     if (current.status === 'verified') throw new Error("Your dog's microchip is confirmed and can't be changed.");
     if (current.number === number && current.status === 'pending') return;
@@ -139,10 +124,6 @@ export function DogProfileProvider({ children, user }) {
   // Removes a pending (or rejected) microchip ID before it's confirmed, freeing
   // the ID. A confirmed one can't be removed.
   async function removeMicrochip() {
-    if (!user) {
-      await saveDog({ ...dog, microchip: '' });
-      return;
-    }
     const current = chipRecord || { number: '', status: 'none' };
     if (current.status === 'verified') throw new Error("Your dog's microchip is confirmed and can't be changed.");
     if (!current.number) return;
@@ -160,15 +141,11 @@ export function DogProfileProvider({ children, user }) {
   }
 
   // extraFields: additional top-level fields to merge in the same Firestore
-  // write (e.g. { dogProfileComplete: true } from onboarding). Ignored for guests.
+  // write (e.g. { dogProfileComplete: true } from onboarding).
   async function saveDog(dogDetails, extraFields) {
     const next = withAge({ ...dogDetails, name: capitalizeFirst(dogDetails.name) });
     setDog(next);
-    if (user) {
-      await setDoc(doc(db, 'users', user.uid), { dog: next, ...(extraFields || {}) }, { merge: true });
-    } else {
-      await AsyncStorage.setItem(dogKey, JSON.stringify(next));
-    }
+    await setDoc(doc(db, 'users', user.uid), { dog: next, ...(extraFields || {}) }, { merge: true });
   }
 
   function setPhotoUri(uri) {

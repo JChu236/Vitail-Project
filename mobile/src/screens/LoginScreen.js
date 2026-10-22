@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -9,9 +9,13 @@ import {
   ScrollView,
   Platform,
   ActivityIndicator,
+  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import VitailLogo from '../components/VitailLogo';
+import LegalDocument from '../components/LegalDocument';
+import { LEGAL_DOCS } from '../data/legal';
 import { isValidEmail } from '../services/emailCheck';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../theme/colors';
@@ -27,6 +31,10 @@ export default function LoginScreen() {
   const [formError, setFormError] = useState(null);
   const [formNotice, setFormNotice] = useState(null);
   const [sendingReset, setSendingReset] = useState(false);
+  // Signing up needs agreeing to the Terms and Privacy Policy; `legalDoc` is the one being read.
+  const [agreed, setAgreed] = useState(false);
+  const [legalDoc, setLegalDoc] = useState(null);
+  const legalScroller = useRef(null);
 
   const isSignup = mode === 'signup';
   const isReset = mode === 'reset';
@@ -52,6 +60,10 @@ export default function LoginScreen() {
     }
     if (isSignup && !isValidEmail(email)) {
       setFormError('Please enter a valid email address, e.g. name@example.com.');
+      return;
+    }
+    if (isSignup && !agreed) {
+      setFormError('Please agree to the Terms and Conditions and Privacy Policy to create an account.');
       return;
     }
 
@@ -196,6 +208,27 @@ export default function LoginScreen() {
               ) : null}
             </View>
 
+            {isSignup ? (
+              <View style={styles.agreeRow}>
+                <Pressable
+                  onPress={() => setAgreed((value) => !value)}
+                  style={[styles.checkbox, agreed && styles.checkboxOn]}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: agreed }}
+                  accessibilityLabel="I agree to the Terms and Conditions and Privacy Policy"
+                  hitSlop={10}
+                >
+                  {agreed ? <Ionicons name="checkmark" size={16} color={COLORS.white} /> : null}
+                </Pressable>
+                <Text style={styles.agreeText}>
+                  I agree to the{' '}
+                  <Text style={styles.agreeLink} onPress={() => setLegalDoc(LEGAL_DOCS.terms)} accessibilityRole="link">Terms and Conditions</Text>
+                  {' '}and{' '}
+                  <Text style={styles.agreeLink} onPress={() => setLegalDoc(LEGAL_DOCS.privacy)} accessibilityRole="link">Privacy Policy</Text>
+                </Text>
+              </View>
+            ) : null}
+
             <Pressable
               style={({ pressed }) => [
                 styles.submitButton,
@@ -224,12 +257,36 @@ export default function LoginScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <Modal visible={!!legalDoc} animationType="slide" onRequestClose={() => setLegalDoc(null)}>
+        <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
+          <ScrollView ref={legalScroller} contentContainerStyle={styles.legalContent}>
+            {legalDoc ? <LegalDocument doc={legalDoc} scrollTo={(y) => legalScroller.current?.scrollTo({ y, animated: true })} /> : null}
+          </ScrollView>
+          <Pressable
+            onPress={() => setLegalDoc(null)}
+            style={({ pressed }) => [styles.submitButton, styles.legalClose, pressed && styles.submitButtonPressed]}
+            accessibilityRole="button"
+          >
+            <Text style={styles.submitButtonText}>Close</Text>
+          </Pressable>
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: COLORS.parchment },
+  agreeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 14 },
+  checkbox: {
+    width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: COLORS.primary,
+    alignItems: 'center', justifyContent: 'center', marginTop: 1,
+  },
+  checkboxOn: { backgroundColor: COLORS.primary },
+  agreeText: { flex: 1, color: COLORS.ink, fontSize: 14, lineHeight: 21 },
+  agreeLink: { color: COLORS.primary, fontWeight: '800', textDecorationLine: 'underline' },
+  legalContent: { padding: 22, paddingBottom: 24 },
+  legalClose: { marginHorizontal: 22, marginBottom: 12 },
   scrollContent: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   header: { alignItems: 'center', marginBottom: 28 },
   logo: { marginBottom: 18 },

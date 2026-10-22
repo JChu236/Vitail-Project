@@ -117,13 +117,9 @@ export default function EditProfileScreen({ navigation }) {
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>EMAIL</Text>
               <View style={[styles.input, styles.inputReadOnly]}>
-                <Text style={styles.readOnlyText}>{email || 'Not signed in'}</Text>
+                <Text style={styles.readOnlyText}>{email}</Text>
               </View>
-              <Text style={styles.helperText}>
-                {email
-                  ? 'Your sign-in email can’t be changed here yet.'
-                  : 'You’re using Vitail as a guest — your name and photo are saved on this device only.'}
-              </Text>
+              <Text style={styles.helperText}>Your sign-in email can’t be changed here yet.</Text>
             </View>
 
             <Pressable

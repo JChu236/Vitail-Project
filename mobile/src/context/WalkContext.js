@@ -3,14 +3,13 @@ import { AppState, Platform } from 'react-native';
 import { Pedometer } from 'expo-sensors';
 import { AUTO_END_READINGS, dayKey, measureSegment, overSpeedCount, validCoordinate, validFix, walkingPoints, walkStreak } from '../services/walkMath';
 import { awardPoints, dailyActivityPoints, STREAK_BONUSES, STREAK_BONUS_TYPES, streakBonusMessage } from '../services/pointsRules';
-import { mergeRecords, mergeWalks } from '../services/pointsCloudState';
+import { mergeWalks } from '../services/pointsCloudState';
 import { backgroundUpdatesRunning, clearActiveWalk, drainQueuedFixes, isExpoGo, loadActiveWalk, locationProblem, reattachBackgroundTracking, saveActiveWalk, startWalkTracking } from '../services/walkTracker';
 import { CHECKIN_TYPES, checkinAwardId, checkinBlockReason, makeCheckinId, nextCheckinDate, normalizeReference, validReference } from '../services/checkins';
 import { CODE_TAKEN } from '../services/referenceCodes';
 import { PLACE_TYPES, checkInState } from '../services/places';
 import { notifyWalkAutoEnded } from '../services/notifications';
 import useWalkStorage from './useWalkStorage';
-import useSyncedList from './useSyncedList';
 import useCloudLedger from './useCloudLedger';
 
 const sortAwards = (list) => [...list].sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1));
@@ -21,23 +20,13 @@ const emptySession = () => ({ meters: 0, startedAt: null, seconds: 0, steps: 0, 
 
 export function WalkProvider({ children, storageId }) {
   const storage = useWalkStorage(storageId);
-  // Goal and streak awards (see POINTS_RULES.md). Guests keep them on this phone;
-  // signed-in accounts save each one to Firestore, where the security rules check it.
-  const isGuest = storageId === 'guest';
-  const localPoints = useSyncedList({
-    storageId, localKey: `vitail:points:v1:${storageId}`, docId: 'points', merge: mergeRecords, cloud: false,
-  });
-  const cloudPoints = useCloudLedger({ storageId, kind: 'awards', enabled: !isGuest, sort: sortAwards });
-  const points = isGuest ? localPoints : cloudPoints;
+  // Goal and streak awards (see POINTS_RULES.md), each saved to Firestore, where
+  // the security rules check it.
+  const points = useCloudLedger({ storageId, kind: 'awards', enabled: true, sort: sortAwards });
   // One record per finished walk (time, duration, distance, steps), for History.
-  const localWalks = useSyncedList({
-    storageId, localKey: `vitail:walks:v1:${storageId}`, docId: 'walks', merge: mergeWalks, cloud: false,
-  });
-  const cloudWalks = useCloudLedger({ storageId, kind: 'walks', enabled: !isGuest, sort: (list) => mergeWalks([], list) });
-  const walkRecords = isGuest ? localWalks : cloudWalks;
-  // Vet check / council registration check-ins (signed-in accounts only: the team
-  // reviews each one, so they need an account to be checked against).
-  const checkinList = useCloudLedger({ storageId, kind: 'checkins', enabled: !isGuest, sort: sortCheckins });
+  const walkRecords = useCloudLedger({ storageId, kind: 'walks', enabled: true, sort: (list) => mergeWalks([], list) });
+  // Vet check / council registration check-ins, reviewed by the team.
+  const checkinList = useCloudLedger({ storageId, kind: 'checkins', enabled: true, sort: sortCheckins });
   const pointRecords = points.items;
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
@@ -138,7 +127,7 @@ export function WalkProvider({ children, storageId }) {
   // check-in really is approved). Yearly limits still apply via awardPoints.
   const checkins = checkinList.items;
   useEffect(() => {
-    if (!ready || isGuest || !checkinList.ready) return;
+    if (!ready || !checkinList.ready) return;
     for (const checkin of checkins) {
       if (checkin.status !== 'approved' || !CHECKIN_TYPES[checkin.type]) continue;
       commitReward({
@@ -146,11 +135,10 @@ export function WalkProvider({ children, storageId }) {
         ...(checkin.type === 'council_registration' ? { cycleId: checkin.reference } : {}),
       });
     }
-  }, [ready, isGuest, checkinList.ready, checkins]);
+  }, [ready, checkinList.ready, checkins]);
 
   // Sends a vet check-up or council registration reference number for review.
   async function submitCheckin(type, reference) {
-    if (isGuest) throw new Error('Sign in to claim vet and council points.');
     if (!ready || !checkinList.ready) throw new Error('Still loading. Try again in a moment.');
     const blocked = checkinBlockReason(type, checkins, pointRecords);
     if (blocked) throw new Error(blocked);
@@ -439,7 +427,7 @@ export function WalkProvider({ children, storageId }) {
     trackingMode, backgroundDenied, isExpoGo, endedWalk, dismissEndedWalk: () => setEndedWalk(null), locationIssue, restoredWalk,
     isWalking: status !== 'idle', dailyMeters, dailyPoints: walkingPoints(dailyMeters), streak, todayActive,
     dailyGoalKm: goalKm, setDailyGoalKm, goalLocked, syncStatus, syncNow,
-    claimVerifiedReward, claimVenueCheckIn, pointRecords, checkins, checkinsReady: !isGuest && checkinList.ready, checkinsError: checkinList.error, submitCheckin,
+    claimVerifiedReward, claimVenueCheckIn, pointRecords, checkins, checkinsReady: checkinList.ready, checkinsError: checkinList.error, submitCheckin,
     checkinBlockReason: (type) => checkinBlockReason(type, checkins, pointRecords),
     nextCheckinDate: (type) => nextCheckinDate(type, checkins, pointRecords), walkDays: metersByDay, goalKmFor, walks: walkRecords.items,
     dailyActivityPoints: dailyActivityPoints(dailyMeters, pointRecords, today),

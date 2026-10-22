@@ -17,5 +17,5 @@ Run `node --test tests/walk.test.mjs` and `npx expo export --platform web` from 
 - Web uses browser geolocation on HTTPS or localhost. Desktop computers may supply coarse network positions rather than GPS. Samples with accuracy worse than 30 m are excluded. Meter display resolution does not imply one-meter GPS accuracy.
 - Tracking is foreground only. Long gaps are not connected by an invented straight-line distance. The map is the original static placeholder image; distance tracking uses real location data independently of that image.
 - Local calendar days determine the cap. Cross-midnight segments are discarded and the next accepted segment belongs to the new day.
-- Daily meters are saved in AsyncStorage, separately for each signed-in account or the guest profile. Totals represent locally recorded walking points, not a cloud-synchronized wallet. Clearing browser/app storage clears this history. Concurrent browser tabs are not supported for tracking.
+- Daily meters are saved in AsyncStorage, separately for each account. Totals represent locally recorded walking points, not a cloud-synchronized wallet. Clearing browser/app storage clears this history. Concurrent browser tabs are not supported for tracking.
 - GPS accuracy and speed filtering reduce noise but are not an anti-fraud or server-verified reward system.

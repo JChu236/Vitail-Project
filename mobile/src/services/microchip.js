@@ -25,7 +25,6 @@ export const MICROCHIP_STATUS = Object.freeze({
   pending: 'Pending',
   verified: 'Confirmed',
   rejected: 'Not confirmed',
-  guest: 'Sign in to verify',
 });
 
 export function microchipStatusLabel(status) {

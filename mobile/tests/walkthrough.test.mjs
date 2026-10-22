@@ -32,8 +32,8 @@ test('its numbers are the real rules', () => {
   }
 });
 
-test('guests are told rewards need an account; without a dog name it still reads well', () => {
-  assert.match(text(walkthroughSlides({ dogName: 'Milo', guest: true })), /Rewards need an account and Milo's confirmed microchip ID/);
+test('rewards explain the microchip; without a dog name it still reads well', () => {
   assert.match(text(walkthroughSlides({ dogName: 'Milo' })), /Rewards unlock once Milo's microchip ID is confirmed/);
+  assert.ok(!/guest|need an account/i.test(text(walkthroughSlides({ dogName: 'Milo' }))));
   assert.match(walkthroughSlides({})[0].body, /with your dog/);
 });

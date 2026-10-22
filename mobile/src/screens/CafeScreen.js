@@ -7,7 +7,6 @@ import CafeImage from '../components/CafeImage';
 import { LockNote, VerificationPrompt } from '../components/RewardLock';
 import { useRewards } from '../context/RewardContext';
 import { useDogProfile } from '../context/DogProfileContext';
-import { useAuth } from '../context/AuthContext';
 import useCafes from '../hooks/useCafes';
 import useCurrentFix, { locationHelp } from '../hooks/useCurrentFix';
 import { rewardsUnlocked } from '../services/microchip';
@@ -35,8 +34,7 @@ export default function CafeScreen() {
   const cafe = cafes.find((c) => c.id === route.params?.cafeId) || null;
   const { ready, balance, canAfford, createClaim } = useRewards();
   const { microchip } = useDogProfile();
-  const { user } = useAuth();
-  const unlocked = !!user && rewardsUnlocked(microchip);
+  const unlocked = rewardsUnlocked(microchip);
   const location = useCurrentFix();
 
   const [lockPrompt, setLockPrompt] = useState(false);
@@ -165,7 +163,6 @@ export default function CafeScreen() {
 
           {!unlocked ? (
             <LockNote
-              user={user}
               microchip={microchip}
               onAddMicrochip={() => navigation.navigate('DogProfile', { editMicrochip: true })}
               onExplain={() => setLockPrompt(true)}
@@ -210,7 +207,7 @@ export default function CafeScreen() {
 
       <VerificationPrompt
         visible={lockPrompt}
-        microchip={user ? microchip : { ...microchip, status: 'guest' }}
+        microchip={microchip}
         onClose={() => setLockPrompt(false)}
         onAddMicrochip={() => { setLockPrompt(false); navigation.navigate('DogProfile', { editMicrochip: true }); }}
       />

@@ -2,7 +2,7 @@ import createSharedCollection from './sharedCollection';
 import { normalizeCafe } from '../services/cafes';
 import bundled from '../data/cafes.json';
 
-// The partner cafes (Firestore `cafes`), the same for every account and guests.
+// The partner cafes (Firestore `cafes`), the same for every account.
 // Returns { cafes, ready, source }.
 const useCafeCollection = createSharedCollection({
   name: 'cafes', cacheKey: 'vitail:cafes:v1', normalize: normalizeCafe, bundled: bundled.cafes,

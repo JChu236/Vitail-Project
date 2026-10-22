@@ -19,7 +19,6 @@ import { suggestWalkGoal, suggestWalkGoalRange } from '../services/walkGoal';
 
 // Only claim "saved to your account" once Firestore has confirmed the upload.
 const SYNC_MESSAGES = {
-  local: 'Saved on this device. Sign in from Settings to save walks to your account.',
   pending: 'Saving to your account…',
   syncing: 'Saving to your account…',
   synced: 'Saved to your account.',

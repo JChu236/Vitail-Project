@@ -7,7 +7,7 @@ import { CLAIM_RADIUS_M } from './rewardDistance';
 // Built from the real rules, so the numbers always match what the app awards.
 export const WALKTHROUGH_VERSION = 1;
 
-export function walkthroughSlides({ dogName, guest = false } = {}) {
+export function walkthroughSlides({ dogName } = {}) {
   const dog = dogName || 'your dog';
   const maxWalkPoints = Math.floor(DAILY_CAP_METERS * 8 / 1000);
   const metersPerPoint = 1000 / 8;
@@ -51,9 +51,7 @@ export function walkthroughSlides({ dogName, guest = false } = {}) {
       body: `Choose a partner venue and claim a reward when you're there (within ${CLAIM_RADIUS_M} m). Show the claim code to staff, then swipe to collect.`,
       points: [
         { icon: 'pause-circle-outline', text: 'Points are held until you swipe, and you can cancel to get them back' },
-        { icon: 'hardware-chip-outline', text: guest
-          ? `Rewards need an account and ${dog}'s confirmed microchip ID`
-          : `Rewards unlock once ${dog}'s microchip ID is confirmed (add it in the dog profile)` },
+        { icon: 'hardware-chip-outline', text: `Rewards unlock once ${dog}'s microchip ID is confirmed (add it in the dog profile)` },
       ],
     },
     {

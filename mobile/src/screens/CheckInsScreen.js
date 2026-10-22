@@ -4,7 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import CafeImage from '../components/CafeImage';
-import { useAuth } from '../context/AuthContext';
 import { useWalk } from '../context/WalkContext';
 import usePlaces from '../hooks/usePlaces';
 import useCurrentFix from '../hooks/useCurrentFix';
@@ -28,7 +27,6 @@ const VET_COUNCIL = [
 const FILTERS = [{ id: 'all', label: 'All' }, ...Object.entries(PLACE_TYPES).map(([id, t]) => ({ id, label: t.plural }))];
 
 export default function CheckInsScreen({ navigation }) {
-  const { user } = useAuth();
   const { checkins, checkinsReady, checkinsError, nextCheckinDate } = useWalk();
   const { places } = usePlaces();
   const location = useCurrentFix(10000);
@@ -51,7 +49,6 @@ export default function CheckInsScreen({ navigation }) {
   }, []));
 
   function status(type) {
-    if (!user) return { text: 'Sign in to claim', tone: 'muted' };
     if (checkinsError) return { text: "Couldn't load your check-ins. Check your connection.", tone: 'muted' };
     if (!checkinsReady) return { text: 'Loading your check-ins…', tone: 'muted' };
     if (checkins.some((c) => c.type === type && c.status === 'pending')) return { text: 'Waiting for review', tone: 'blue' };
@@ -99,8 +96,6 @@ export default function CheckInsScreen({ navigation }) {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`${info.label}, ${info.points} points${badge ? `, ${badge.text}` : ''}`}
-                  accessibilityState={{ disabled: !user }}
-                  disabled={!user}
                   onPress={() => navigation.navigate('CheckInForm', { type })}
                   style={({ pressed }) => [styles.row, pressed && styles.pressed]}
                 >
@@ -110,17 +105,13 @@ export default function CheckInsScreen({ navigation }) {
                     <Text style={styles.rowCaption}>+{info.points} pts · {info.limit}</Text>
                     {badge ? <Text style={[styles.badge, badge.tone === 'blue' && styles.badgeBlue]}>{badge.text}</Text> : null}
                   </View>
-                  {user ? <Ionicons name="chevron-forward" size={20} color={COLORS.muted} /> : null}
+                  <Ionicons name="chevron-forward" size={20} color={COLORS.muted} />
                 </Pressable>
               </View>
             );
           })}
         </View>
-        <Text style={styles.note}>
-          {user
-            ? 'Enter the reference number from your vet or council. We check it, then add your points.'
-            : 'Vet and council check-ins are checked by our team, so they need an account. Sign up in Settings.'}
-        </Text>
+        <Text style={styles.note}>Enter the reference number from your vet or council. We check it, then add your points.</Text>
 
         <Text style={styles.sectionLabel}>DOG PARKS, RESTAURANTS & CAFES</Text>
         {/* One check-in a day, at any of the three kinds of place. */}
