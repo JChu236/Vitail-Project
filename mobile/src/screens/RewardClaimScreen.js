@@ -321,12 +321,7 @@ export default function RewardClaimScreen() {
       {claimError ? <Text style={styles.error}>{claimError}</Text> : null}
 
       {!unlocked ? (
-        <Pressable
-          onPress={() => setLockPrompt(true)}
-          style={styles.lockNote}
-          accessibilityRole="button"
-          accessibilityLabel="Rewards locked until your dog is verified"
-        >
+        <View style={styles.lockNote}>
           <Text style={styles.lockNoteTitle}>Rewards locked</Text>
           <Text style={styles.lockNoteText}>
             {!user
@@ -335,7 +330,21 @@ export default function RewardClaimScreen() {
                 ? "Your dog's microchip ID is pending. Rewards unlock once it's confirmed."
                 : "Rewards unlock once your dog's microchip ID is confirmed."}
           </Text>
-        </Pressable>
+          {/* A clear next step: add the microchip, or see where things are up to. */}
+          <Pressable
+            onPress={() => (user && (microchip.status === 'none' || microchip.status === 'rejected')
+              ? navigation.navigate('DogProfile', { editMicrochip: true })
+              : setLockPrompt(true))}
+            style={({ pressed }) => [styles.lockButton, pressed && styles.pressed]}
+            accessibilityRole="button"
+          >
+            <Text style={styles.lockButtonText}>
+              {!user ? 'How to unlock ›'
+                : microchip.status === 'pending' ? 'Check status ›'
+                  : microchip.status === 'rejected' ? 'Update microchip ›' : 'Add microchip ›'}
+            </Text>
+          </Pressable>
+        </View>
       ) : null}
 
       <View style={[styles.locationNote, location.status === 'ok' && styles.locationNoteOk]} accessibilityLiveRegion="polite">
@@ -513,6 +522,20 @@ const styles = StyleSheet.create({
   },
   lockNoteTitle: {
     color: '#CD533B',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  lockButton: {
+    alignSelf: 'flex-start',
+    marginTop: 8,
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    backgroundColor: '#CD533B',
+  },
+  lockButtonText: {
+    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '800',
   },

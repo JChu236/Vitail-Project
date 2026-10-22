@@ -89,6 +89,32 @@ function schedule(kind, date, title, body) {
   });
 }
 
+// Sent straight away when a walk ends automatically (vehicle speed) while Vitail
+// is in the background or closed. The full summary shows when the app reopens.
+const WALK_ENDED = { type: 'walk-ended', channel: 'walk-updates', name: 'Walk updates' };
+export async function notifyWalkAutoEnded() {
+  if (!NOTIFICATIONS_SUPPORTED) return;
+  try {
+    if (!(await hasNotificationPermission())) return;
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync(WALK_ENDED.channel, {
+        name: WALK_ENDED.name,
+        importance: Notifications.AndroidImportance.HIGH,
+      });
+    }
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: 'Walk terminated',
+        body: 'Moving too fast to be walking. Your walk so far is saved.',
+        data: { type: WALK_ENDED.type },
+      },
+      trigger: Platform.OS === 'android' ? { channelId: WALK_ENDED.channel } : null,
+    });
+  } catch {
+    // Not being able to notify shouldn't affect the walk itself.
+  }
+}
+
 function hourKey(date) {
   return `${dayKey(date.getTime())}T${String(date.getHours()).padStart(2, '0')}:00`;
 }

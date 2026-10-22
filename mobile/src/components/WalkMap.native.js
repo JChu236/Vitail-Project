@@ -21,6 +21,7 @@ function loadMapLibre() {
   }
 }
 const MapLibre = inExpoGo ? null : loadMapLibre();
+const EMPTY_ROUTE = { type: 'FeatureCollection', features: [] };
 
 function MapLibreWalkMap({ position, path = [], active = false, height = 300 }) {
   const camera = useRef(null);
@@ -63,17 +64,20 @@ function MapLibreWalkMap({ position, path = [], active = false, height = 300 }) 
           ref={camera}
           initialViewState={{ center: lngLat(position || DEFAULT_CENTER), zoom: position ? FOLLOW_ZOOM : 12 }}
         />
-        {/* The route comes before the blue dot, so the dot is always drawn on top. */}
-        {route.geometry.coordinates.length > 1 ? (
-          <MapLibre.GeoJSONSource id="walk-route" data={route}>
-            <MapLibre.Layer
-              id="walk-route-line"
-              type="line"
-              style={{ lineColor: COLORS.primary, lineWidth: 5, lineCap: 'round', lineJoin: 'round' }}
-            />
-          </MapLibre.GeoJSONSource>
-        ) : null}
-        <MapLibre.UserLocation />
+        {/* The route layer always exists (empty until there are 2 points) and is
+            added before the blue dot, so the dot is always drawn on top of it.
+            Adding it only once the walk starts would put it above the dot. */}
+        <MapLibre.GeoJSONSource id="walk-route" data={route.geometry.coordinates.length > 1 ? route : EMPTY_ROUTE}>
+          <MapLibre.Layer
+            id="walk-route-line"
+            type="line"
+            paint={{ 'line-color': COLORS.primary, 'line-width': 5 }}
+            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+          />
+        </MapLibre.GeoJSONSource>
+        {/* Not animated: the route jumps straight to each new reading, so a gliding
+            dot would briefly leave the end of the line showing ahead of it. */}
+        <MapLibre.UserLocation animated={false} />
       </MapLibre.Map>
       <RecenterButton following={following} disabled={!position} onPress={recenter} />
     </View>
