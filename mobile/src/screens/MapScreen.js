@@ -3,7 +3,7 @@ import { useWalk } from '../context/WalkContext';
 import { useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 import { Linking, Platform, StyleSheet, View, Text, ScrollView, Pressable, useWindowDimensions } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
-import { AUTO_END_KMH, formatPace } from '../services/walkMath';
+import { formatPace } from '../services/walkMath';
 import useLiveLocation, { gpsReadyToStart } from '../hooks/useLiveLocation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
@@ -236,14 +236,16 @@ export default function MapScreen() {
         <View style={styles.promptWrap} pointerEvents="box-none">
           <View style={styles.prompt} accessibilityRole="alert" accessibilityLiveRegion="polite">
             <View style={styles.promptTop}>
-              <View style={styles.promptIcon}>
-                <Ionicons name="checkmark" size={20} color={COLORS.successText} />
+              <View style={[styles.promptIcon, endedWalk.reason === 'too-fast' && styles.promptIconEnded]}>
+                {endedWalk.reason === 'too-fast'
+                  ? <Ionicons name="close" size={22} color={COLORS.primary} />
+                  : <Ionicons name="checkmark" size={20} color={COLORS.successText} />}
               </View>
               <View style={styles.promptCopy}>
-                <Text style={styles.promptTitle}>{endedWalk.reason === 'too-fast' ? 'Walk ended automatically' : 'Walk complete'}</Text>
+                <Text style={styles.promptTitle}>{endedWalk.reason === 'too-fast' ? 'Walk terminated' : 'Walk complete'}</Text>
                 {endedWalk.reason === 'too-fast' ? (
                   <Text style={styles.promptReason}>
-                    You were moving faster than {AUTO_END_KMH} km/h (in a car or on a bike?), so we ended your walk. Everything up to then is saved.
+                    Moving too fast to be walking. Your walk so far is saved.
                   </Text>
                 ) : null}
                 <Text style={styles.promptText}>
@@ -326,6 +328,7 @@ const styles = StyleSheet.create({
   },
   promptTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   promptIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.successSoft, alignItems: 'center', justifyContent: 'center' },
+  promptIconEnded: { backgroundColor: COLORS.primarySoft },
   promptCopy: { flex: 1 },
   promptTitle: { color: COLORS.ink, fontSize: 17, fontWeight: '800' },
   promptText: { color: COLORS.muted, fontSize: 13, fontWeight: '700', marginTop: 2 },

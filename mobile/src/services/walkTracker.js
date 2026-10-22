@@ -4,6 +4,7 @@ import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { watchWalkLocation } from './walkLocation';
 import { AUTO_END_READINGS, overSpeedCount } from './walkMath';
+import { notifyWalkAutoEnded } from './notifications';
 
 // One place that decides how a walk is tracked, so the UI doesn't need to know:
 //  - 'background': in a development or store build, with "Allow all the time"
@@ -63,7 +64,10 @@ export async function receiveBackgroundFixes(fixes) {
     previous = fix;
   }
   await AsyncStorage.setItem(FIX_QUEUE_KEY, JSON.stringify([...queue, ...list].slice(-5000)));
-  if (count >= AUTO_END_READINGS) await stopBackgroundUpdates();
+  if (count >= AUTO_END_READINGS) {
+    await stopBackgroundUpdates();
+    await notifyWalkAutoEnded();
+  }
 }
 
 // Fixes saved while the app was closed, oldest first (and clears them).

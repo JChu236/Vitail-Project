@@ -1,9 +1,11 @@
-import { NavigationContainer } from '@react-navigation/native';
+import { useEffect, useRef } from 'react';
+import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
+import { useWalk } from '../context/WalkContext';
 
 import MainScreen from '../screens/MainScreen';
 import MapScreen from '../screens/MapScreen';
@@ -69,9 +71,31 @@ function Tabs() {
   );
 }
 
+const navigationRef = createNavigationContainerRef();
+
+// A walk ended automatically (vehicle speed) shows its message on the Map tab,
+// so open that tab wherever the user is, including when the app reopens.
+function useShowAutoEndedWalk() {
+  const { endedWalk } = useWalk();
+  const shown = useRef(null);
+  useEffect(() => {
+    if (endedWalk?.reason !== 'too-fast' || shown.current === endedWalk.at) return;
+    const open = () => {
+      if (!navigationRef.isReady()) return false;
+      shown.current = endedWalk.at;
+      navigationRef.navigate('Main', { screen: 'Map' });
+      return true;
+    };
+    if (open()) return undefined;
+    const timer = setInterval(() => { if (open()) clearInterval(timer); }, 200);
+    return () => clearInterval(timer);
+  }, [endedWalk]);
+}
+
 export default function AppNavigator() {
+  useShowAutoEndedWalk();
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef}>
       <RootStack.Navigator screenOptions={{ headerShown: false }}>
         <RootStack.Screen name="Main" component={Tabs} />
         <RootStack.Screen name="WalkDetails" component={WalkDetailsScreen} />

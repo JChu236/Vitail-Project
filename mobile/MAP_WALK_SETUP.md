@@ -13,7 +13,7 @@ style, built from OpenStreetMap data. It needs no key, account or card, and has 
 Walk tracking works the same way everywhere:
 - **Starting:** a walk can only start once GPS is accurate (within 30 m). Start Walk on Home only starts if it is; otherwise it opens the Map tab and waits.
 - **Bad readings:** inaccurate readings and jumps over 3.5 m/s are ignored.
-- **Vehicle speed:** a walk ends automatically above 25 km/h, after 2 readings in a row, and is saved up to that point.
+- **Vehicle speed:** a walk ends automatically above 25 km/h, after 2 readings in a row, and is saved up to that point. A "Walk terminated" message shows on the Map tab; if the app was in the background or closed, a notification says so too, and the message shows when the app reopens. To try it on the emulator, give the speed in knots: `adb emu geo fix <longitude> <latitude> 0 8 65`. Without it the emulator reports a speed of 0.
 - **Reopening the app:** if the app is closed mid-walk, the walk is restored when it reopens.
 
 ## See the map

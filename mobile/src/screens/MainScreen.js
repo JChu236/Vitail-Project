@@ -226,10 +226,11 @@ export default function MainScreen({ navigation }) {
           <View>
             <Text style={styles.pointsLabel}>POINTS BALANCE</Text>
             <Text style={styles.totalPoints}>{balance.toLocaleString()} pts</Text>
+            <Text style={styles.todayPointsLine}>+{dailyActivityPoints + dailyVerificationPoints + dailyStreakBonusPoints} today</Text>
           </View>
-          <View style={styles.todayPoints}>
-            <Text style={styles.todayPointsValue}>+{dailyActivityPoints + dailyVerificationPoints + dailyStreakBonusPoints}</Text>
-            <Text style={styles.todayPointsLabel}>today</Text>
+          {/* Makes it obvious the card opens the rewards (same as History's balance card). */}
+          <View style={styles.redeemButton}>
+            <Text style={styles.redeemText}>Redeem ›</Text>
           </View>
         </Pressable>
         <View style={styles.syncRow}>
@@ -363,9 +364,9 @@ const styles = StyleSheet.create({
   syncRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -8, paddingHorizontal: 4 },
   syncText: { flex: 1, color: COLORS.muted, fontSize: 12 },
   syncRetry: { color: COLORS.primary, fontSize: 12, fontWeight: '800' },
-  todayPoints: { marginLeft: 'auto', alignItems: 'center', backgroundColor: 'rgba(255, 255, 255, 0.18)', borderRadius: 16, paddingHorizontal: 15, paddingVertical: 9 },
-  todayPointsValue: { color: COLORS.white, fontSize: 18, fontWeight: '800' },
-  todayPointsLabel: { color: COLORS.primarySoft, fontSize: 11, marginTop: 1 },
+  todayPointsLine: { color: COLORS.primarySoft, fontSize: 13, fontWeight: '700', marginTop: 2 },
+  redeemButton: { marginLeft: 'auto', minHeight: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 22, backgroundColor: COLORS.white },
+  redeemText: { color: COLORS.primary, fontSize: 15, fontWeight: '800' },
   activityRow: { flexDirection: 'row', alignItems: 'center', marginTop: 15 },
   activityIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: 11 },
   activityIconPrimary: { backgroundColor: COLORS.primarySoft },

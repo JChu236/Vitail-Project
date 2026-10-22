@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { Pedometer } from 'expo-sensors';
 import { AUTO_END_READINGS, dayKey, distanceMeters, measureSegment, overSpeedCount, validCoordinate, validFix, walkingPoints, walkStreak } from '../services/walkMath';
 import { awardPoints, dailyActivityPoints, STREAK_BONUSES, STREAK_BONUS_TYPES, streakBonusMessage } from '../services/pointsRules';
@@ -7,6 +7,7 @@ import { mergeRecords, mergeWalks } from '../services/pointsCloudState';
 import { backgroundUpdatesRunning, clearActiveWalk, drainQueuedFixes, isExpoGo, loadActiveWalk, locationProblem, reattachBackgroundTracking, saveActiveWalk, startWalkTracking } from '../services/walkTracker';
 import { CHECKIN_TYPES, checkinAwardId, checkinBlockReason, makeCheckinId, normalizeReference, validReference } from '../services/checkins';
 import { CODE_TAKEN } from '../services/referenceCodes';
+import { notifyWalkAutoEnded } from '../services/notifications';
 import useWalkStorage from './useWalkStorage';
 import useSyncedList from './useSyncedList';
 import useCloudLedger from './useCloudLedger';
@@ -252,6 +253,8 @@ export function WalkProvider({ children, storageId }) {
     });
     setTrackingMode(null);
     clearActiveWalk();
+    // Ended while the app was in the background: let the user know straight away.
+    if (reason === 'too-fast' && AppState.currentState !== 'active') notifyWalkAutoEnded();
     // Upload straight away rather than waiting for the next sync tick.
     syncNow();
   }
@@ -276,10 +279,17 @@ export function WalkProvider({ children, storageId }) {
     setStatus('walking');
     const segment = measureSegment(anchor.current, fix);
     anchor.current = segment.anchor;
-    setSession((s) => ({ ...s, startedAt: s.startedAt ?? Date.now(), meters: s.meters + segment.meters,
-      path: segment.anchor === fix ? [...s.path, { latitude: fix.coords.latitude, longitude: fix.coords.longitude }] : s.path }));
+    const grow = (s) => ({ ...s, startedAt: s.startedAt ?? Date.now(), meters: s.meters + segment.meters,
+      path: segment.anchor === fix ? [...s.path, { latitude: fix.coords.latitude, longitude: fix.coords.longitude }] : s.path });
+    // Kept up to date straight away too, so a walk that ends partway through
+    // replaying saved fixes is recorded with all of them.
+    sessionRef.current = grow(sessionRef.current);
+    setSession(grow);
     setToday(dayKey());
-    if (segment.meters > 0) recordDistance(dayKey(fix.timestamp), segment.meters);
+    if (segment.meters > 0) {
+      if (dayKey(fix.timestamp) === dayKey()) dailyMetersRef.current += segment.meters;
+      recordDistance(dayKey(fix.timestamp), segment.meters);
+    }
   }
   processFixRef.current = processFix;
 
@@ -327,7 +337,19 @@ export function WalkProvider({ children, storageId }) {
         for (const fix of await drainQueuedFixes()) processFixRef.current?.(fix, true);
         startPedometer(token);
       } else {
-        await drainQueuedFixes();
+        // Background tracking stopped while the app was closed (e.g. it detected
+        // vehicle speed). Replay what it saved; that ends the walk if it was too fast.
+        const queued = await drainQueuedFixes();
+        if (queued.length) {
+          elapsedMs.current += Math.max(0, queued[queued.length - 1].timestamp - (saved.savedAt || Date.now()));
+          active.current = true;
+          lastAccepted.current = null;
+          overSpeed.current = 0;
+          anchor.current = null;
+          for (const fix of queued) processFixRef.current?.(fix, true);
+          if (!sessionOpen.current) return;
+          active.current = false;
+        }
         beginTracking(true);
       }
     })();
