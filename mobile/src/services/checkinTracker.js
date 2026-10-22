@@ -1,6 +1,7 @@
 import * as Location from 'expo-location';
 import { backgroundSupported, backgroundUpdatesRunning } from './walkTracker';
 import { COLORS } from '../theme/colors';
+import { requestBackgroundLocation } from './backgroundLocation';
 
 // Keeps the check-in timers going while Vitail is in the background (switched
 // away from, not swiped up): a low-power location watch through the task in
@@ -38,13 +39,14 @@ export async function backgroundCheckinsAllowed() {
   }
 }
 
-// Asks for "Allow all the time" (Android asks for it after "While using the app").
+// Asks for "Allow all the time" from the Check in page's "Turn on" button, after
+// explaining why (Android asks for it after "While using the app").
 export async function requestBackgroundCheckins() {
   if (!backgroundSupported) return false;
   try {
     const foreground = await Location.requestForegroundPermissionsAsync();
     if (!foreground.granted) return false;
-    return (await Location.requestBackgroundPermissionsAsync()).granted;
+    return await requestBackgroundLocation({ fromButton: true });
   } catch {
     return false;
   }

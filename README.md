@@ -8,7 +8,7 @@ partner venues. Built with React Native (Expo) and Google Firebase.
 
 | Folder | What's in it |
 |---|---|
-| `mobile/` | The app (Android, iPhone and web) |
+| `mobile/` | The app (released for Android) |
 | `firebase/` | Firestore security rules, their tests and the venue loading script ([README](firebase/README.md)) |
 | `docs/legal/` | Website copies of the Terms and Conditions and Privacy Policy |
 

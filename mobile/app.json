@@ -13,9 +13,9 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow Vitail to track your walk distance, calculate walking points and confirm you are at the cafe when claiming a reward.",
-          "locationAlwaysAndWhenInUsePermission": "Allow Vitail to keep tracking your walk when your phone is locked or Vitail is in the background. Location is only used during a walk.",
-          "locationAlwaysPermission": "Allow Vitail to keep tracking your walk when your phone is locked or Vitail is in the background. Location is only used during a walk.",
+          "locationWhenInUsePermission": "Vitail uses your location to track your walks, check you in at dog parks, cafes and restaurants, and confirm you are at a venue when you claim a reward.",
+          "locationAlwaysAndWhenInUsePermission": "Vitail uses your location in the background to keep tracking your walk and to keep check-in timers running near dog parks, cafes and restaurants, even when the app is closed or not in use.",
+          "locationAlwaysPermission": "Vitail uses your location in the background to keep tracking your walk and to keep check-in timers running near dog parks, cafes and restaurants, even when the app is closed or not in use.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
@@ -34,6 +34,11 @@
     ],
     "android": {
       "package": "com.vitail.app",
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/brand/adaptive-icon.png",
         "backgroundColor": "#F0EEE9"

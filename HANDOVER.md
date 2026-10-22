@@ -19,7 +19,7 @@ and signing up requires agreeing to the Terms and Privacy Policy.
 
 | Folder | What's in it |
 |---|---|
-| `mobile/` | The app (React Native with Expo), for Android, iPhone and web |
+| `mobile/` | The app (React Native with Expo), released for Android |
 | `firebase/` | The database security rules, their tests, and the venue loading script |
 | `docs/legal/` | Website copies of the Terms and Privacy Policy |
 
@@ -48,7 +48,7 @@ These feed the Terms and Conditions, Privacy Policy, Help & FAQ and Settings.
 stay times, distances) come from the app's real rules, so they stay correct.
 
 **App name, icon and colours (developer):**
-- **Name and identifiers:** `mobile/app.json` (`name`, plus `android.package` and the iOS bundle identifier if you publish under your own developer accounts).
+- **Name and package:** `mobile/app.json` (`name`, and `android.package`, the app's permanent ID on Google Play: change it before the first upload if you want your own, e.g. `com.yourbusiness.vitail`).
 - **Icons and logo:** the images in `mobile/assets/brand/`.
 - **Colours:** `mobile/src/theme/colors.js`.
 
@@ -132,14 +132,44 @@ npx expo start            # then press w for web, or a for an Android emulator
 npx expo run:android      # full Android build (needed for background tracking and maps)
 ```
 
-**Releasing** (with [EAS Build](https://docs.expo.dev/build/introduction/), which has a free tier):
-1. **Developer accounts:** create a Google Play developer account, and an Apple developer account for iPhone.
-2. **Builds:** set up builds with `eas build:configure`, then `eas build --platform android` (and `ios`).
-3. **Store listings:**
-   - **Privacy policy link:** add your website's privacy policy page.
-   - **Background location:** Google Play needs a background location declaration. Explain that location is used in the background to track walks and keep check-in timers running, with a visible notification.
-   - **Data safety form:** fill in Google Play's data safety form using the Privacy Policy.
-4. **iPhone:** test on a real device first. Development so far has been on Android and web.
+### Building for Google Play
+
+Vitail is released for Android. Builds are made by
+[EAS Build](https://docs.expo.dev/build/introduction/) on Expo's servers (free
+tier available), so you don't need Android Studio. `mobile/eas.json` sets up two
+kinds of build:
+
+| Command (from `mobile/`) | Makes | For |
+|---|---|---|
+| `npx eas-cli build -p android --profile preview` | An **APK** | Installing straight on phones for testing (EAS gives you a download link) |
+| `npx eas-cli build -p android --profile production` | An **AAB** | Uploading to Google Play. The build number goes up by itself each time |
+
+**The signing key: decide who owns it before the first production build.**
+The first build creates the app's signing key and keeps it in the Expo account
+that ran it. Google Play only accepts updates signed with the same key. So the
+business that will own the app should create the Expo account (free, ideally an
+organisation account) and run the first production build itself. Never build
+the store version from a personal account you'll later lose access to.
+
+**First release:**
+1. **Accounts:** create a Google Play developer account (one-off fee) and an Expo account, then run `npx eas-cli login`.
+2. **Build:** run the production build above and download the `.aab`.
+3. **Create the app in the Play Console** and upload that first `.aab` by hand (Google requires the first upload to be manual). Later uploads can use `npx eas-cli submit -p android`, which sends the latest build to the internal testing track.
+4. **Store listing:**
+   - **Privacy policy link:** your website's privacy policy page.
+   - **Background location declaration:** explain that location is used in the background to track walks and keep check-in timers running near dog parks, cafes and restaurants, with a notification while it happens. Google asks for a short video showing it. Record starting a walk, the "Use location in the background?" message, and the notification.
+   - **Data safety form:** fill it in from the Privacy Policy (location, account details, dog details, photos stay on the phone).
+   - **Content rating questionnaire, screenshots and a description.**
+5. **Testing before launch:** new personal developer accounts must run a closed test with at least 12 testers for 14 days before they can publish to everyone. Organisation accounts don't have this rule.
+
+**Background location (developer):** Google Play requires the app to explain
+background location itself before Android asks for "Allow all the time". The
+wording is in `mobile/src/services/backgroundLocation.js`. Keep it in line with
+the Privacy Policy and the Play Console declaration.
+
+**Permissions:** `mobile/app.json` blocks camera, microphone and "display over
+other apps", which libraries add but Vitail doesn't use, so they don't appear on
+the store listing.
 
 ## 8. Checking nothing is broken (developer)
 
@@ -159,5 +189,7 @@ Run both after any change to points, rules, venues data or legal text.
 - [ ] Real partner venues and rewards added; "(Mock Data)" venues removed
 - [ ] Someone on your team ready to review microchips and vet/council check-ins
 - [ ] App name, icon and colours checked in `app.json`, `assets/brand/` and `theme/colors.js`
-- [ ] Store listings: privacy policy link, background location declaration, data safety form
-- [ ] Tested on real Android and iPhone devices
+- [ ] Expo account owned by the business; first production build run from it (it holds the signing key)
+- [ ] Google Play listing: privacy policy link, background location declaration and video, data safety form, content rating
+- [ ] Closed test done if the Play account needs it (12 testers, 14 days)
+- [ ] Release build tested on a couple of real Android phones
