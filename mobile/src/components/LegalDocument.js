@@ -11,7 +11,7 @@ function splitLabel(text) {
 }
 
 // Shows the Terms and Conditions or Privacy Policy (from src/data/legal.js):
-// header, "In short" summary, contents, then numbered section cards.
+// header, "Summary" box, contents, then numbered section cards.
 // `scrollTo(y)` (the parent ScrollView's) lets the contents jump to a section.
 export default function LegalDocument({ doc, scrollTo }) {
   const rootY = useRef(0);
@@ -28,7 +28,7 @@ export default function LegalDocument({ doc, scrollTo }) {
       </View>
 
       <View style={styles.summary}>
-        <Text style={styles.summaryTitle}>In short</Text>
+        <Text style={styles.summaryTitle}>Summary</Text>
         {doc.summary.map((text) => (
           <View key={text} style={styles.summaryRow}>
             <Ionicons name="checkmark-circle" size={18} color={COLORS.primary} style={styles.summaryIcon} />

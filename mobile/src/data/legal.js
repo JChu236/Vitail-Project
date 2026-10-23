@@ -4,7 +4,7 @@ import { CLIENT } from '../config/client';
 // and the sign-up screen) and exported to Markdown for the website with
 // `node scripts/export-legal.mjs` (docs/legal/).
 //
-// Each document has a short `summary` ("In short") shown first. Each section
+// Each document has a short `summary` shown first under "Summary". Each section
 // shows `paragraphs`, then `bullets`, then `paragraphs2`. A bullet starting
 // "Label: …" shows the label in bold.
 //

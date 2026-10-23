@@ -2,7 +2,7 @@
 
 _Last updated 23 October 2026_
 
-**In short**
+**Summary**
 
 - We collect your account and dog details, your walks and points, and your location while you use features that need it.
 - Your data is stored with Google Firebase. We never sell it or use it for ads.
