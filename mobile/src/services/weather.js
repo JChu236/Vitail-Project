@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import * as Location from 'expo-location';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { readLocalJson, saveLocalJson } from './deviceStorage';
 
 // Free forecast API, no key needed: https://open-meteo.com
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
@@ -35,7 +35,7 @@ export async function getForecast() {
   try {
     const { latitude, longitude } = await currentCoords();
 
-    const cached = JSON.parse((await AsyncStorage.getItem(CACHE_KEY)) || 'null');
+    const cached = await readLocalJson(CACHE_KEY, null);
     if (
       cached &&
       Date.now() - cached.fetchedAt < CACHE_MS &&
@@ -60,9 +60,7 @@ export async function getForecast() {
       forecast.dailyMax[date] = data.daily.temperature_2m_max[i];
     });
 
-    AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ fetchedAt: Date.now(), latitude, longitude, forecast })).catch(
-      () => {},
-    );
+    saveLocalJson(CACHE_KEY, { fetchedAt: Date.now(), latitude, longitude, forecast });
     return forecast;
   } catch {
     return null;

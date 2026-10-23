@@ -37,6 +37,7 @@ export default function NotificationScheduler() {
         const forecast = prefs.notifications && prefs.heatWarnings ? await getForecast() : null;
         await syncNotifications({ prefs, walkedToday, streak, todayActive, dailyGoalKm, dogName: dog.name, forecast });
       })
+      // If scheduling fails (e.g. notifications aren't available here), the next change tries again.
       .catch(() => {});
   }, [ready, prefs, walkedToday, streak, todayActive, dailyGoalKm, dog.name, foregroundCount]);
 

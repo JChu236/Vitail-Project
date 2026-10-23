@@ -28,14 +28,13 @@ function phone({ granted = false, tapsContinue = true, allowsAllTheTime = true }
         return { granted };
       },
     },
-    AsyncStorage: {
-      getItem: async (key) => stored.get(key) ?? null,
-      setItem: async (key, value) => {
-        stored.set(key, value);
-      },
-      removeItem: async (key) => {
-        stored.delete(key);
-      },
+    // The phone storage helpers (services/deviceStorage.js).
+    readLocal: async (key) => stored.get(key) ?? null,
+    saveLocal: async (key, value) => {
+      stored.set(key, value);
+    },
+    removeLocal: async (key) => {
+      stored.delete(key);
     },
   };
   vm.createContext(context);

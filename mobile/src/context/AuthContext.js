@@ -12,11 +12,11 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth, db } from '../services/firebase';
 import { LEGAL_VERSION } from '../data/legal';
 import { capitalizeFirst } from '../services/names';
-import { useStableActions, useStableValue } from './stableValue';
+import { useStableActions, useStableValue } from '../hooks/useStableValue';
+import { localKeys, removeLocal } from '../services/deviceStorage';
 
 const AuthContext = createContext(undefined);
 
@@ -126,6 +126,7 @@ export function AuthProvider({ children }) {
         const snapshot = await getDocs(collection(db, 'users', uid, kind));
         // Claims and check-ins also free their reference codes (codes/{code}).
         if (kind === 'claims' || kind === 'checkins') {
+          // A code left behind only reserves an unused code; it holds no personal data.
           await Promise.all(snapshot.docs.map((d) => deleteDoc(doc(db, 'codes', d.id)).catch(() => {})));
         }
         await Promise.all(snapshot.docs.map((d) => deleteDoc(d.ref)));
@@ -133,6 +134,7 @@ export function AuthProvider({ children }) {
       // The dog's microchip record, and its ID so another account can use it.
       const chip = await getDoc(doc(db, 'users', uid, 'verification', 'microchip'));
       if (chip.exists() && chip.data().number) {
+        // If this fails the number stays reserved; the team can free it in the console.
         await deleteDoc(doc(db, 'microchips', chip.data().number)).catch(() => {});
       }
       await deleteDoc(doc(db, 'users', uid, 'verification', 'microchip'));
@@ -149,8 +151,8 @@ export function AuthProvider({ children }) {
       );
     }
     // Everything this account kept on the phone (walks, points, claims, photos, dog).
-    const keys = await AsyncStorage.getAllKeys().catch(() => []);
-    await AsyncStorage.multiRemove(keys.filter((key) => key.endsWith(`:${uid}`))).catch(() => {});
+    const keys = await localKeys();
+    await removeLocal(keys.filter((key) => key.endsWith(`:${uid}`)));
   };
 
   const signIn = async (email, password) => {
@@ -198,7 +200,7 @@ export function AuthProvider({ children }) {
   };
 
   // Same functions every render, and a new value only when something in it changes
-  // (see stableValue.js), so screens using the auth state don't redraw needlessly.
+  // (see hooks/useStableValue.js), so screens using the auth state don't redraw needlessly.
   const actions = useStableActions({
     signIn,
     signUp,

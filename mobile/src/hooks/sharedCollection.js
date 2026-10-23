@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '../services/firebase';
+import { readLocalJson, saveLocalJson } from '../services/deviceStorage';
 
 // A list every account reads from one Firestore collection (partner cafes,
 // check-in places), kept up to date while the app is open. The last list loaded
@@ -9,6 +9,8 @@ import { db } from '../services/firebase';
 // list is shown. One subscription is shared by every screen that uses the hook.
 //
 // `normalize(id, data)` turns a document into what the app shows (or null to skip it).
+//
+// This isn't a hook itself: it makes one (see useCafes.js and usePlaces.js).
 export default function createSharedCollection({ name, cacheKey, normalize, bundled }) {
   const fromMap = (map) =>
     Object.entries(map || {})
@@ -26,13 +28,11 @@ export default function createSharedCollection({ name, cacheKey, normalize, bund
   function start() {
     if (started) return;
     started = true;
-    AsyncStorage.getItem(cacheKey)
-      .then((raw) => {
-        if (!raw || state.source === 'cloud') return;
-        const cached = fromMap(JSON.parse(raw));
-        if (cached.length) set({ items: cached, source: 'cache' });
-      })
-      .catch(() => {});
+    readLocalJson(cacheKey, null).then((saved) => {
+      if (!saved || state.source === 'cloud') return;
+      const cached = fromMap(saved);
+      if (cached.length) set({ items: cached, source: 'cache' });
+    });
 
     onSnapshot(
       collection(db, name),
@@ -45,7 +45,7 @@ export default function createSharedCollection({ name, cacheKey, normalize, bund
         // An empty collection (not set up yet) keeps the list already shown.
         if (items.length) {
           set({ items, ready: true, source: 'cloud' });
-          AsyncStorage.setItem(cacheKey, JSON.stringify(docs)).catch(() => {});
+          saveLocalJson(cacheKey, docs);
         } else {
           set({ ready: true });
         }

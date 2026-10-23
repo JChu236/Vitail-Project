@@ -91,6 +91,7 @@ export default function useWalkStorage(storageId) {
     const snapshot = journal;
     const value = JSON.stringify({ journal, remote });
     writes.current = writes.current
+      // An earlier failed save (already reported below) mustn't block this one.
       .catch(() => {})
       .then(() => AsyncStorage.setItem(key, value))
       .then(() => {

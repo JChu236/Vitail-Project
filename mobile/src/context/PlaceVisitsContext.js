@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import * as Location from 'expo-location';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { useAuth } from './AuthContext';
@@ -14,6 +13,7 @@ import {
   startBackgroundCheckins,
   stopBackgroundCheckins,
 } from '../services/placeCheckinTracker';
+import { readLocalJson, saveLocalJson } from '../services/deviceStorage';
 
 // Check-in timers: when the user arrived at each place they're at,
 // { placeId: { arrivedAt, lastSeen } }. They start by themselves as soon as a
@@ -57,13 +57,12 @@ export function PlaceVisitsProvider({ children }) {
   useEffect(() => {
     let cancelled = false;
     loaded.current = false;
-    AsyncStorage.getItem(key)
-      .then((raw) => {
+    readLocalJson(key, {})
+      .then((saved) => {
         if (cancelled) return;
-        visitsRef.current = raw ? JSON.parse(raw) : {};
-        setVisits(visitsRef.current);
+        visitsRef.current = saved;
+        setVisits(saved);
       })
-      .catch(() => {})
       .finally(() => {
         if (!cancelled) loaded.current = true;
       });
@@ -86,7 +85,7 @@ export function PlaceVisitsProvider({ children }) {
       if (JSON.stringify(next) === JSON.stringify(visitsRef.current)) return;
       visitsRef.current = next;
       setVisits(next);
-      AsyncStorage.setItem(key, JSON.stringify(next)).catch(() => {});
+      saveLocalJson(key, next);
       const signedIn = userRef.current;
       if (signedIn) {
         for (const placeId of arrived) {

@@ -7,6 +7,7 @@ import { AUTO_END_READINGS, overSpeedCount } from './walkMath';
 import { notifyWalkAutoEnded } from './notifications';
 import { COLORS } from '../theme/colors';
 import { requestBackgroundLocation } from './backgroundLocation';
+import { readLocalJson, removeLocal, saveLocalJson } from './deviceStorage';
 
 // One place that decides how a walk is tracked, so the UI doesn't need to know:
 //  - 'background': in a development or store build, with "Allow all the time"
@@ -41,15 +42,6 @@ const slimFix = (fix) => ({
   },
 });
 
-async function readJson(key, fallback) {
-  try {
-    const raw = await AsyncStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 // Called by the background task with each batch of fixes.
 export async function receiveBackgroundFixes(fixes) {
   const list = (fixes || []).filter((fix) => fix?.coords).map(slimFix);
@@ -58,7 +50,7 @@ export async function receiveBackgroundFixes(fixes) {
     liveListener(list);
     return;
   }
-  const queue = await readJson(FIX_QUEUE_KEY, []);
+  const queue = await readLocalJson(FIX_QUEUE_KEY, []);
   // Even with the app closed, stop tracking once the walk is clearly in a vehicle;
   // the walk is ended (and saved up to that point) when the app next opens.
   let count = 0;
@@ -76,17 +68,17 @@ export async function receiveBackgroundFixes(fixes) {
 
 // Fixes saved while the app was closed, oldest first (and clears them).
 export async function drainQueuedFixes() {
-  const queue = await readJson(FIX_QUEUE_KEY, []);
-  await AsyncStorage.removeItem(FIX_QUEUE_KEY).catch(() => {});
+  const queue = await readLocalJson(FIX_QUEUE_KEY, []);
+  await removeLocal(FIX_QUEUE_KEY);
   return queue.sort((a, b) => a.timestamp - b.timestamp);
 }
 
 // The walk in progress, saved as it goes so it can be restored if the app is
 // closed or restarted mid-walk.
-export const saveActiveWalk = (walk) => AsyncStorage.setItem(ACTIVE_WALK_KEY, JSON.stringify(walk)).catch(() => {});
-export const loadActiveWalk = () => readJson(ACTIVE_WALK_KEY, null);
+export const saveActiveWalk = (walk) => saveLocalJson(ACTIVE_WALK_KEY, walk);
+export const loadActiveWalk = () => readLocalJson(ACTIVE_WALK_KEY, null);
 export async function clearActiveWalk() {
-  await AsyncStorage.multiRemove([ACTIVE_WALK_KEY, FIX_QUEUE_KEY]).catch(() => {});
+  await removeLocal([ACTIVE_WALK_KEY, FIX_QUEUE_KEY]);
 }
 
 export async function backgroundUpdatesRunning() {

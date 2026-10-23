@@ -1,6 +1,6 @@
 import { Alert } from 'react-native';
 import * as Location from 'expo-location';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { readLocal, removeLocal, saveLocal } from './deviceStorage';
 
 // Asking for location "Allow all the time" (background location).
 //
@@ -46,12 +46,12 @@ function showDisclosure() {
 export async function requestBackgroundLocation({ fromButton = false } = {}) {
   try {
     if ((await Location.getBackgroundPermissionsAsync()).granted) return true;
-    if (!fromButton && (await AsyncStorage.getItem(DECLINED_KEY).catch(() => null))) return false;
+    if (!fromButton && (await readLocal(DECLINED_KEY))) return false;
     if (!(await showDisclosure())) {
-      await AsyncStorage.setItem(DECLINED_KEY, '1').catch(() => {});
+      await saveLocal(DECLINED_KEY, '1');
       return false;
     }
-    await AsyncStorage.removeItem(DECLINED_KEY).catch(() => {});
+    await removeLocal(DECLINED_KEY);
     return (await Location.requestBackgroundPermissionsAsync()).granted;
   } catch {
     return false;
