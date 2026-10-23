@@ -23,5 +23,5 @@ export const CLIENT = {
 
   // Shown as "Last updated" on the Terms and Privacy Policy. Change it whenever
   // you change either document.
-  legalUpdated: '23 October 2026',
+  legalUpdated: '24 October 2026',
 };

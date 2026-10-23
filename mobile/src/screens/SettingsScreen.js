@@ -279,7 +279,7 @@ export default function SettingsScreen({ navigation }) {
             label="Heat warnings"
             caption={
               prefs.notifications
-                ? `If it's forecast to be over ${HOT_DAY_MAX_C}°C`
+                ? `If it's forecast to be ${HOT_DAY_MAX_C}°C or more`
                 : 'Turn on push notifications first'
             }
             value={prefs.heatWarnings}

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-_Last updated 23 October 2026_
+_Last updated 24 October 2026_
 
 **Summary**
 
@@ -41,7 +41,7 @@ We do not sell your personal information, and we do not use it for advertising.
 
 ## 4. Who we share it with
 
-- Google Firebase (Google LLC), which stores your account and app data and handles sign-in for us. Your information may be stored and processed outside Australia, including in the United States. Google is bound by its own privacy and security commitments.
+- Google Firebase (Google LLC), which stores your account and app data and handles sign-in for us. Your app data, such as your dog's profile, walks, points, check-ins and claims, is stored in Google's Melbourne, Australia data centre. Your login details (email address and password) are handled by Firebase Authentication, which may store and process them outside Australia, including in the United States. Google is bound by its own privacy and security commitments.
 - **Partner venues, when you claim a reward:** they see the reward and claim code you show them, not your account details.
 - Pet registries, vets and councils, when we confirm details you have sent us.
 - Map and weather providers (OpenFreeMap for map images and Open-Meteo for weather), which receive the area being shown or your approximate location so they can return maps and forecasts. Opening directions takes you to Google Maps, which has its own privacy policy.
