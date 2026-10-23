@@ -1,6 +1,7 @@
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatMicrochip } from '../services/microchip';
 import { COLORS } from '../theme/colors';
+import ConfirmDialog from './ConfirmDialog';
 
 // Rewards stay locked until the dog's microchip ID is confirmed. These are shared
 // by the cafe list and each cafe's page.
@@ -64,32 +65,15 @@ export function VerificationPrompt({ visible, microchip, onClose, onAddMicrochip
               addLabel: 'Add microchip',
             };
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.promptBackdrop}>
-        <View style={styles.promptCard} accessibilityRole="alert">
-          <Text style={styles.promptTitle}>{content.title}</Text>
-          <Text style={styles.promptBody}>{content.body}</Text>
-          <View style={styles.promptActions}>
-            <Pressable
-              onPress={onClose}
-              style={({ pressed }) => [styles.promptButton, styles.promptSecondary, pressed && styles.pressed]}
-              accessibilityRole="button"
-            >
-              <Text style={styles.promptSecondaryText}>{content.canAdd ? 'Never mind' : 'OK'}</Text>
-            </Pressable>
-            {content.canAdd ? (
-              <Pressable
-                onPress={onAddMicrochip}
-                style={({ pressed }) => [styles.promptButton, styles.promptPrimary, pressed && styles.pressed]}
-                accessibilityRole="button"
-              >
-                <Text style={styles.promptPrimaryText}>{content.addLabel}</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        </View>
-      </View>
-    </Modal>
+    <ConfirmDialog
+      visible={visible}
+      title={content.title}
+      body={content.body}
+      cancelLabel={content.canAdd ? 'Never mind' : 'OK'}
+      confirmLabel={content.canAdd ? content.addLabel : undefined}
+      onCancel={onClose}
+      onConfirm={onAddMicrochip}
+    />
   );
 }
 
@@ -128,55 +112,5 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.8,
-  },
-  promptBackdrop: {
-    flex: 1,
-    backgroundColor: COLORS.backdrop,
-    justifyContent: 'center',
-    padding: 24,
-  },
-  promptCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: 22,
-    padding: 20,
-    gap: 10,
-  },
-  promptTitle: {
-    color: COLORS.ink,
-    fontSize: 19,
-    fontWeight: '800',
-  },
-  promptBody: {
-    color: COLORS.ink,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  promptActions: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 6,
-  },
-  promptButton: {
-    flex: 1,
-    minHeight: 46,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  promptSecondary: {
-    backgroundColor: COLORS.sand,
-  },
-  promptSecondaryText: {
-    color: COLORS.muted,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  promptPrimary: {
-    backgroundColor: COLORS.primary,
-  },
-  promptPrimaryText: {
-    color: COLORS.white,
-    fontSize: 15,
-    fontWeight: '800',
   },
 });

@@ -1,15 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { pickSquarePhoto } from '../services/photoPicker';
 import { useDogProfile } from '../context/DogProfileContext';
@@ -27,6 +17,7 @@ import { COLORS } from '../theme/colors';
 import FormField, { formStyles } from '../components/FormField';
 import CloseButton from '../components/CloseButton';
 import PhotoButton from '../components/PhotoButton';
+import ConfirmDialog from '../components/ConfirmDialog';
 
 // --- Screen ---
 
@@ -408,39 +399,22 @@ export default function DogProfileScreen({ navigation, route }) {
         </View>
       </ScrollView>
 
-      <Modal visible={!!chipConfirm} transparent animationType="fade" onRequestClose={() => setChipConfirm(null)}>
-        <View style={styles.confirmBackdrop}>
-          <View style={styles.confirmCard} accessibilityRole="alert">
-            <Text style={styles.confirmTitle}>
-              {chipConfirm?.kind === 'remove' ? 'Remove pending microchip ID?' : 'Replace pending microchip ID?'}
-            </Text>
-            <Text style={styles.confirmBody}>
-              {chipConfirm?.kind === 'remove'
-                ? `Your pending microchip ID ${formatMicrochip(chipConfirm?.from || '')} will be cancelled and removed. Rewards stay locked until a microchip ID is confirmed.`
-                : `Your pending microchip ID ${formatMicrochip(chipConfirm?.from || '')} will be cancelled and replaced with ${formatMicrochip(chipConfirm?.to || '')}, which will be pending until it's confirmed.`}
-            </Text>
-            <View style={styles.confirmActions}>
-              <Pressable
-                onPress={() => setChipConfirm(null)}
-                style={({ pressed }) => [styles.confirmButton, styles.confirmKeep, pressed && styles.pressed]}
-                accessibilityRole="button"
-              >
-                <Text style={styles.confirmKeepText}>Keep current</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  setChipConfirm(null);
-                  saveEditing(true);
-                }}
-                style={({ pressed }) => [styles.confirmButton, styles.confirmGo, pressed && styles.pressed]}
-                accessibilityRole="button"
-              >
-                <Text style={styles.confirmGoText}>{chipConfirm?.kind === 'remove' ? 'Remove' : 'Replace'}</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <ConfirmDialog
+        visible={!!chipConfirm}
+        title={chipConfirm?.kind === 'remove' ? 'Remove pending microchip ID?' : 'Replace pending microchip ID?'}
+        body={
+          chipConfirm?.kind === 'remove'
+            ? `Your pending microchip ID ${formatMicrochip(chipConfirm?.from || '')} will be cancelled and removed. Rewards stay locked until a microchip ID is confirmed.`
+            : `Your pending microchip ID ${formatMicrochip(chipConfirm?.from || '')} will be cancelled and replaced with ${formatMicrochip(chipConfirm?.to || '')}, which will be pending until it's confirmed.`
+        }
+        cancelLabel="Keep current"
+        confirmLabel={chipConfirm?.kind === 'remove' ? 'Remove' : 'Replace'}
+        onCancel={() => setChipConfirm(null)}
+        onConfirm={() => {
+          setChipConfirm(null);
+          saveEditing(true);
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -528,16 +502,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   chipHint: { color: COLORS.muted, fontSize: 12, paddingBottom: 6 },
-  confirmBackdrop: { flex: 1, backgroundColor: COLORS.backdrop, justifyContent: 'center', padding: 24 },
-  confirmCard: { backgroundColor: COLORS.card, borderRadius: 22, padding: 20, gap: 10 },
-  confirmTitle: { color: COLORS.ink, fontSize: 19, fontWeight: '800' },
-  confirmBody: { color: COLORS.ink, fontSize: 14, lineHeight: 20 },
-  confirmActions: { flexDirection: 'row', gap: 10, marginTop: 6 },
-  confirmButton: { flex: 1, minHeight: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  confirmKeep: { backgroundColor: COLORS.sand },
-  confirmKeepText: { color: COLORS.muted, fontSize: 15, fontWeight: '800' },
-  confirmGo: { backgroundColor: COLORS.primary },
-  confirmGoText: { color: COLORS.white, fontSize: 15, fontWeight: '800' },
   editActions: { flexDirection: 'row', gap: 8 },
   ghostBtn: { borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7, backgroundColor: COLORS.sand },
   ghostBtnText: { color: COLORS.muted, fontSize: 13, fontWeight: '800' },

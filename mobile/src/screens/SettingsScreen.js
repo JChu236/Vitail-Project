@@ -140,6 +140,7 @@ export default function SettingsScreen({ navigation }) {
     }
     Alert.alert(title, message, [
       { text: 'Not now', style: 'cancel' },
+      // If the phone can't open its settings there's nothing more to do; the message already says where to go.
       { text: 'Open Settings', onPress: () => Linking.openSettings().catch(() => {}) },
     ]);
   };

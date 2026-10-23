@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { readLocal, removeLocal, saveLocal } from '../services/deviceStorage';
 
 // A photo kept only on this phone (photos aren't uploaded: file storage needs
 // Firebase's paid plan). Returns [photoUri, setPhotoUri] for the photo saved
@@ -9,11 +9,9 @@ export default function useStoredPhoto(key) {
 
   useEffect(() => {
     let cancelled = false;
-    AsyncStorage.getItem(key)
-      .then((value) => {
-        if (!cancelled) setPhotoUriState(value || null);
-      })
-      .catch(() => {});
+    readLocal(key).then((value) => {
+      if (!cancelled) setPhotoUriState(value || null);
+    });
     return () => {
       cancelled = true;
     };
@@ -22,7 +20,8 @@ export default function useStoredPhoto(key) {
   const setPhotoUri = useCallback(
     (uri) => {
       setPhotoUriState(uri);
-      (uri ? AsyncStorage.setItem(key, uri) : AsyncStorage.removeItem(key)).catch(() => {});
+      if (uri) saveLocal(key, uri);
+      else removeLocal(key);
     },
     [key],
   );

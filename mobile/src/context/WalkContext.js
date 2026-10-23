@@ -42,9 +42,9 @@ import {
 import { CODE_TAKEN } from '../services/referenceCodes';
 import { PLACE_TYPES, checkInState } from '../services/places';
 import { notifyWalkAutoEnded } from '../services/notifications';
-import useWalkStorage from './useWalkStorage';
-import useCloudLedger from './useCloudLedger';
-import { useStableActions, useStableValue } from './stableValue';
+import useWalkStorage from '../hooks/useWalkStorage';
+import useCloudLedger from '../hooks/useCloudLedger';
+import { useStableActions, useStableValue } from '../hooks/useStableValue';
 
 const sortAwards = (list) => [...list].sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1));
 const sortCheckins = (list) => [...list].sort((x, y) => y.submittedAt - x.submittedAt);

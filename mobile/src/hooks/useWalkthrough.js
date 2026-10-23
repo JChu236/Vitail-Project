@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { useAuth } from '../context/AuthContext';
 import { WALKTHROUGH_VERSION } from '../services/walkthrough';
+import { readLocal, saveLocal } from '../services/deviceStorage';
 
 // Whether the app tour has been seen: on the account (users/{uid}.walkthroughSeen,
 // so it doesn't show again on another phone) and on this phone (so it doesn't
@@ -11,7 +11,8 @@ import { WALKTHROUGH_VERSION } from '../services/walkthrough';
 const localKey = (user) => `vitail:walkthrough:v${WALKTHROUGH_VERSION}:${user?.uid}`;
 
 export async function markWalkthroughSeen(user) {
-  await AsyncStorage.setItem(localKey(user), '1').catch(() => {});
+  await saveLocal(localKey(user), '1');
+  // If this doesn't reach the account, the tour just shows once more on another phone.
   await setDoc(doc(db, 'users', user.uid), { walkthroughSeen: WALKTHROUGH_VERSION }, { merge: true }).catch(() => {});
 }
 
@@ -22,13 +23,9 @@ export default function useWalkthroughDue() {
   useEffect(() => {
     let cancelled = false;
     setSeenHere(null);
-    AsyncStorage.getItem(localKey(user))
-      .then((value) => {
-        if (!cancelled) setSeenHere(value === '1');
-      })
-      .catch(() => {
-        if (!cancelled) setSeenHere(false);
-      });
+    readLocal(localKey(user)).then((value) => {
+      if (!cancelled) setSeenHere(value === '1');
+    });
     return () => {
       cancelled = true;
     };

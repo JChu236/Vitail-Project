@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -21,6 +21,7 @@ import { rewardsUnlocked } from '../services/microchip';
 import { directionsUrl, openStatus, venueIcon, walkingTime, weekHours } from '../services/cafes';
 import { CLAIM_RADIUS_M, cafeProximity, formatDistance } from '../services/rewardDistance';
 import { COLORS } from '../theme/colors';
+import ConfirmDialog from '../components/ConfirmDialog';
 
 // One partner cafe: photo, details (address, distance, hours, directions) and
 // its rewards. Claiming needs a confirmed microchip and being at the cafe; the
@@ -240,47 +241,21 @@ export default function CafeScreen() {
         }}
       />
 
-      <Modal
+      <ConfirmDialog
         visible={!!confirming}
-        transparent
-        animationType="fade"
-        onRequestClose={() => !submitting && setConfirming(null)}
-      >
-        <View style={styles.backdrop}>
-          {confirming ? (
-            <View style={styles.confirmCard} accessibilityRole="alert">
-              <Text style={styles.confirmTitle}>Claim {confirming.name}?</Text>
-              <Text style={styles.confirmBody}>
-                You'll get a claim code to show the staff at {cafe.name}. The {confirming.points} pts are held until you
-                swipe to collect it, and come back if you cancel. You have {available.toLocaleString()} pts free.
-              </Text>
-              {confirmError ? <Text style={styles.confirmError}>{confirmError}</Text> : null}
-              <View style={styles.confirmActions}>
-                <Pressable
-                  onPress={() => setConfirming(null)}
-                  disabled={submitting}
-                  style={({ pressed }) => [styles.confirmButton, styles.cancelButton, pressed && styles.pressed]}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.cancelText}>Cancel</Text>
-                </Pressable>
-                <Pressable
-                  onPress={confirmClaim}
-                  disabled={submitting}
-                  style={({ pressed }) => [
-                    styles.confirmButton,
-                    styles.okButton,
-                    (submitting || pressed) && styles.pressed,
-                  ]}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.okText}>{submitting ? 'Claiming…' : 'Claim'}</Text>
-                </Pressable>
-              </View>
-            </View>
-          ) : null}
-        </View>
-      </Modal>
+        title={confirming ? `Claim ${confirming.name}?` : ''}
+        body={
+          confirming
+            ? `You'll get a claim code to show the staff at ${cafe.name}. The ${confirming.points} pts are held until you swipe to collect it, and come back if you cancel. You have ${available.toLocaleString()} pts free.`
+            : ''
+        }
+        error={confirmError}
+        confirmLabel="Claim"
+        busy={submitting}
+        busyLabel="Claiming…"
+        onCancel={() => setConfirming(null)}
+        onConfirm={confirmClaim}
+      />
     </View>
   );
 }
@@ -321,15 +296,4 @@ const styles = StyleSheet.create({
   claimText: { color: COLORS.white, fontSize: 14, fontWeight: '800' },
   notice: { color: COLORS.primary, fontSize: 13, lineHeight: 18, fontWeight: '600', marginTop: 10 },
   pressed: { opacity: 0.8 },
-  backdrop: { flex: 1, backgroundColor: COLORS.backdrop, justifyContent: 'center', padding: 24 },
-  confirmCard: { backgroundColor: COLORS.card, borderRadius: 22, padding: 20, gap: 10 },
-  confirmTitle: { color: COLORS.ink, fontSize: 19, fontWeight: '800' },
-  confirmBody: { color: COLORS.ink, fontSize: 14, lineHeight: 20 },
-  confirmError: { color: COLORS.danger, fontSize: 14, fontWeight: '600' },
-  confirmActions: { flexDirection: 'row', gap: 10, marginTop: 6 },
-  confirmButton: { flex: 1, minHeight: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  cancelButton: { backgroundColor: COLORS.sand },
-  cancelText: { color: COLORS.muted, fontSize: 15, fontWeight: '800' },
-  okButton: { backgroundColor: COLORS.primary },
-  okText: { color: COLORS.white, fontSize: 15, fontWeight: '800' },
 });

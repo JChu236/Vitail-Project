@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   REMINDER_HOUR,
   REMINDER_MINUTE,
@@ -10,7 +9,8 @@ import {
   requestNotificationPermission,
 } from '../services/notifications';
 import { hasLocationPermission, requestLocationPermission } from '../services/weather';
-import { useStableActions, useStableValue } from './stableValue';
+import { useStableActions, useStableValue } from '../hooks/useStableValue';
+import { readLocalJson, saveLocalJson } from '../services/deviceStorage';
 
 const SettingsContext = createContext(undefined);
 
@@ -38,20 +38,15 @@ export function SettingsProvider({ children }) {
   function save(next) {
     const normalized = normalize(next);
     setPrefs(normalized);
-    AsyncStorage.setItem(PREFS_KEY, JSON.stringify(normalized)).catch(() => {});
+    saveLocalJson(PREFS_KEY, normalized);
     return normalized;
   }
 
   // Load saved prefs, and switch toggles off if the OS permission behind them was
   // revoked (e.g. in the phone's Settings app) so the toggles never lie.
   async function reconcile() {
-    let saved = DEFAULT_PREFS;
-    try {
-      const raw = await AsyncStorage.getItem(PREFS_KEY);
-      if (raw) saved = { ...DEFAULT_PREFS, ...JSON.parse(raw) };
-    } catch {
-      // If reading fails, we just keep the defaults.
-    }
+    // If nothing's saved (or it can't be read), the defaults are used.
+    const saved = { ...DEFAULT_PREFS, ...(await readLocalJson(PREFS_KEY, {})) };
     const notificationsAllowed = await hasNotificationPermission().catch(() => false);
     const locationAllowed = await hasLocationPermission().catch(() => false);
     save({

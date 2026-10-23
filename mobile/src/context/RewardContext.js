@@ -4,8 +4,8 @@ import { CODE_TAKEN, makeReferenceCode } from '../services/referenceCodes';
 import { useWalk } from './WalkContext';
 import { useDogProfile } from './DogProfileContext';
 import { rewardsUnlocked } from '../services/microchip';
-import useCloudLedger from './useCloudLedger';
-import { useStableActions, useStableValue } from './stableValue';
+import useCloudLedger from '../hooks/useCloudLedger';
+import { useStableActions, useStableValue } from '../hooks/useStableValue';
 
 const RewardContext = createContext(null);
 

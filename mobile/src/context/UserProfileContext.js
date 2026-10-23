@@ -4,8 +4,8 @@ import { doc, setDoc } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { useAuth } from './AuthContext';
 import { capitalizeFirst } from '../services/names';
-import { useStableActions, useStableValue } from './stableValue';
-import useStoredPhoto from './useStoredPhoto';
+import { useStableActions, useStableValue } from '../hooks/useStableValue';
+import useStoredPhoto from '../hooks/useStoredPhoto';
 
 const UserProfileContext = createContext(null);
 

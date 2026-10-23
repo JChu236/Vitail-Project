@@ -4,8 +4,8 @@ import { db } from '../services/firebase';
 import { capitalizeFirst } from '../services/names';
 import { ageInMonths } from '../services/dogAge';
 import { normalizeMicrochip, validMicrochip } from '../services/microchip';
-import { useStableActions, useStableValue } from './stableValue';
-import useStoredPhoto from './useStoredPhoto';
+import { useStableActions, useStableValue } from '../hooks/useStableValue';
+import useStoredPhoto from '../hooks/useStoredPhoto';
 
 const DogProfileContext = createContext(null);
 const CHIP_LOADING = Object.freeze({ number: '', status: 'loading' });

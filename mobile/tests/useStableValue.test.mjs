@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
-// Runs src/context/stableValue.js with stand-ins for React's useRef/useState,
+// Runs src/hooks/useStableValue.js with stand-ins for React's useRef/useState,
 // rendering the same "component" several times.
-const source = (await readFile(new URL('../src/context/stableValue.js', import.meta.url), 'utf8'))
+const source = (await readFile(new URL('../src/hooks/useStableValue.js', import.meta.url), 'utf8'))
   .replace(/^import\b[\s\S]*?;\r?\n/gm, '')
   .replace(/export function/g, 'function');
 

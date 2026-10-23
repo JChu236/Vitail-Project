@@ -78,7 +78,7 @@ how they were first built.
   - to re-run only when coordinates change, depend on `latitude` and `longitude`, not the position object;
   - for functions an effect calls but shouldn't re-run for, use `useStableActions` (see `WalkContext.js`);
   - if an effect really must leave something out, add `// eslint-disable-next-line react-hooks/exhaustive-deps -- <why>`.
-- **Context values** go through `useStableValue` and `useStableActions` (`context/stableValue.js`), so screens only redraw when the data actually changes.
+- **Context values** go through `useStableValue` and `useStableActions` (`hooks/useStableValue.js`), so screens only redraw when the data actually changes.
 - **Values that change every second** (the walk timer, the live position) live in their own small context (`useWalkLive`), so they don't redraw the whole app.
 
 ## Styling
@@ -93,7 +93,8 @@ how they were first built.
 | A tappable round photo | `components/PhotoButton.js` |
 | ✕ close, "‹ Back", "Show closer / further" | `CloseButton`, `BackLink`, `ShowMoreButton` |
 | Form fields, the input box, the red error box | `FormField`, `formStyles.input`, `FormError` |
-| A photo saved on the phone | `hooks/useStoredPhoto.js` |
+| A pop-up asking to confirm (or explaining why not) | `components/ConfirmDialog.js` |
+| Saving something on the phone | `services/deviceStorage.js`, or `hooks/useStoredPhoto.js` for a photo |
 | Opening a link | `openLink` in `services/links.js` |
 | Paging a long list | `pageOf` in `services/paging.js` |
 
@@ -106,7 +107,8 @@ how they were first built.
 
 ## Errors
 
-- **Don't ignore an error silently.** If ignoring it is right (for example, a cache on the phone that is rebuilt anyway), say why in a comment.
+- **Don't ignore an error silently.** If ignoring it is right, say why in a comment.
+- **Saving convenience data on the phone** (caches, remembered choices) goes through `services/deviceStorage.js`, which never throws. Data that must not be lost reports a failure to the user instead (see `hooks/useWalkStorage.js`).
 - **Messages shown to users are plain English** and say what to do next ("Check your connection and try again").
 - **Crashes while drawing a screen** are caught by `ErrorBoundary`, which shows "Something went wrong" with a way back.
 

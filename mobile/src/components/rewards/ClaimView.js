@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import SwipeToConfirm from '../SwipeToConfirm';
 import { COLORS } from '../../theme/colors';
+import ConfirmDialog from '../ConfirmDialog';
 
 const formatDate = (isoDate) =>
   new Date(isoDate).toLocaleDateString('en-AU', {
@@ -114,33 +115,15 @@ export default function ClaimView({ claim, backButton, onCollect, onCancel, onOp
           <Text style={styles.secondaryButtonText}>Claim another reward</Text>
         </Pressable>
       </ScrollView>
-      <Modal visible={confirmCancel} transparent animationType="fade" onRequestClose={() => setConfirmCancel(false)}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard} accessibilityRole="alert">
-            <Text style={styles.modalTitle}>Cancel this claim?</Text>
-            <Text style={styles.modalBody}>
-              {claim.rewardName} at {claim.cafeName}. The {claim.points} pts on hold go back to your balance, and the
-              claim ID stops working.
-            </Text>
-            <View style={styles.modalActions}>
-              <Pressable
-                onPress={() => setConfirmCancel(false)}
-                style={({ pressed }) => [styles.modalButton, styles.modalKeep, pressed && styles.pressed]}
-                accessibilityRole="button"
-              >
-                <Text style={styles.modalKeepText}>Keep it</Text>
-              </Pressable>
-              <Pressable
-                onPress={cancel}
-                style={({ pressed }) => [styles.modalButton, styles.modalCancel, pressed && styles.pressed]}
-                accessibilityRole="button"
-              >
-                <Text style={styles.modalCancelText}>Cancel claim</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <ConfirmDialog
+        visible={confirmCancel}
+        title="Cancel this claim?"
+        body={`${claim.rewardName} at ${claim.cafeName}. The ${claim.points} pts on hold go back to your balance, and the claim ID stops working.`}
+        cancelLabel="Keep it"
+        confirmLabel="Cancel claim"
+        onCancel={() => setConfirmCancel(false)}
+        onConfirm={cancel}
+      />
     </SafeAreaView>
   );
 }
@@ -182,56 +165,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
     textDecorationLine: 'underline',
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: COLORS.backdrop,
-    justifyContent: 'center',
-    padding: 24,
-  },
-  modalCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: 22,
-    padding: 20,
-    gap: 10,
-  },
-  modalTitle: {
-    color: COLORS.ink,
-    fontSize: 19,
-    fontWeight: '800',
-  },
-  modalBody: {
-    color: COLORS.ink,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  modalActions: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 6,
-  },
-  modalButton: {
-    flex: 1,
-    minHeight: 46,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalKeep: {
-    backgroundColor: COLORS.sand,
-  },
-  modalKeepText: {
-    color: COLORS.muted,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  modalCancel: {
-    backgroundColor: COLORS.primary,
-  },
-  modalCancelText: {
-    color: COLORS.white,
-    fontSize: 15,
-    fontWeight: '800',
   },
   statusBanner: {
     marginTop: 8,
