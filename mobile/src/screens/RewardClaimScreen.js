@@ -22,7 +22,7 @@ import { rewardsUnlocked } from '../services/microchip';
 import { CLAIM_RADIUS_M } from '../services/rewardDistance';
 import { NO_VENUE_FILTERS, cafesByDistance, filterVenues, venueFiltersActive } from '../services/cafes';
 import Svg, { Path } from 'react-native-svg';
-import { pageOf } from '../services/historyGroups';
+import { pageOf } from '../services/paging';
 import { COLORS } from '../theme/colors';
 
 // Partner cafes, nearest first, from the shared `cafes` list in Firestore (see

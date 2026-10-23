@@ -105,18 +105,18 @@ export function walkingTime(meters) {
 }
 
 // openStatus, or "Open 24 hours" for places that never close (e.g. dog parks).
-export function statusFor(place, now = new Date()) {
+export function placeOpenStatus(place, now = new Date()) {
   return place.alwaysOpen ? { open: true, label: 'Open 24 hours' } : openStatus(place.hours, now);
 }
 
 // Open places first, then ones without hours listed (they might be open), then
 // closed ones; each group nearest first. Each gets its distance from `fix`
-// (`proximity`, null without a location) and `status` (statusFor at `now`).
+// (`proximity`, null without a location) and `status` (placeOpenStatus at `now`).
 // Without a location each group is in name order. Used for cafes and check-in places.
 const OPEN_RANK = (status) => (status.open === true ? 0 : status.open === null ? 1 : 2);
 export function cafesByDistance(cafes, fix, now = new Date()) {
   return cafes
-    .map((cafe) => ({ ...cafe, proximity: fix ? cafeProximity(cafe, fix) : null, status: statusFor(cafe, now) }))
+    .map((cafe) => ({ ...cafe, proximity: fix ? cafeProximity(cafe, fix) : null, status: placeOpenStatus(cafe, now) }))
     .sort((a, b) => OPEN_RANK(a.status) - OPEN_RANK(b.status)
       || (a.proximity?.meters ?? Infinity) - (b.proximity?.meters ?? Infinity)
       || a.name.localeCompare(b.name, undefined, { numeric: true }));

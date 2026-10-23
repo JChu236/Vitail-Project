@@ -23,20 +23,10 @@ import { ageInMonths, birthdayError, formatDogAge } from '../services/dogAge';
 import { fromIsoDate, toIsoDate } from '../services/historyCalendar';
 import { formatMicrochip, microchipStatusLabel, normalizeMicrochip, validMicrochip } from '../services/microchip';
 import { MAX_DOG_NAME, nameFontSize } from '../services/names';
+import { cleanNameInput, cleanDecimalInput } from '../services/dogForm';
+import FormField from '../components/FormField';
 import { COLORS } from '../theme/colors';
 
-
-// Letters, spaces, apostrophes and hyphens only — no digits or other symbols.
-function sanitizeAlpha(text) {
-  return text.replace(/[^a-zA-Z\s'-]/g, '');
-}
-// Digits with at most one decimal point.
-function sanitizeDecimal(text) {
-  const cleaned = text.replace(/[^0-9.]/g, '');
-  const firstDot = cleaned.indexOf('.');
-  if (firstDot === -1) return cleaned;
-  return cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
-}
 
 // --- Screen ---
 
@@ -250,18 +240,18 @@ export default function DogProfileScreen({ navigation, route }) {
 
           {editing ? (
             <View style={styles.form}>
-              <Field label="Name">
+              <FormField label="Name">
                 <TextInput
                   style={styles.input}
                   value={draft.name}
-                  onChangeText={(v) => setDraft((d) => ({ ...d, name: sanitizeAlpha(v) }))}
+                  onChangeText={(v) => setDraft((d) => ({ ...d, name: cleanNameInput(v) }))}
                   placeholder="Dog's name"
                   maxLength={MAX_DOG_NAME}
                   placeholderTextColor={COLORS.muted}
                   autoCapitalize="words"
                 />
-              </Field>
-              <Field label="Breed">
+              </FormField>
+              <FormField label="Breed">
                 <Pressable style={styles.input} onPress={() => setPickerVisible(true)} accessibilityRole="button">
                   <Text style={{ color: draft.breedId ? COLORS.ink : COLORS.muted, fontSize: 15 }}>
                     {draft.breedId === 'other'
@@ -269,8 +259,8 @@ export default function DogProfileScreen({ navigation, route }) {
                       : (draft.breedName || 'Select a breed')}
                   </Text>
                 </Pressable>
-              </Field>
-              <Field label="Birthday">
+              </FormField>
+              <FormField label="Birthday">
                 <BirthdayField
                   value={draft.birthday}
                   onChange={(v) => { setDraft((d) => ({ ...d, birthday: v })); setBirthdayProblem(''); }}
@@ -278,8 +268,8 @@ export default function DogProfileScreen({ navigation, route }) {
                   error={!!birthdayProblem}
                 />
                 {birthdayProblem ? <Text style={styles.errorText}>{birthdayProblem}</Text> : null}
-              </Field>
-              <Field label="Microchip ID">
+              </FormField>
+              <FormField label="Microchip ID">
                 {chipLocked ? (
                   <View style={styles.lockedChip}>
                     <Text style={styles.lockedChipNumber}>{formatMicrochip(microchip.number)}</Text>
@@ -302,17 +292,17 @@ export default function DogProfileScreen({ navigation, route }) {
                   </>
                 )}
                 {chipProblem ? <Text style={styles.errorText}>{chipProblem}</Text> : null}
-              </Field>
-              <Field label="Weight (kg)">
+              </FormField>
+              <FormField label="Weight (kg)">
                 <TextInput
                   style={styles.input}
                   value={String(draft.weightKg)}
-                  onChangeText={(v) => setDraft((d) => ({ ...d, weightKg: sanitizeDecimal(v) }))}
+                  onChangeText={(v) => setDraft((d) => ({ ...d, weightKg: cleanDecimalInput(v) }))}
                   keyboardType="decimal-pad"
                   placeholder="0"
                   placeholderTextColor={COLORS.muted}
                 />
-              </Field>
+              </FormField>
               <BreedPicker
                 visible={pickerVisible}
                 initialValue={draft}
@@ -449,15 +439,6 @@ export default function DogProfileScreen({ navigation, route }) {
   );
 }
 
-function Field({ label, children }) {
-  return (
-    <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      {children}
-    </View>
-  );
-}
-
 function Row({ label, value, last }) {
   return (
     <View style={[styles.row, !last && styles.rowBorder]}>
@@ -579,8 +560,6 @@ const styles = StyleSheet.create({
   rowValue: { color: COLORS.ink, fontSize: 15, fontWeight: '700', flexShrink: 1, textAlign: 'right', marginLeft: 12 },
 
   form: { gap: 14 },
-  field: { gap: 6 },
-  fieldLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase' },
   input: {
     backgroundColor: COLORS.parchment,
     borderRadius: 14,

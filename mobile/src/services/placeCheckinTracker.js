@@ -5,7 +5,7 @@ import { requestBackgroundLocation } from './backgroundLocation';
 
 // Keeps the check-in timers going while Vitail is in the background (switched
 // away from, not swiped up): a low-power location watch through the task in
-// src/tasks/checkinLocationTask.js. It needs location "Allow all the time"; it
+// src/tasks/placeCheckinTask.js. It needs location "Allow all the time"; it
 // never asks for it by itself (see requestBackgroundCheckins). Android shows a
 // "Check-in timer on" notification while it runs. Swiping the app away stops it.
 

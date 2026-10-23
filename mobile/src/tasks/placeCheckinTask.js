@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import * as TaskManager from 'expo-task-manager';
-import { CHECKIN_LOCATION_TASK, receiveCheckinFixes } from '../services/checkinTracker';
+import { CHECKIN_LOCATION_TASK, receiveCheckinFixes } from '../services/placeCheckinTracker';
 
 // Background check-in timers (development and store builds): location readings
 // while Vitail is in the background. Defined at the top level and imported from

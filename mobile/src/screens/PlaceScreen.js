@@ -8,7 +8,7 @@ import usePlaces from '../hooks/usePlaces';
 import useCafes from '../hooks/useCafes';
 import useCurrentFix from '../hooks/useCurrentFix';
 import usePlaceCheckIn, { checkInLocationHelp } from '../hooks/usePlaceCheckIn';
-import { directionsUrl, statusFor, walkingTime, weekHours } from '../services/cafes';
+import { directionsUrl, placeOpenStatus, walkingTime, weekHours } from '../services/cafes';
 import { CHECKIN_POINTS, PLACE_TYPES, geofence, placeLabel, rewardsVenueFor } from '../services/places';
 import { formatDistance } from '../services/rewardDistance';
 import { COLORS } from '../theme/colors';
@@ -42,7 +42,7 @@ export default function PlaceScreen() {
   }
 
   const type = PLACE_TYPES[place.type];
-  const status = statusFor(place, new Date(now));
+  const status = placeOpenStatus(place, new Date(now));
   const fence = location.fix ? geofence(place, location.fix) : null;
   const hours = weekHours(place.hours, new Date(now));
   const state = stateFor(place);

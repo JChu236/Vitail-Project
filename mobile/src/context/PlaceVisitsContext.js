@@ -9,7 +9,7 @@ import { useWalk, useWalkLive } from './WalkContext';
 import usePlaces from '../hooks/usePlaces';
 import { geofence, updateVisits } from '../services/places';
 import { dayKey } from '../services/walkMath';
-import { setCheckinFixListener, startBackgroundCheckins, stopBackgroundCheckins } from '../services/checkinTracker';
+import { setCheckinFixListener, startBackgroundCheckins, stopBackgroundCheckins } from '../services/placeCheckinTracker';
 
 // Check-in timers: when the user arrived at each place they're at,
 // { placeId: { arrivedAt, lastSeen } }. They start by themselves as soon as a
@@ -17,7 +17,7 @@ import { setCheckinFixListener, startBackgroundCheckins, stopBackgroundCheckins 
 //  - while Vitail is open, from a location watch (only if location access is
 //    already allowed; this never asks for it);
 //  - while it's in the background (not swiped away), from a low-power background
-//    watch, if location "Allow all the time" is on (services/checkinTracker.js).
+//    watch, if location "Allow all the time" is on (services/placeCheckinTracker.js).
 //    Android only lets it start while the app is open, so it starts as soon as
 //    it's useful (a timer running, or within NEAR_M of a place, and no check-in
 //    yet today) and then carries on when the user switches away;

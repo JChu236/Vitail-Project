@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { useWalk } from '../context/WalkContext';
 import { usePlaceVisits } from '../context/PlaceVisitsContext';
-import { statusFor } from '../services/cafes';
+import { placeOpenStatus } from '../services/cafes';
 import { checkInState } from '../services/places';
 import { dayKey } from '../services/walkMath';
 
@@ -39,7 +39,7 @@ export default function usePlaceCheckIn(location) {
   const checkedInToday = pointRecords.find((r) => r.type === 'venue_checkin' && r.date === today)?.venueId || null;
 
   const stateFor = (place) => checkInState(place, {
-    fix: location.fix, visit: visits[place.id], open: statusFor(place, new Date(now)).open, checkedInToday, now,
+    fix: location.fix, visit: visits[place.id], open: placeOpenStatus(place, new Date(now)).open, checkedInToday, now,
   });
 
   async function checkIn(place) {
@@ -56,7 +56,7 @@ export default function usePlaceCheckIn(location) {
       text: 'This check-in couldn’t be confirmed, so no points were added. Stay connected to the internet while you’re at the place, then try again.',
     });
     const result = fix
-      ? claimVenueCheckIn(place, fix, visits[place.id], statusFor(place).open, rejected)
+      ? claimVenueCheckIn(place, fix, visits[place.id], placeOpenStatus(place).open, rejected)
       : { awarded: 0, reason: checkInLocationHelp(location.status) };
     setChecking(null);
     setMessage(result.awarded
