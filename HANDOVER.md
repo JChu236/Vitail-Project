@@ -74,6 +74,12 @@ press **Publish**. The app won't work properly with old rules.
 
 The free (Spark) plan is enough. Nothing in the app needs the paid plan.
 
+**Where the data is stored:** the Firestore database was created in
+`australia-southeast2` (Google Cloud's Melbourne region). The location can't be
+changed after a database is created. Sign-in (Firebase Authentication) is a
+global Google service. The Privacy Policy says both, so keep it in step if
+this ever changes.
+
 ## 4. Partner venues, rewards and dog parks
 
 Everyone sees the same lists, edited in the Firebase console under

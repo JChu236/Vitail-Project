@@ -1,6 +1,6 @@
 # Terms and Conditions
 
-_Last updated 23 October 2026_
+_Last updated 24 October 2026_
 
 **Summary**
 
