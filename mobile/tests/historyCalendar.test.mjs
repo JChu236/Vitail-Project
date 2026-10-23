@@ -32,7 +32,7 @@ test('calendar grids contain only valid month days with correct weekday position
 });
 
 test('date controls use the in-app calendar and selection edits only the draft until Apply', async () => {
-  const screen = await readFile(new URL('../src/screens/PointsHistoryScreen.js', import.meta.url), 'utf8');
+  const screen = await readFile(new URL('../src/screens/HistoryScreen.js', import.meta.url), 'utf8');
   assert.match(screen, /<HistoryCalendar/);
   assert.match(screen, /onSelect=\{\(iso\) => \{ setDraftRange\(\(previous\) => \(\{ \.\.\.previous, \[key\]: fromIsoDate\(iso\) \}\)\)/);
   assert.match(screen, /setRange\(compileHistoryRange\(normalized\)\)/);

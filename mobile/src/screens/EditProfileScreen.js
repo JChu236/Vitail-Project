@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,6 +15,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useUserProfile, MAX_NAME_LENGTH } from '../context/UserProfileContext';
 import { pickSquarePhoto } from '../services/photoPicker';
 import { COLORS } from '../theme/colors';
+import { formStyles, FormError } from '../components/FormField';
+import CloseButton from '../components/CloseButton';
+import PhotoButton from '../components/PhotoButton';
 
 
 export default function EditProfileScreen({ navigation }) {
@@ -54,35 +56,17 @@ export default function EditProfileScreen({ navigation }) {
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.closeRow}>
-            <Pressable
-              onPress={() => navigation.goBack()}
-              style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel="Close edit profile"
-            >
-              <Text style={styles.closeBtnText}>✕</Text>
-            </Pressable>
-          </View>
+          <CloseButton onPress={() => navigation.goBack()} accessibilityLabel="Close edit profile" />
 
           <View style={styles.header}>
-            <Pressable
-              style={styles.photoWrap}
+            <PhotoButton
+              uri={photoUri}
+              placeholder={<Text style={styles.photoInitial}>{initial}</Text>}
+              placeholderColor={COLORS.primary}
+              badge="add"
               onPress={changePhoto}
-              accessibilityRole="button"
               accessibilityLabel="Change profile photo"
-            >
-              {photoUri ? (
-                <Image source={{ uri: photoUri }} style={styles.photo} />
-              ) : (
-                <View style={[styles.photo, styles.photoPlaceholder]}>
-                  <Text style={styles.photoInitial}>{initial}</Text>
-                </View>
-              )}
-              <View style={styles.cameraBadge}>
-                <Text style={styles.cameraGlyph}>＋</Text>
-              </View>
-            </Pressable>
+            />
             <Text style={styles.title}>Edit Profile</Text>
             <Text style={styles.photoHint}>Tap the photo to change it (stays on this device)</Text>
             {photoUri ? (
@@ -94,15 +78,13 @@ export default function EditProfileScreen({ navigation }) {
 
           <View style={styles.card}>
             {formError ? (
-              <View style={styles.errorBanner}>
-                <Text style={styles.errorBannerText}>{formError}</Text>
-              </View>
+              <FormError message={formError} />
             ) : null}
 
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>NAME</Text>
               <TextInput
-                style={styles.input}
+                style={formStyles.input}
                 value={draftName}
                 onChangeText={setDraftName}
                 placeholder="Your name"
@@ -116,7 +98,7 @@ export default function EditProfileScreen({ navigation }) {
 
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>EMAIL</Text>
-              <View style={[styles.input, styles.inputReadOnly]}>
+              <View style={[formStyles.input, styles.inputReadOnly]}>
                 <Text style={styles.readOnlyText}>{email}</Text>
               </View>
               <Text style={styles.helperText}>Your sign-in email can’t be changed here yet.</Text>
@@ -149,25 +131,9 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: COLORS.parchment },
   content: { paddingHorizontal: 20, paddingTop: 32, paddingBottom: 32, gap: 16 },
 
-  closeRow: { alignItems: 'flex-end', marginTop: -16 },
-  closeBtn: {
-    width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.card,
-    alignItems: 'center', justifyContent: 'center',
-    shadowColor: COLORS.shadow, shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2,
-  },
-  closeBtnText: { color: COLORS.muted, fontSize: 16, fontWeight: '800' },
 
   header: { alignItems: 'center', marginBottom: 2 },
-  photoWrap: { width: 140, height: 140, marginBottom: 12 },
-  photo: { width: 140, height: 140, borderRadius: 70, borderWidth: 4, borderColor: COLORS.card },
-  photoPlaceholder: { backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   photoInitial: { color: COLORS.white, fontSize: 56, fontWeight: '800' },
-  cameraBadge: {
-    position: 'absolute', right: 2, bottom: 2, width: 40, height: 40, borderRadius: 20,
-    backgroundColor: COLORS.primary, borderWidth: 3, borderColor: COLORS.parchment,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  cameraGlyph: { color: COLORS.white, fontSize: 22, fontWeight: '800', lineHeight: 24 },
   title: { color: COLORS.ink, fontSize: 26, fontWeight: '800' },
   photoHint: { color: COLORS.muted, fontSize: 12, marginTop: 6, textAlign: 'center', paddingHorizontal: 24 },
   removePhotoText: { color: COLORS.copper, fontSize: 12, fontWeight: '700', marginTop: 4 },
@@ -176,18 +142,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card, borderRadius: 22, padding: 19, gap: 14,
     shadowColor: COLORS.shadow, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2,
   },
-  errorBanner: {
-    backgroundColor: COLORS.errorSoft, borderRadius: 14, borderWidth: 1, borderColor: COLORS.copper,
-    paddingHorizontal: 14, paddingVertical: 11,
-  },
-  errorBannerText: { color: COLORS.copper, fontSize: 13, fontWeight: '700' },
-
   field: { gap: 6 },
   fieldLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.8 },
-  input: {
-    backgroundColor: COLORS.parchment, borderRadius: 14, borderWidth: 1, borderColor: COLORS.track,
-    paddingHorizontal: 14, paddingVertical: 11, fontSize: 15, color: COLORS.ink,
-  },
   inputReadOnly: { backgroundColor: COLORS.divider },
   readOnlyText: { color: COLORS.muted, fontSize: 15 },
   helperText: { color: COLORS.muted, fontSize: 12 },

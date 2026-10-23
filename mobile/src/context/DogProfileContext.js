@@ -1,11 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { doc, getDoc, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { capitalizeFirst } from '../services/names';
 import { ageInMonths } from '../services/dogAge';
 import { normalizeMicrochip, validMicrochip } from '../services/microchip';
 import { useStableActions, useStableValue } from './stableValue';
+import useStoredPhoto from './useStoredPhoto';
 
 const DogProfileContext = createContext(null);
 const CHIP_LOADING = Object.freeze({ number: '', status: 'loading' });
@@ -54,19 +54,14 @@ function withAge(dog) {
 // screen read from, so edits in one place show up in the other immediately.
 export function DogProfileProvider({ children, user }) {
   const [dog, setDog] = useState(DEFAULT_DOG);
-  const [photoUri, setPhotoUriState] = useState(null);
+  const [photoUri, setPhotoUri] = useStoredPhoto(`vitail:dogPhoto:v1:${user.uid}`);
   const [loading, setLoading] = useState(true);
   // Signed-in accounts: users/{uid}/verification/microchip, confirmed by the team.
   const [chipRecord, setChipRecord] = useState(null);
-  const photoKey = `vitail:dogPhoto:v1:${user.uid}`;
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-
-    AsyncStorage.getItem(photoKey).then((value) => {
-      if (!cancelled) setPhotoUriState(value || null);
-    });
 
     async function loadDog() {
       const snap = await getDoc(doc(db, 'users', user.uid));
@@ -85,7 +80,7 @@ export function DogProfileProvider({ children, user }) {
     return () => {
       cancelled = true;
     };
-  }, [user, photoKey]);
+  }, [user]);
 
   useEffect(() => {
     setChipRecord(null);
@@ -148,15 +143,6 @@ export function DogProfileProvider({ children, user }) {
     const next = withAge({ ...dogDetails, name: capitalizeFirst(dogDetails.name) });
     setDog(next);
     await setDoc(doc(db, 'users', user.uid), { dog: next, ...(extraFields || {}) }, { merge: true });
-  }
-
-  function setPhotoUri(uri) {
-    setPhotoUriState(uri);
-    if (uri) {
-      AsyncStorage.setItem(photoKey, uri).catch(() => {});
-    } else {
-      AsyncStorage.removeItem(photoKey).catch(() => {});
-    }
   }
 
   const dogWithAge = useMemo(() => withAge(dog), [dog]);

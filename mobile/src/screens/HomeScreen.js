@@ -46,7 +46,7 @@ function greetingSize(name) {
   return { fontSize, lineHeight: Math.round(fontSize * 1.22) };
 }
 
-export default function MainScreen({ navigation }) {
+export default function HomeScreen({ navigation }) {
   const {
     dailyMeters, dailyPoints, startWalk, isWalking, ready, error, streak, todayActive,
     dailyGoalKm: dailyGoal, setDailyGoalKm, goalLocked, syncStatus, syncNow,

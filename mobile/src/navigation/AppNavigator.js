@@ -7,12 +7,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 import { useWalk } from '../context/WalkContext';
 
-import MainScreen from '../screens/MainScreen';
+import HomeScreen from '../screens/HomeScreen';
 import MapScreen from '../screens/MapScreen';
 import DogProfileScreen from '../screens/DogProfileScreen';
-import PointsHistoryScreen from '../screens/PointsHistoryScreen';
+import HistoryScreen from '../screens/HistoryScreen';
 import SettingsScreen from '../screens/SettingsScreen';
-import RewardClaimScreen from '../screens/RewardClaimScreen';
+import RewardsScreen from '../screens/RewardsScreen';
 import EditProfileScreen from '../screens/EditProfileScreen';
 import ChangePasswordScreen from '../screens/ChangePasswordScreen';
 import DeleteAccountScreen from '../screens/DeleteAccountScreen';
@@ -33,7 +33,7 @@ const RootStack = createNativeStackNavigator();
 const TAB_ICONS = {
   Home: ['home', 'home-outline'],
   Map: ['map', 'map-outline'],
-  'Points History': ['time', 'time-outline'],
+  History: ['time', 'time-outline'],
   Settings: ['settings', 'settings-outline'],
 };
 
@@ -63,14 +63,14 @@ function Tabs() {
         },
       })}
     >
-      <Tab.Screen name="Home" component={MainScreen} />
+      <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Map" component={MapScreen} />
-      <Tab.Screen name="Points History" component={PointsHistoryScreen} options={{ tabBarLabel: 'History' }} />
+      <Tab.Screen name="History" component={HistoryScreen} />
       <Tab.Screen name="Settings" component={SettingsScreen} />
       {/* Hidden, and takes no space, so the four visible tabs spread evenly across the bar. */}
       <Tab.Screen
         name="Rewards"
-        component={RewardClaimScreen}
+        component={RewardsScreen}
         options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }}
       />
     </Tab.Navigator>

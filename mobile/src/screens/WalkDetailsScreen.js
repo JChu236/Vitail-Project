@@ -1,10 +1,11 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useWalk } from '../context/WalkContext';
 import { DAILY_CAP_METERS, walkingPoints } from '../services/walkMath';
 import { bonusLabel, buildHistoryEntries, dayTimestamp, formatDuration, formatHistoryTime } from '../services/historyEntries';
 import { historyDay } from '../services/historyGroups';
 import { COLORS } from '../theme/colors';
+import BackLink from '../components/BackLink';
 
 // Opened from History with either { walkId } for one saved walk, or { date } for
 // walking recorded before walks were saved one by one ("Earlier walking").
@@ -24,9 +25,7 @@ export default function WalkDetailsScreen({ route, navigation }) {
   const earlier = !walk ? entries.find((entry) => entry.earlier && entry.date === date) : null;
 
   const back = (
-    <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.backButton}>
-      <Text style={styles.link}>‹ History</Text>
-    </Pressable>
+    <BackLink label="History" onPress={() => navigation.goBack()} />
   );
 
   if (!walk && !earlier && !dayMeters) {
@@ -99,8 +98,6 @@ export default function WalkDetailsScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: COLORS.parchment },
   content: { padding: 20, paddingBottom: 32 },
-  backButton: { minHeight: 44, justifyContent: 'center' },
-  link: { color: COLORS.primary, fontSize: 16, fontWeight: '700' },
   title: { fontSize: 28, fontWeight: '800', color: COLORS.ink, marginBottom: 16 },
   card: { backgroundColor: COLORS.card, padding: 18, borderRadius: 18, marginBottom: 14 },
   label: { color: COLORS.muted, fontSize: 12, fontWeight: '700', marginBottom: 10 },

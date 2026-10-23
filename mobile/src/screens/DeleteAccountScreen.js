@@ -6,7 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../theme/colors';
-import { accountStyles } from './ChangePasswordScreen';
+import { accountStyles } from '../theme/accountStyles';
+import CloseButton from '../components/CloseButton';
+import { FormError, formStyles } from '../components/FormField';
 
 const LOST = [
   'All your walks and your streak',
@@ -62,11 +64,7 @@ export default function DeleteAccountScreen({ navigation }) {
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.closeRow}>
-            <Pressable onPress={() => navigation.goBack()} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel="Close delete account" disabled={deleting}>
-              <Text style={styles.closeBtnText}>✕</Text>
-            </Pressable>
-          </View>
+          <CloseButton onPress={() => navigation.goBack()} accessibilityLabel="Close delete account" disabled={deleting} />
           <Text style={styles.title}>Delete account</Text>
           <Text style={styles.subtitle}>{user?.email}</Text>
 
@@ -87,14 +85,12 @@ export default function DeleteAccountScreen({ navigation }) {
 
           <View style={styles.card}>
             {error ? (
-              <View style={styles.errorBanner}>
-                <Text style={styles.errorText}>{error}</Text>
-              </View>
+              <FormError message={error} />
             ) : null}
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>ENTER YOUR PASSWORD TO CONFIRM</Text>
               <TextInput
-                style={styles.input}
+                style={formStyles.input}
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry

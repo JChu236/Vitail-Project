@@ -31,8 +31,7 @@ test('MapScreen cannot regress to a static image or mock route', async () => {
 test('bottom navigation is Home, Map, History and Settings; dog profile opens from the top-right photo', async () => {
   const navigator = await source('src/navigation/AppNavigator.js');
   const tabs = [...navigator.matchAll(/<Tab\.Screen\s+name=["']([^"']+)["']/g)].map((match) => match[1]);
-  assert.deepEqual(tabs, ['Home', 'Map', 'Points History', 'Settings', 'Rewards'], 'tab order changed');
-  assert.match(navigator, /name=["']Points History["'][\s\S]*?tabBarLabel:\s*['"]History['"]/);
+  assert.deepEqual(tabs, ['Home', 'Map', 'History', 'Settings', 'Rewards'], 'tab order changed');
   assert.match(
     navigator,
     /<Tab\.Screen\s+name=["']Rewards["'][\s\S]*?tabBarButton:\s*\(\)\s*=>\s*null/,
@@ -41,7 +40,7 @@ test('bottom navigation is Home, Map, History and Settings; dog profile opens fr
 
   // Dog Profile is a pop-up screen, not a tab, opened by the photo button on every tab screen.
   assert.match(navigator, /<RootStack\.Screen\s+name=["']DogProfile["']/);
-  for (const screen of ['MainScreen', 'MapScreen', 'PointsHistoryScreen', 'SettingsScreen']) {
+  for (const screen of ['HomeScreen', 'MapScreen', 'HistoryScreen', 'SettingsScreen']) {
     assert.match(await source(`src/screens/${screen}.js`), /<DogAvatarButton/, `${screen} is missing the dog profile button`);
   }
 });

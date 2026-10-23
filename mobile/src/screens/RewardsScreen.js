@@ -9,7 +9,6 @@ import {
 import { useRewards } from '../context/RewardContext';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import DogAvatarButton from '../components/DogAvatarButton';
 import ClaimView from '../components/rewards/ClaimView';
 import VenueCard from '../components/rewards/VenueCard';
@@ -24,6 +23,7 @@ import { NO_VENUE_FILTERS, cafesByDistance, filterVenues, venueFiltersActive } f
 import Svg, { Path } from 'react-native-svg';
 import { pageOf } from '../services/paging';
 import { COLORS } from '../theme/colors';
+import ShowMoreButton from '../components/ShowMoreButton';
 
 // Partner cafes, nearest first, from the shared `cafes` list in Firestore (see
 // hooks/useCafes.js). Each opens its own page (CafeScreen) with its details and
@@ -31,7 +31,7 @@ import { COLORS } from '../theme/colors';
 // The parts are in components/rewards/: ClaimView (one claim), VenueFilters and
 // VenueCard (the venue list).
 
-export default function RewardClaimScreen() {
+export default function RewardsScreen() {
   const { ready, error, claims, markCollected, cancelClaim, balance, heldPoints, available } = useRewards();
   const route = useRoute();
   const navigation = useNavigation();
@@ -67,16 +67,15 @@ export default function RewardClaimScreen() {
   // carries where the user started (`backTo`).
   const fromCafe = route.params?.from === 'cafe';
   const startedFrom = fromCafe ? route.params?.backTo : route.params?.from;
-  const origin = route.params?.claimId && !fromCafe ? 'Points History'
-    : { walk: 'Map', history: 'Points History', balance: 'Home' }[startedFrom] || 'Home';
-  const originLabel = { Map: 'Map', 'Points History': 'History', Home: 'Home' }[origin];
+  const origin = route.params?.claimId && !fromCafe ? 'History'
+    : { walk: 'Map', history: 'History', balance: 'Home' }[startedFrom] || 'Home';
   function goBack() {
     setActiveClaim(null);
     navigation.navigate(origin);
   }
   const backButton = (
-    <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel={`Back to ${originLabel}`} hitSlop={8} style={styles.backButton}>
-      <Text style={styles.backText}>‹ {originLabel}</Text>
+    <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel={`Back to ${origin}`} hitSlop={8} style={styles.backButton}>
+      <Text style={styles.backText}>‹ {origin}</Text>
     </Pressable>
   );
 
@@ -135,7 +134,7 @@ export default function RewardClaimScreen() {
         onOpenHistory={() => {
           // Leave the claim view so the next visit starts from the cafe list.
           setActiveClaim(null);
-          navigation.navigate('Points History');
+          navigation.navigate('History');
         }}
         onClaimAnother={() => setActiveClaim(null)}
       />
@@ -208,18 +207,12 @@ export default function RewardClaimScreen() {
       {!cafes.length ? <Text style={styles.noMatch}>No venues match these filters.</Text> : null}
 
       {page.prevStart !== null ? (
-        <Pressable onPress={() => setPageStart(page.prevStart)} style={({ pressed }) => [styles.showMore, pressed && styles.pressed]} accessibilityRole="button">
-          <Text style={styles.showMoreText}>Show closer</Text>
-          <Ionicons name="chevron-up" size={18} color={COLORS.primary} />
-        </Pressable>
+        <ShowMoreButton label="Show closer" direction="up" onPress={() => setPageStart(page.prevStart)} />
       ) : null}
       {page.items.map((cafe) => <VenueCard key={cafe.id} cafe={cafe} onPress={() => openCafe(cafe)} />)}
 
       {page.nextStart !== null ? (
-        <Pressable onPress={() => setPageStart(page.nextStart)} style={({ pressed }) => [styles.showMore, pressed && styles.pressed]} accessibilityRole="button">
-          <Text style={styles.showMoreText}>Show further</Text>
-          <Ionicons name="chevron-down" size={18} color={COLORS.primary} />
-        </Pressable>
+        <ShowMoreButton label="Show further" direction="down" onPress={() => setPageStart(page.nextStart)} />
       ) : null}
 
       <VerificationPrompt
@@ -266,23 +259,6 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     fontSize: 13,
     fontWeight: '700',
-  },
-  showMore: {
-    minHeight: 48,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: COLORS.primary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    marginTop: 2,
-    marginBottom: 12,
-  },
-  showMoreText: {
-    color: COLORS.primary,
-    fontSize: 15,
-    fontWeight: '800',
   },
   container: {
     flex: 1,

@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { HELP_CONTACT, helpTopics } from '../data/help';
 import { COLORS } from '../theme/colors';
+import BackLink from '../components/BackLink';
 
 // Help & FAQ (Settings → Help & FAQ): questions grouped by topic; tap one to
 // see the answer.
@@ -16,9 +17,7 @@ export default function HelpScreen() {
   return (
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.back} hitSlop={8}>
-          <Text style={styles.backText}>‹ Back</Text>
-        </Pressable>
+        <BackLink onPress={() => navigation.goBack()} />
         <Text style={styles.title} accessibilityRole="header">Help & FAQ</Text>
 
         {topics.map((topic) => (
@@ -74,8 +73,6 @@ export default function HelpScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: COLORS.parchment },
   content: { padding: 20, paddingBottom: 48 },
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  backText: { color: COLORS.primary, fontSize: 16, fontWeight: '700' },
   title: { color: COLORS.ink, fontSize: 28, fontWeight: '800' },
   topic: { marginTop: 18 },
   topicHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },

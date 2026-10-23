@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -24,8 +23,10 @@ import { fromIsoDate, toIsoDate } from '../services/historyCalendar';
 import { formatMicrochip, microchipStatusLabel, normalizeMicrochip, validMicrochip } from '../services/microchip';
 import { MAX_DOG_NAME, nameFontSize } from '../services/names';
 import { cleanNameInput, cleanDecimalInput } from '../services/dogForm';
-import FormField from '../components/FormField';
 import { COLORS } from '../theme/colors';
+import FormField, { formStyles } from '../components/FormField';
+import CloseButton from '../components/CloseButton';
+import PhotoButton from '../components/PhotoButton';
 
 
 // --- Screen ---
@@ -156,37 +157,19 @@ export default function DogProfileScreen({ navigation, route }) {
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {navigation?.canGoBack() ? (
-          <View style={styles.closeRow}>
-            <Pressable
-              onPress={() => navigation.goBack()}
-              style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel="Close dog profile"
-            >
-              <Text style={styles.closeBtnText}>✕</Text>
-            </Pressable>
-          </View>
+          <CloseButton onPress={() => navigation.goBack()} accessibilityLabel="Close dog profile" />
         ) : null}
 
         {/* Header ---------------------------------------------------------- */}
         <View style={styles.header}>
-          <Pressable
-            style={styles.photoWrap}
+          <PhotoButton
+            uri={photoUri}
+            placeholder={<DefaultAvatarIcon size={76} />}
+            placeholderColor={DEFAULT_AVATAR_BG}
+            badge="camera"
             onPress={changePhoto}
-            accessibilityRole="button"
             accessibilityLabel="Change dog photo"
-          >
-            {photoUri ? (
-              <Image source={{ uri: photoUri }} style={styles.photo} />
-            ) : (
-              <View style={[styles.photo, styles.photoPlaceholder]}>
-                <DefaultAvatarIcon size={76} />
-              </View>
-            )}
-            <View style={styles.cameraBadge}>
-              <Ionicons name="camera" size={20} color={COLORS.white} />
-            </View>
-          </Pressable>
+          />
 
           <Text style={[styles.name, { fontSize: nameFontSize(dog.name, 26, 16, 17) }]}>{dog.name}</Text>
           <Text style={styles.breed}>
@@ -242,7 +225,7 @@ export default function DogProfileScreen({ navigation, route }) {
             <View style={styles.form}>
               <FormField label="Name">
                 <TextInput
-                  style={styles.input}
+                  style={formStyles.input}
                   value={draft.name}
                   onChangeText={(v) => setDraft((d) => ({ ...d, name: cleanNameInput(v) }))}
                   placeholder="Dog's name"
@@ -252,7 +235,7 @@ export default function DogProfileScreen({ navigation, route }) {
                 />
               </FormField>
               <FormField label="Breed">
-                <Pressable style={styles.input} onPress={() => setPickerVisible(true)} accessibilityRole="button">
+                <Pressable style={formStyles.input} onPress={() => setPickerVisible(true)} accessibilityRole="button">
                   <Text style={{ color: draft.breedId ? COLORS.ink : COLORS.muted, fontSize: 15 }}>
                     {draft.breedId === 'other'
                       ? (draft.customBreedName || 'Other / not listed')
@@ -264,7 +247,7 @@ export default function DogProfileScreen({ navigation, route }) {
                 <BirthdayField
                   value={draft.birthday}
                   onChange={(v) => { setDraft((d) => ({ ...d, birthday: v })); setBirthdayProblem(''); }}
-                  inputStyle={styles.input}
+                  inputStyle={formStyles.input}
                   error={!!birthdayProblem}
                 />
                 {birthdayProblem ? <Text style={styles.errorText}>{birthdayProblem}</Text> : null}
@@ -278,7 +261,7 @@ export default function DogProfileScreen({ navigation, route }) {
                 ) : (
                   <>
                     <TextInput
-                      style={[styles.input, chipProblem && styles.inputError]}
+                      style={[formStyles.input, chipProblem && styles.inputError]}
                       value={formatMicrochip(draft.microchip)}
                       onChangeText={(v) => { setDraft((d) => ({ ...d, microchip: normalizeMicrochip(v) })); setChipProblem(''); }}
                       keyboardType="number-pad"
@@ -295,7 +278,7 @@ export default function DogProfileScreen({ navigation, route }) {
               </FormField>
               <FormField label="Weight (kg)">
                 <TextInput
-                  style={styles.input}
+                  style={formStyles.input}
                   value={String(draft.weightKg)}
                   onChangeText={(v) => setDraft((d) => ({ ...d, weightKg: cleanDecimalInput(v) }))}
                   keyboardType="decimal-pad"
@@ -475,39 +458,8 @@ const styles = StyleSheet.create({
   centerFill: { alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 20, paddingTop: 32, paddingBottom: 32, gap: 16 },
 
-  closeRow: { alignItems: 'flex-end', marginTop: -16 },
-  closeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: COLORS.shadow,
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 2,
-  },
-  closeBtnText: { color: COLORS.muted, fontSize: 16, fontWeight: '800' },
 
   header: { alignItems: 'center', marginBottom: 2 },
-  photoWrap: { width: 140, height: 140, marginBottom: 12 },
-  photo: { width: 140, height: 140, borderRadius: 70, borderWidth: 4, borderColor: COLORS.card },
-  photoPlaceholder: { backgroundColor: DEFAULT_AVATAR_BG, alignItems: 'center', justifyContent: 'center' },
-  cameraBadge: {
-    position: 'absolute',
-    right: 2,
-    bottom: 2,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.primary,
-    borderWidth: 3,
-    borderColor: COLORS.parchment,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   name: { color: COLORS.ink, fontSize: 26, fontWeight: '800' },
   breed: { color: COLORS.primary, fontSize: 16, fontWeight: '700', marginTop: 2 },
   photoHint: { color: COLORS.muted, fontSize: 12, marginTop: 6, textAlign: 'center', paddingHorizontal: 24 },
@@ -560,17 +512,6 @@ const styles = StyleSheet.create({
   rowValue: { color: COLORS.ink, fontSize: 15, fontWeight: '700', flexShrink: 1, textAlign: 'right', marginLeft: 12 },
 
   form: { gap: 14 },
-  input: {
-    backgroundColor: COLORS.parchment,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.track,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    fontSize: 15,
-    color: COLORS.ink,
-  },
-
   energyBlock: { gap: 9 },
   energyTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   energyLabel: { color: COLORS.ink, fontSize: 15, fontWeight: '700' },

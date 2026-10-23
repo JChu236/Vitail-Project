@@ -12,7 +12,7 @@ const formatDate = (isoDate) =>
   });
 
 // One reward claim, to show venue staff: its claim ID, then swipe to collect
-// (or cancel, which releases the points on hold). Shown by RewardClaimScreen.
+// (or cancel, which releases the points on hold). Shown by RewardsScreen.
 //  backButton      the screen's back link, shown at the top
 //  onCollect       swiped: mark it collected
 //  onCancel        cancel confirmed: release the held points

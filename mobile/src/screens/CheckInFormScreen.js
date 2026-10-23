@@ -6,6 +6,7 @@ import { useWalk } from '../context/WalkContext';
 import SwipeToConfirm from '../components/SwipeToConfirm';
 import { CHECKIN_TYPES, nextCheckinLabel, normalizeReference, validReference } from '../services/vetCouncilCheckins';
 import { COLORS } from '../theme/colors';
+import BackLink from '../components/BackLink';
 
 // Vet check-up or council registration: the owner types the reference number
 // from their vet or council and swipes to send it for the team to check.
@@ -20,9 +21,7 @@ export default function CheckInFormScreen({ navigation, route }) {
   if (!info) {
     return (
       <SafeAreaView style={styles.page}>
-        <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={[styles.backButton, styles.content]}>
-          <Text style={styles.link}>‹ Check in</Text>
-        </Pressable>
+        <BackLink label="Check in" onPress={() => navigation.goBack()} style={styles.content} />
       </SafeAreaView>
     );
   }
@@ -45,9 +44,7 @@ export default function CheckInFormScreen({ navigation, route }) {
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right', 'bottom']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Text style={styles.link}>‹ Check in</Text>
-          </Pressable>
+          <BackLink label="Check in" onPress={() => navigation.goBack()} />
           <Text accessibilityRole="header" style={styles.title}>{info.label}</Text>
           <Text style={styles.points}>+{info.points} pts · {info.limit}</Text>
 
@@ -129,8 +126,6 @@ export default function CheckInFormScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: COLORS.parchment },
   content: { padding: 20, paddingBottom: 40 },
-  backButton: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  link: { color: COLORS.primary, fontSize: 16, fontWeight: '700' },
   title: { fontSize: 28, fontWeight: '800', color: COLORS.ink },
   points: { color: COLORS.primary, fontSize: 16, fontWeight: '800', marginTop: 4, marginBottom: 16 },
   card: { backgroundColor: COLORS.card, borderRadius: 22, padding: 18 },
