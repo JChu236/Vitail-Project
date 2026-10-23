@@ -12,10 +12,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const DISCLOSURE = {
   title: 'Use location in the background?',
-  message: 'Vitail collects location data to track your walks and to keep check-in timers running at dog parks, '
-    + 'cafes and restaurants, even when the app is closed or not in use. A notification shows whenever this is '
-    + 'happening. Your location is never used for ads.\n\n'
-    + 'On the next screen, choose "Allow all the time" to turn this on.',
+  message:
+    'Vitail collects location data to track your walks and to keep check-in timers running at dog parks, ' +
+    'cafes and restaurants, even when the app is closed or not in use. A notification shows whenever this is ' +
+    'happening. Your location is never used for ads.\n\n' +
+    'On the next screen, choose "Allow all the time" to turn this on.',
   accept: 'Continue',
   decline: 'No thanks',
 };
@@ -26,10 +27,15 @@ const DECLINED_KEY = 'vitail:backgroundLocationDeclined:v1';
 
 function showDisclosure() {
   return new Promise((resolve) => {
-    Alert.alert(DISCLOSURE.title, DISCLOSURE.message, [
-      { text: DISCLOSURE.decline, style: 'cancel', onPress: () => resolve(false) },
-      { text: DISCLOSURE.accept, onPress: () => resolve(true) },
-    ], { cancelable: true, onDismiss: () => resolve(false) });
+    Alert.alert(
+      DISCLOSURE.title,
+      DISCLOSURE.message,
+      [
+        { text: DISCLOSURE.decline, style: 'cancel', onPress: () => resolve(false) },
+        { text: DISCLOSURE.accept, onPress: () => resolve(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(false) },
+    );
   });
 }
 

@@ -171,11 +171,20 @@ the Privacy Policy and the Play Console declaration.
 other apps", which libraries add but Vitail doesn't use, so they don't appear on
 the store listing.
 
-## 8. Checking nothing is broken (developer)
+## 8. Making changes and checking nothing is broken (developer)
+
+How the code is organised, named and checked is in
+**[CODING_STANDARDS.md](CODING_STANDARDS.md)**.
+
+**How changes are made:**
+- **`main` is the released app:** make each change on its own branch and merge it through a pull request once the checks pass.
+- **Checks on GitHub:** every pull request automatically runs the app's lint, formatting and unit tests, and the Firestore rules tests.
+
+**Running the checks yourself:**
 
 ```bash
-cd mobile && node --test tests/*.test.mjs     # app logic, text and rules of the app
-cd firebase && npm install && npm test        # security rules (needs Java 11+)
+cd mobile && npm run lint && npm run format:check && npm test   # the app
+cd firebase && npm install && npm test                          # security rules (needs Java 11+)
 ```
 
 Run both after any change to points, rules, venues data or legal text.

@@ -24,7 +24,7 @@ export async function requestLocationPermission() {
 async function currentCoords() {
   // A recent last-known position is fine for weather and avoids waiting on GPS.
   const last = await Location.getLastKnownPositionAsync({ maxAge: 6 * 60 * 60 * 1000 });
-  const fix = last ?? await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low });
+  const fix = last ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }));
   return { latitude: fix.coords.latitude, longitude: fix.coords.longitude };
 }
 
@@ -36,25 +36,35 @@ export async function getForecast() {
     const { latitude, longitude } = await currentCoords();
 
     const cached = JSON.parse((await AsyncStorage.getItem(CACHE_KEY)) || 'null');
-    if (cached && Date.now() - cached.fetchedAt < CACHE_MS
-      && Math.abs(cached.latitude - latitude) < CACHE_DEGREES
-      && Math.abs(cached.longitude - longitude) < CACHE_DEGREES) {
+    if (
+      cached &&
+      Date.now() - cached.fetchedAt < CACHE_MS &&
+      Math.abs(cached.latitude - latitude) < CACHE_DEGREES &&
+      Math.abs(cached.longitude - longitude) < CACHE_DEGREES
+    ) {
       return cached.forecast;
     }
 
-    const url = `${FORECAST_URL}?latitude=${latitude.toFixed(3)}&longitude=${longitude.toFixed(3)}`
-      + '&hourly=temperature_2m&daily=temperature_2m_max&timezone=auto&forecast_days=7';
+    const url =
+      `${FORECAST_URL}?latitude=${latitude.toFixed(3)}&longitude=${longitude.toFixed(3)}` +
+      '&hourly=temperature_2m&daily=temperature_2m_max&timezone=auto&forecast_days=7';
     const res = await fetch(url);
     if (!res.ok) return cached?.forecast ?? null;
     const data = await res.json();
 
     const forecast = { hourly: {}, dailyMax: {} };
-    data.hourly.time.forEach((time, i) => { forecast.hourly[time] = data.hourly.temperature_2m[i]; });
-    data.daily.time.forEach((date, i) => { forecast.dailyMax[date] = data.daily.temperature_2m_max[i]; });
+    data.hourly.time.forEach((time, i) => {
+      forecast.hourly[time] = data.hourly.temperature_2m[i];
+    });
+    data.daily.time.forEach((date, i) => {
+      forecast.dailyMax[date] = data.daily.temperature_2m_max[i];
+    });
 
-    AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ fetchedAt: Date.now(), latitude, longitude, forecast })).catch(() => {});
+    AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ fetchedAt: Date.now(), latitude, longitude, forecast })).catch(
+      () => {},
+    );
     return forecast;
-  } catch (err) {
+  } catch {
     return null;
   }
 }

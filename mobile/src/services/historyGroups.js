@@ -29,7 +29,13 @@ export function newestFirst(records) {
 // History: newest first; "Show older" goes down, "Show newer" back up.
 export function historyPage(records, start = 0, size = PAGE_SIZE) {
   const page = pageOf(newestFirst(records), start, size);
-  return { records: page.items, start: page.start, total: page.total, olderStart: page.nextStart, newerStart: page.prevStart };
+  return {
+    records: page.items,
+    start: page.start,
+    total: page.total,
+    olderStart: page.nextStart,
+    newerStart: page.prevStart,
+  };
 }
 
 export function groupHistoryRows(records) {

@@ -11,7 +11,9 @@ import { getCurrentLocation } from '../services/currentLocation';
 let lastFix = null;
 
 export default function useCurrentFix(everyMs = 20000) {
-  const [location, setLocation] = useState(() => (lastFix ? { status: 'ok', fix: lastFix } : { status: 'locating', fix: null }));
+  const [location, setLocation] = useState(() =>
+    lastFix ? { status: 'ok', fix: lastFix } : { status: 'locating', fix: null },
+  );
 
   const locate = useCallback(async () => {
     try {
@@ -25,11 +27,13 @@ export default function useCurrentFix(everyMs = 20000) {
     }
   }, []);
 
-  useFocusEffect(useCallback(() => {
-    locate();
-    const timer = setInterval(locate, everyMs);
-    return () => clearInterval(timer);
-  }, [locate, everyMs]));
+  useFocusEffect(
+    useCallback(() => {
+      locate();
+      const timer = setInterval(locate, everyMs);
+      return () => clearInterval(timer);
+    }, [locate, everyMs]),
+  );
 
   return { ...location, locate };
 }

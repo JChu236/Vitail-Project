@@ -29,7 +29,6 @@ import { COLORS } from '../theme/colors';
 import FormField, { formStyles, FormError } from '../components/FormField';
 import PhotoButton from '../components/PhotoButton';
 
-
 const EMPTY_FORM = {
   name: '',
   breedId: null,
@@ -90,9 +89,13 @@ export default function DogSetupScreen() {
       setErrors(nextErrors);
       // A typed-but-wrong birthday gets its own message; otherwise something is blank.
       const required = ['name', 'breedId', 'birthday', 'weightKg'].some((key) => nextErrors[key]);
-      setFormError(form.birthday.trim() && nextErrors.birthday
-        ? nextErrors.birthday
-        : required ? 'Please fill out every field before continuing.' : nextErrors.microchip);
+      setFormError(
+        form.birthday.trim() && nextErrors.birthday
+          ? nextErrors.birthday
+          : required
+            ? 'Please fill out every field before continuing.'
+            : nextErrors.microchip,
+      );
       return;
     }
     setFormError(null);
@@ -147,7 +150,7 @@ export default function DogSetupScreen() {
       );
       // No manual navigation: AuthContext's live profile listener sees
       // dogProfileComplete flip to true and App.js's Gate swaps to the main app.
-    } catch (err) {
+    } catch {
       setFormError("Could not save your dog's profile. Check your connection and try again.");
     } finally {
       setSaving(false);
@@ -155,7 +158,7 @@ export default function DogSetupScreen() {
   }
 
   const breedFieldLabel =
-    form.breedId === 'other' ? (form.customBreedName || 'Other / not listed') : (form.breedName || 'Select a breed');
+    form.breedId === 'other' ? form.customBreedName || 'Other / not listed' : form.breedName || 'Select a breed';
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
@@ -168,7 +171,8 @@ export default function DogSetupScreen() {
                   uri={photoUri}
                   placeholder={<DefaultAvatarIcon size={54} />}
                   placeholderColor={DEFAULT_AVATAR_BG}
-                  badge="add" size="small"
+                  badge="add"
+                  size="small"
                   onPress={changePhoto}
                   accessibilityLabel="Add a dog photo"
                 />
@@ -187,9 +191,7 @@ export default function DogSetupScreen() {
               </View>
 
               <View style={styles.card}>
-                {formError ? (
-                  <FormError message={formError} />
-                ) : null}
+                {formError ? <FormError message={formError} /> : null}
 
                 <FormField label="Name" error={errors.name}>
                   <TextInput
@@ -197,7 +199,7 @@ export default function DogSetupScreen() {
                     value={form.name}
                     onChangeText={(v) => setField('name', cleanNameInput(v))}
                     placeholder="Dog's name"
-                  maxLength={MAX_DOG_NAME}
+                    maxLength={MAX_DOG_NAME}
                     placeholderTextColor={COLORS.muted}
                     autoCapitalize="words"
                   />
@@ -246,7 +248,8 @@ export default function DogSetupScreen() {
                     accessibilityLabel="Microchip ID, optional"
                   />
                   <Text style={styles.fieldHint}>
-                    Needed to claim rewards. It's on your dog's registration papers or from your vet. You can add it later in Dog Profile.
+                    Needed to claim rewards. It's on your dog's registration papers or from your vet. You can add it
+                    later in Dog Profile.
                   </Text>
                 </FormField>
 
@@ -265,16 +268,16 @@ export default function DogSetupScreen() {
                 <Text style={styles.eyebrow}>LAST STEP</Text>
                 <Text style={styles.title}>Here's a suggested daily goal</Text>
                 <Text style={styles.subtitle}>
-                  Based on your dog's breed, age and weight. {goalSuggestion?.isUpperLimit
+                  Based on your dog's breed, age and weight.{' '}
+                  {goalSuggestion?.isUpperLimit
                     ? 'This is a daily maximum — walk up to this much.'
-                    : 'Aim for about this much each day.'} You can adjust it with the slider below.
+                    : 'Aim for about this much each day.'}{' '}
+                  You can adjust it with the slider below.
                 </Text>
               </View>
 
               <View style={styles.card}>
-                {formError ? (
-                  <FormError message={formError} />
-                ) : null}
+                {formError ? <FormError message={formError} /> : null}
 
                 {goalRange && goalSuggestion ? (
                   <DailyGoalSlider
@@ -290,14 +293,16 @@ export default function DogSetupScreen() {
                 {goalSuggestion?.notes?.length ? (
                   <View style={styles.notesBlock}>
                     {goalSuggestion.notes.map((note) => (
-                      <Text key={note} style={styles.noteText}>• {note}</Text>
+                      <Text key={note} style={styles.noteText}>
+                        • {note}
+                      </Text>
                     ))}
                   </View>
                 ) : null}
 
                 <Text style={styles.helperText}>
-                  This is a guideline, not veterinary advice. Check with a vet for puppies, seniors, or dogs
-                  with health conditions.
+                  This is a guideline, not veterinary advice. Check with a vet for puppies, seniors, or dogs with health
+                  conditions.
                 </Text>
 
                 <View style={styles.editActions}>
@@ -352,7 +357,14 @@ const styles = StyleSheet.create({
 
   header: { marginBottom: 20 },
   photoHint: { color: COLORS.muted, fontSize: 12, alignSelf: 'center', marginBottom: 14 },
-  removePhotoText: { color: COLORS.copper, fontSize: 12, fontWeight: '700', alignSelf: 'center', marginTop: -8, marginBottom: 14 },
+  removePhotoText: {
+    color: COLORS.copper,
+    fontSize: 12,
+    fontWeight: '700',
+    alignSelf: 'center',
+    marginTop: -8,
+    marginBottom: 14,
+  },
   eyebrow: { color: COLORS.copper, fontSize: 12, fontWeight: '800', letterSpacing: 1.4 },
   title: { color: COLORS.ink, fontSize: 26, fontWeight: '800', marginTop: 6 },
   subtitle: { color: COLORS.muted, fontSize: 14, marginTop: 6, lineHeight: 20 },
@@ -377,7 +389,13 @@ const styles = StyleSheet.create({
   helperText: { color: COLORS.muted, fontSize: 11, lineHeight: 16 },
 
   editActions: { flexDirection: 'row', gap: 8, alignItems: 'stretch' },
-  ghostBtn: { borderRadius: 16, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.sand },
+  ghostBtn: {
+    borderRadius: 16,
+    paddingHorizontal: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.sand,
+  },
   ghostBtnText: { color: COLORS.muted, fontWeight: '800' },
   pressed: { opacity: 0.75 },
 

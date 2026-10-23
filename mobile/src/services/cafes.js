@@ -8,7 +8,15 @@ import { cafeProximity } from './rewardDistance';
 const WALK_M_PER_MIN = 80;
 
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-const DAY_NAMES = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
+const DAY_NAMES = {
+  mon: 'Monday',
+  tue: 'Tuesday',
+  wed: 'Wednesday',
+  thu: 'Thursday',
+  fri: 'Friday',
+  sat: 'Saturday',
+  sun: 'Sunday',
+};
 const WEEK = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
 const text = (value) => (typeof value === 'string' && value.trim() ? value.trim() : '');
@@ -21,8 +29,10 @@ export function normalizeHours(hours) {
   const out = {};
   for (const day of WEEK) {
     const h = hours[day];
-    out[day] = h && validTime(h.open) && validTime(h.close) && minutes(h.close) > minutes(h.open)
-      ? { open: h.open, close: h.close } : null;
+    out[day] =
+      h && validTime(h.open) && validTime(h.close) && minutes(h.close) > minutes(h.open)
+        ? { open: h.open, close: h.close }
+        : null;
   }
   return out;
 }
@@ -31,29 +41,49 @@ export function normalizeHours(hours) {
 // it, or null if it's missing what's needed to show it. Rewards are a list in
 // `order`, then cheapest first; ones without a whole positive price are left out.
 export function normalizeCafe(id, data) {
-  if (!data || typeof id !== 'string' || !text(data.name)
-    || !Number.isFinite(data.latitude) || !Number.isFinite(data.longitude)) return null;
+  if (
+    !data ||
+    typeof id !== 'string' ||
+    !text(data.name) ||
+    !Number.isFinite(data.latitude) ||
+    !Number.isFinite(data.longitude)
+  )
+    return null;
   const rewards = Object.entries(data.rewards && typeof data.rewards === 'object' ? data.rewards : {})
     .filter(([, r]) => r && text(r.name) && Number.isInteger(r.points) && r.points > 0)
     // Names are kept exactly as saved: claims must match them (firestore.rules).
     .map(([rewardId, r]) => ({
-      id: rewardId, name: r.name, points: r.points, description: text(r.description),
-      imageUrl: httpsUrl(r.imageUrl), order: Number.isFinite(r.order) ? r.order : Infinity,
+      id: rewardId,
+      name: r.name,
+      points: r.points,
+      description: text(r.description),
+      imageUrl: httpsUrl(r.imageUrl),
+      order: Number.isFinite(r.order) ? r.order : Infinity,
     }))
     .sort((a, b) => a.order - b.order || a.points - b.points || a.name.localeCompare(b.name))
     .map(({ order, ...reward }) => reward);
   return {
     // 'cafe' or 'restaurant': only changes the icon shown without a photo.
-    id, name: data.name, type: data.type === 'restaurant' ? 'restaurant' : 'cafe', description: text(data.description), address: text(data.address),
-    phone: text(data.phone), latitude: data.latitude, longitude: data.longitude,
-    imageUrl: httpsUrl(data.imageUrl), hours: normalizeHours(data.hours), rewards,
+    id,
+    name: data.name,
+    type: data.type === 'restaurant' ? 'restaurant' : 'cafe',
+    description: text(data.description),
+    address: text(data.address),
+    phone: text(data.phone),
+    latitude: data.latitude,
+    longitude: data.longitude,
+    imageUrl: httpsUrl(data.imageUrl),
+    hours: normalizeHours(data.hours),
+    rewards,
     active: data.active !== false,
   };
 }
 
 // Every active cafe from a { id: data } map, e.g. the bundled list.
 export function cafesFromMap(map) {
-  return Object.entries(map || {}).map(([id, data]) => normalizeCafe(id, data)).filter((cafe) => cafe?.active);
+  return Object.entries(map || {})
+    .map(([id, data]) => normalizeCafe(id, data))
+    .filter((cafe) => cafe?.active);
 }
 
 // "7:00 am", "12:30 pm".
@@ -117,9 +147,12 @@ const OPEN_RANK = (status) => (status.open === true ? 0 : status.open === null ?
 export function cafesByDistance(cafes, fix, now = new Date()) {
   return cafes
     .map((cafe) => ({ ...cafe, proximity: fix ? cafeProximity(cafe, fix) : null, status: placeOpenStatus(cafe, now) }))
-    .sort((a, b) => OPEN_RANK(a.status) - OPEN_RANK(b.status)
-      || (a.proximity?.meters ?? Infinity) - (b.proximity?.meters ?? Infinity)
-      || a.name.localeCompare(b.name, undefined, { numeric: true }));
+    .sort(
+      (a, b) =>
+        OPEN_RANK(a.status) - OPEN_RANK(b.status) ||
+        (a.proximity?.meters ?? Infinity) - (b.proximity?.meters ?? Infinity) ||
+        a.name.localeCompare(b.name, undefined, { numeric: true }),
+    );
 }
 
 // Filters for the Rewards list. `type` 'all' | 'cafe' | 'restaurant'; `openOnly`;

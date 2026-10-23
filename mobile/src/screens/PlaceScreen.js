@@ -1,7 +1,15 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { DirectionsButton, InfoRow, OpeningHours, PlaceHero, PlaceNotFound, StatusPills, placeStyles } from '../components/PlaceDetails';
+import {
+  DirectionsButton,
+  InfoRow,
+  OpeningHours,
+  PlaceHero,
+  PlaceNotFound,
+  StatusPills,
+  placeStyles,
+} from '../components/PlaceDetails';
 import CheckInStatus from '../components/CheckInStatus';
 import usePlaces from '../hooks/usePlaces';
 import useCafes from '../hooks/useCafes';
@@ -28,7 +36,12 @@ export default function PlaceScreen() {
 
   if (!place) {
     return (
-      <PlaceNotFound title="Place not found" text="This place may no longer be listed." backLabel="Back to check in" onBack={back} />
+      <PlaceNotFound
+        title="Place not found"
+        text="This place may no longer be listed."
+        backLabel="Back to check in"
+        onBack={back}
+      />
     );
   }
 
@@ -43,29 +56,46 @@ export default function PlaceScreen() {
   return (
     <View style={placeStyles.screen}>
       <ScrollView contentContainerStyle={placeStyles.scroll} showsVerticalScrollIndicator={false}>
-        <PlaceHero imageUrl={place.imageUrl} icon={type.icon} photoLabel={`${placeLabel(place)} photo`} backLabel="Back to check in" onBack={back} />
+        <PlaceHero
+          imageUrl={place.imageUrl}
+          icon={type.icon}
+          photoLabel={`${placeLabel(place)} photo`}
+          backLabel="Back to check in"
+          onBack={back}
+        />
 
         <View style={placeStyles.body}>
           <View style={placeStyles.infoCard}>
             <Text style={styles.typeLabel}>{placeLabel(place).toUpperCase()}</Text>
-            <Text style={placeStyles.name} accessibilityRole="header">{place.name}</Text>
+            <Text style={placeStyles.name} accessibilityRole="header">
+              {place.name}
+            </Text>
             <StatusPills status={status} here={fence?.inside} />
             {place.description ? <Text style={placeStyles.description}>{place.description}</Text> : null}
 
             {place.address ? <InfoRow icon="location-outline" text={place.address} /> : null}
             <InfoRow
               icon="walk-outline"
-              text={fence ? `${formatDistance(fence.meters)} away · ${walkingTime(fence.meters)}`
-                : location.status === 'locating' ? 'Finding your distance…' : checkInLocationHelp(location.status)}
+              text={
+                fence
+                  ? `${formatDistance(fence.meters)} away · ${walkingTime(fence.meters)}`
+                  : location.status === 'locating'
+                    ? 'Finding your distance…'
+                    : checkInLocationHelp(location.status)
+              }
             />
             <InfoRow
               icon="radio-button-on-outline"
-              text={place.type === 'dog_park'
-                ? `Check-in area: ${place.label === 'Dog beach' ? 'on the beach' : 'inside the park'} (${place.radius} m from its centre)`
-                : `Check-in area: within ${place.radius} m`}
+              text={
+                place.type === 'dog_park'
+                  ? `Check-in area: ${place.label === 'Dog beach' ? 'on the beach' : 'inside the park'} (${place.radius} m from its centre)`
+                  : `Check-in area: within ${place.radius} m`
+              }
             />
             <InfoRow icon="hourglass-outline" text={`Stay ${type.minutes} min to check in`} />
-            {place.alwaysOpen ? <InfoRow icon="time-outline" text="Open 24 hours" /> : (
+            {place.alwaysOpen ? (
+              <InfoRow icon="time-outline" text="Open 24 hours" />
+            ) : (
               <>
                 <InfoRow icon="time-outline" text="Opening hours" />
                 <OpeningHours hours={hours} />
@@ -111,8 +141,15 @@ const styles = StyleSheet.create({
   typeLabel: { color: COLORS.primary, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 },
   checkInCard: { backgroundColor: COLORS.card, borderRadius: 18, padding: 14, gap: 10 },
   rewardsButton: {
-    marginTop: 12, minHeight: 50, borderRadius: 16, borderWidth: 2, borderColor: COLORS.primary,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    marginTop: 12,
+    minHeight: 50,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: COLORS.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
   },
   rewardsButtonText: { color: COLORS.primary, fontSize: 15, fontWeight: '800' },
   pressed: { opacity: 0.8 },

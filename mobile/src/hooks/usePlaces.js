@@ -9,7 +9,10 @@ import bundled from '../data/places.json';
 // locations always match the Rewards page). The same for every account.
 // Returns { places, ready, source }.
 const usePlaceCollection = createSharedCollection({
-  name: 'places', cacheKey: 'vitail:places:v1', normalize: normalizePlace, bundled: bundled.places,
+  name: 'places',
+  cacheKey: 'vitail:places:v1',
+  normalize: normalizePlace,
+  bundled: bundled.places,
 });
 
 export default function usePlaces() {

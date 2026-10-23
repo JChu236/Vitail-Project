@@ -9,7 +9,11 @@ import { useWalk, useWalkLive } from './WalkContext';
 import usePlaces from '../hooks/usePlaces';
 import { geofence, updateVisits } from '../services/places';
 import { dayKey } from '../services/walkMath';
-import { setCheckinFixListener, startBackgroundCheckins, stopBackgroundCheckins } from '../services/placeCheckinTracker';
+import {
+  setCheckinFixListener,
+  startBackgroundCheckins,
+  stopBackgroundCheckins,
+} from '../services/placeCheckinTracker';
 
 // Check-in timers: when the user arrived at each place they're at,
 // { placeId: { arrivedAt, lastSeen } }. They start by themselves as soon as a
@@ -53,35 +57,47 @@ export function PlaceVisitsProvider({ children }) {
   useEffect(() => {
     let cancelled = false;
     loaded.current = false;
-    AsyncStorage.getItem(key).then((raw) => {
-      if (cancelled) return;
-      visitsRef.current = raw ? JSON.parse(raw) : {};
-      setVisits(visitsRef.current);
-    }).catch(() => {}).finally(() => { if (!cancelled) loaded.current = true; });
-    return () => { cancelled = true; };
+    AsyncStorage.getItem(key)
+      .then((raw) => {
+        if (cancelled) return;
+        visitsRef.current = raw ? JSON.parse(raw) : {};
+        setVisits(visitsRef.current);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) loaded.current = true;
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [key]);
 
   // Any location reading from anywhere in the app.
-  const report = useCallback((fix) => {
-    if (!loaded.current || !fix?.coords || !placesRef.current.length) return;
-    setNear(placesRef.current.some((place) => {
-      const fence = geofence(place, fix);
-      return fence && fence.meters <= place.radius + NEAR_M;
-    }));
-    const { visits: next, arrived } = updateVisits(visitsRef.current, placesRef.current, fix);
-    if (JSON.stringify(next) === JSON.stringify(visitsRef.current)) return;
-    visitsRef.current = next;
-    setVisits(next);
-    AsyncStorage.setItem(key, JSON.stringify(next)).catch(() => {});
-    const signedIn = userRef.current;
-    if (signedIn) {
-      for (const placeId of arrived) {
-        // Offline, this waits and sends when back online. If the server refuses it,
-        // the check-in there is refused too, and the Check in page says so.
-        setDoc(doc(db, 'users', signedIn.uid, 'visits', placeId), { startedAt: serverTimestamp() }).catch(() => {});
+  const report = useCallback(
+    (fix) => {
+      if (!loaded.current || !fix?.coords || !placesRef.current.length) return;
+      setNear(
+        placesRef.current.some((place) => {
+          const fence = geofence(place, fix);
+          return fence && fence.meters <= place.radius + NEAR_M;
+        }),
+      );
+      const { visits: next, arrived } = updateVisits(visitsRef.current, placesRef.current, fix);
+      if (JSON.stringify(next) === JSON.stringify(visitsRef.current)) return;
+      visitsRef.current = next;
+      setVisits(next);
+      AsyncStorage.setItem(key, JSON.stringify(next)).catch(() => {});
+      const signedIn = userRef.current;
+      if (signedIn) {
+        for (const placeId of arrived) {
+          // Offline, this waits and sends when back online. If the server refuses it,
+          // the check-in there is refused too, and the Check in page says so.
+          setDoc(doc(db, 'users', signedIn.uid, 'visits', placeId), { startedAt: serverTimestamp() }).catch(() => {});
+        }
       }
-    }
-  }, [key]);
+    },
+    [key],
+  );
 
   // While Vitail is open: watch the location, if it's already allowed.
   useEffect(() => {
@@ -94,13 +110,17 @@ export function PlaceVisitsProvider({ children }) {
           if (!globalThis.isSecureContext || !navigator.geolocation) return;
           const permission = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
           if (cancelled || permission?.state !== 'granted') return;
-          const id = navigator.geolocation.watchPosition(report, () => {}, { enableHighAccuracy: true, maximumAge: 10000 });
+          const id = navigator.geolocation.watchPosition(report, () => {}, {
+            enableHighAccuracy: true,
+            maximumAge: 10000,
+          });
           subscription = { remove: () => navigator.geolocation.clearWatch(id) };
           return;
         }
         if (!(await Location.getForegroundPermissionsAsync()).granted || cancelled) return;
         const watcher = await Location.watchPositionAsync(WATCH, report);
-        if (cancelled) watcher.remove(); else subscription = watcher;
+        if (cancelled) watcher.remove();
+        else subscription = watcher;
       } catch {
         // No location: timers start from the walk or the Check in page instead.
       }
@@ -112,7 +132,12 @@ export function PlaceVisitsProvider({ children }) {
     start();
     setCheckinFixListener(report);
     const appState = AppState.addEventListener('change', (state) => (state === 'active' ? start() : stop()));
-    return () => { cancelled = true; appState.remove(); stop(); setCheckinFixListener(null); };
+    return () => {
+      cancelled = true;
+      appState.remove();
+      stop();
+      setCheckinFixListener(null);
+    };
   }, [report]);
 
   // The background watch: on while a timer is running or a place is near and
@@ -121,25 +146,35 @@ export function PlaceVisitsProvider({ children }) {
   const checkedInToday = pointRecords.some((r) => r.type === 'venue_checkin' && r.date === dayKey());
   const wantBackground = !checkedInToday && (near || Object.keys(visits).length > 0);
   useEffect(() => {
-    if (!wantBackground) { stopBackgroundCheckins(); return undefined; }
+    if (!wantBackground) {
+      stopBackgroundCheckins();
+      return undefined;
+    }
     if (AppState.currentState === 'active') startBackgroundCheckins();
     // Back in the app (e.g. after the 2-hour limit stopped it): start it again.
-    const appState = AppState.addEventListener('change', (state) => { if (state === 'active') startBackgroundCheckins(); });
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') startBackgroundCheckins();
+    });
     return () => appState.remove();
   }, [wantBackground]);
-  useEffect(() => () => { stopBackgroundCheckins(); }, []);
+  useEffect(
+    () => () => {
+      stopBackgroundCheckins();
+    },
+    [],
+  );
 
   // During a walk: the walk's readings (these keep coming in the background).
+  // Re-run on new coordinates, not on every new position object.
+  const latitude = position?.latitude;
+  const longitude = position?.longitude;
+  const accuracy = position?.accuracy;
   useEffect(() => {
-    if (position) report({ coords: position, timestamp: Date.now() });
-  }, [position?.latitude, position?.longitude, report]);
+    if (latitude != null) report({ coords: { latitude, longitude, accuracy }, timestamp: Date.now() });
+  }, [latitude, longitude, accuracy, report]);
 
   const value = useMemo(() => ({ visits, report }), [visits, report]);
-  return (
-    <PlaceVisitsContext.Provider value={value}>
-      {children}
-    </PlaceVisitsContext.Provider>
-  );
+  return <PlaceVisitsContext.Provider value={value}>{children}</PlaceVisitsContext.Provider>;
 }
 
 export function usePlaceVisits() {

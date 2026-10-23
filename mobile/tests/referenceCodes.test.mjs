@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const source = await readFile(new URL('../src/services/referenceCodes.js', import.meta.url), 'utf8');
-const { makeReferenceCode, validReferenceCode, CODE_PREFIXES } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const { makeReferenceCode, validReferenceCode, CODE_PREFIXES } = await import(
+  `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
+);
 
 test('claims, vet check-ups and council registration each have their own prefix', () => {
   assert.deepEqual({ ...CODE_PREFIXES }, { claim: 'VT', vet_check: 'VC', council_registration: 'CR' });
@@ -36,5 +38,6 @@ test('random part avoids look-alike characters 0, O, 1 and I', () => {
 test('only well-formed codes are valid', () => {
   assert.equal(validReferenceCode('VT8K2M4QX7P3A1'), true);
   assert.equal(validReferenceCode('VC8K2M4QX7P3A1'), true);
-  for (const bad of ['', 'VT123', 'XX8K2M4QX7P3A1', 'vt8k2m4qx7p3a1', 'VT8K2M4QX7P3A1X', null]) assert.equal(validReferenceCode(bad), false, String(bad));
+  for (const bad of ['', 'VT123', 'XX8K2M4QX7P3A1', 'vt8k2m4qx7p3a1', 'VT8K2M4QX7P3A1X', null])
+    assert.equal(validReferenceCode(bad), false, String(bad));
 });

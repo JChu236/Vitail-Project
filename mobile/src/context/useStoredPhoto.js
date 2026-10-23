@@ -9,16 +9,23 @@ export default function useStoredPhoto(key) {
 
   useEffect(() => {
     let cancelled = false;
-    AsyncStorage.getItem(key).then((value) => {
-      if (!cancelled) setPhotoUriState(value || null);
-    }).catch(() => {});
-    return () => { cancelled = true; };
+    AsyncStorage.getItem(key)
+      .then((value) => {
+        if (!cancelled) setPhotoUriState(value || null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [key]);
 
-  const setPhotoUri = useCallback((uri) => {
-    setPhotoUriState(uri);
-    (uri ? AsyncStorage.setItem(key, uri) : AsyncStorage.removeItem(key)).catch(() => {});
-  }, [key]);
+  const setPhotoUri = useCallback(
+    (uri) => {
+      setPhotoUriState(uri);
+      (uri ? AsyncStorage.setItem(key, uri) : AsyncStorage.removeItem(key)).catch(() => {});
+    },
+    [key],
+  );
 
   return [photoUri, setPhotoUri];
 }

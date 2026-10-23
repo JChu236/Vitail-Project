@@ -22,43 +22,47 @@ export default function RangeSlider({ min = 0, max, low, high, step = 10, onChan
   const span = Math.max(max - min, step);
   const ratio = (value) => clamp((value - min) / span, 0, 1);
 
-  const panResponder = useRef(PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onStartShouldSetPanResponderCapture: () => true,
-    onMoveShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponderCapture: () => true,
-    onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: (evt) => {
-      const p = propsRef.current;
-      const s = Math.max(p.max - p.min, p.step);
-      const x = evt.nativeEvent?.locationX;
-      if (!widthRef.current || !Number.isFinite(x)) return;
-      const touched = p.min + clamp(x / widthRef.current, 0, 1) * s;
-      // Nearer handle; on a tie (handles together) move the one that has room in that direction.
-      const toLow = Math.abs(touched - p.low);
-      const toHigh = Math.abs(touched - p.high);
-      active.current = toLow < toHigh || (toLow === toHigh && touched < p.low) ? 'low' : 'high';
-      const value = snap(touched, p.step, p.min, p.max);
-      startValue.current = value;
-      if (active.current === 'low') p.onChange(Math.min(value, p.high), p.high);
-      else p.onChange(p.low, Math.max(value, p.low));
-    },
-    onPanResponderMove: (evt, gesture) => {
-      const p = propsRef.current;
-      if (!widthRef.current) return;
-      const s = Math.max(p.max - p.min, p.step);
-      const value = snap(startValue.current + (gesture.dx / widthRef.current) * s, p.step, p.min, p.max);
-      if (active.current === 'low') p.onChange(Math.min(value, p.high), p.high);
-      else p.onChange(p.low, Math.max(value, p.low));
-    },
-  })).current;
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponderCapture: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponderCapture: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (evt) => {
+        const p = propsRef.current;
+        const s = Math.max(p.max - p.min, p.step);
+        const x = evt.nativeEvent?.locationX;
+        if (!widthRef.current || !Number.isFinite(x)) return;
+        const touched = p.min + clamp(x / widthRef.current, 0, 1) * s;
+        // Nearer handle; on a tie (handles together) move the one that has room in that direction.
+        const toLow = Math.abs(touched - p.low);
+        const toHigh = Math.abs(touched - p.high);
+        active.current = toLow < toHigh || (toLow === toHigh && touched < p.low) ? 'low' : 'high';
+        const value = snap(touched, p.step, p.min, p.max);
+        startValue.current = value;
+        if (active.current === 'low') p.onChange(Math.min(value, p.high), p.high);
+        else p.onChange(p.low, Math.max(value, p.low));
+      },
+      onPanResponderMove: (evt, gesture) => {
+        const p = propsRef.current;
+        if (!widthRef.current) return;
+        const s = Math.max(p.max - p.min, p.step);
+        const value = snap(startValue.current + (gesture.dx / widthRef.current) * s, p.step, p.min, p.max);
+        if (active.current === 'low') p.onChange(Math.min(value, p.high), p.high);
+        else p.onChange(p.low, Math.max(value, p.low));
+      },
+    }),
+  ).current;
 
   // Screen readers: each handle is adjustable by one step at a time.
-  const adjust = (which) => ({ nativeEvent }) => {
-    const delta = nativeEvent.actionName === 'increment' ? step : -step;
-    if (which === 'low') onChange(clamp(low + delta, min, high), high);
-    else onChange(low, clamp(high + delta, low, max));
-  };
+  const adjust =
+    (which) =>
+    ({ nativeEvent }) => {
+      const delta = nativeEvent.actionName === 'increment' ? step : -step;
+      if (which === 'low') onChange(clamp(low + delta, min, high), high);
+      else onChange(low, clamp(high + delta, low, max));
+    };
   const thumbA11y = (which, value) => ({
     accessible: true,
     accessibilityRole: 'adjustable',
@@ -71,12 +75,19 @@ export default function RangeSlider({ min = 0, max, low, high, step = 10, onChan
   return (
     <View style={styles.wrap}>
       <View style={styles.valueRow}>
-        <Text style={styles.value}>{low.toLocaleString()} – {high.toLocaleString()} {unit}</Text>
-        <Text style={styles.range}>{min.toLocaleString()}–{max.toLocaleString()}</Text>
+        <Text style={styles.value}>
+          {low.toLocaleString()} – {high.toLocaleString()} {unit}
+        </Text>
+        <Text style={styles.range}>
+          {min.toLocaleString()}–{max.toLocaleString()}
+        </Text>
       </View>
       <View
         style={styles.touchArea}
-        onLayout={(e) => { widthRef.current = e.nativeEvent.layout.width; setWidth(e.nativeEvent.layout.width); }}
+        onLayout={(e) => {
+          widthRef.current = e.nativeEvent.layout.width;
+          setWidth(e.nativeEvent.layout.width);
+        }}
         {...panResponder.panHandlers}
       >
         <View style={styles.track} pointerEvents="none" />
@@ -86,8 +97,16 @@ export default function RangeSlider({ min = 0, max, low, high, step = 10, onChan
         />
         {width > 0 ? (
           <>
-            <View pointerEvents="none" {...thumbA11y('low', low)} style={[styles.thumb, { left: ratio(low) * width - THUMB / 2 }]} />
-            <View pointerEvents="none" {...thumbA11y('high', high)} style={[styles.thumb, { left: ratio(high) * width - THUMB / 2 }]} />
+            <View
+              pointerEvents="none"
+              {...thumbA11y('low', low)}
+              style={[styles.thumb, { left: ratio(low) * width - THUMB / 2 }]}
+            />
+            <View
+              pointerEvents="none"
+              {...thumbA11y('high', high)}
+              style={[styles.thumb, { left: ratio(high) * width - THUMB / 2 }]}
+            />
           </>
         ) : null}
       </View>
@@ -104,7 +123,13 @@ const styles = StyleSheet.create({
   track: { height: 6, borderRadius: 3, backgroundColor: COLORS.track },
   fill: { position: 'absolute', height: 6, borderRadius: 3, backgroundColor: COLORS.primary },
   thumb: {
-    position: 'absolute', width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: COLORS.white,
-    borderWidth: 3, borderColor: COLORS.primary, top: (44 - THUMB) / 2,
+    position: 'absolute',
+    width: THUMB,
+    height: THUMB,
+    borderRadius: THUMB / 2,
+    backgroundColor: COLORS.white,
+    borderWidth: 3,
+    borderColor: COLORS.primary,
+    top: (44 - THUMB) / 2,
   },
 });

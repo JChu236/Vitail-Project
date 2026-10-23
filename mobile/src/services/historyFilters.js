@@ -17,7 +17,8 @@ function dateBoundary(value, end) {
   const [, day, month, year] = match.map(Number);
   if (year < 1000 || year > 9999) throw new Error('Enter a valid date.');
   const date = new Date(year, month - 1, day);
-  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) throw new Error('Enter a valid calendar date.');
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day)
+    throw new Error('Enter a valid calendar date.');
   if (end) date.setDate(date.getDate() + 1);
   return date.getTime();
 }
@@ -25,7 +26,8 @@ function dateBoundary(value, end) {
 export function compileHistoryRange(input) {
   const from = dateBoundary(input.from, false);
   const toExclusive = dateBoundary(input.to, true);
-  if (from !== null && toExclusive !== null && from >= toExclusive) throw new Error('Start date must be on or before end date.');
+  if (from !== null && toExclusive !== null && from >= toExclusive)
+    throw new Error('Start date must be on or before end date.');
   const kind = input.kind === 'earned' || input.kind === 'spent' ? input.kind : null;
   const min = Number.isFinite(input.min) ? input.min : 0;
   const max = Number.isFinite(input.max) ? input.max : Infinity;

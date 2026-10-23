@@ -19,7 +19,10 @@ export default function PlacePhoto({ uri, icon = 'cafe-outline', label, style, i
     );
   }
   return (
-    <View style={[styles.base, styles.placeholder, style]} accessibilityLabel={label ? `${label}: no photo yet` : undefined}>
+    <View
+      style={[styles.base, styles.placeholder, style]}
+      accessibilityLabel={label ? `${label}: no photo yet` : undefined}
+    >
       <Ionicons name={icon} size={iconSize} color={COLORS.primary} />
       {label ? <Text style={styles.label}>{label}</Text> : null}
     </View>

@@ -27,10 +27,7 @@ export default function SwipeToConfirm({
   onCompleteRef.current = onComplete;
   const thumbSize = 58;
   const horizontalPadding = 5;
-  const maxSlide = Math.max(
-    trackWidth - thumbSize - horizontalPadding * 2,
-    0
-  );
+  const maxSlide = Math.max(trackWidth - thumbSize - horizontalPadding * 2, 0);
   maxSlideRef.current = maxSlide;
 
   const setCompletionState = (value) => {
@@ -61,7 +58,9 @@ export default function SwipeToConfirm({
       if (finished) {
         // onComplete may return a promise; if it fails, let the user try again.
         Promise.resolve(onCompleteRef.current()).then(
-          (result) => { if (result === false) resetSlider(); },
+          (result) => {
+            if (result === false) resetSlider();
+          },
           () => resetSlider(),
         );
       }
@@ -83,10 +82,7 @@ export default function SwipeToConfirm({
         const slideDistance = maxSlideRef.current;
         if (disabledRef.current || completingRef.current || slideDistance <= 0) return;
 
-        const releasePosition = Math.min(
-          Math.max(gestureState.dx, 0),
-          slideDistance
-        );
+        const releasePosition = Math.min(Math.max(gestureState.dx, 0), slideDistance);
         const threshold = slideDistance * 0.72;
 
         if (releasePosition >= threshold) {
@@ -96,24 +92,18 @@ export default function SwipeToConfirm({
         }
       },
       onPanResponderTerminate: resetSlider,
-    })
+    }),
   ).current;
 
   const handleLayout = (event) => {
     const width = event.nativeEvent.layout.width;
     setTrackWidth(width);
-    maxSlideRef.current = Math.max(
-      width - thumbSize - horizontalPadding * 2,
-      0
-    );
+    maxSlideRef.current = Math.max(width - thumbSize - horizontalPadding * 2, 0);
     slideX.setValue(0);
     setCompletionState(false);
   };
 
-  const progressWidth = Animated.add(
-    slideX,
-    thumbSize + horizontalPadding
-  );
+  const progressWidth = Animated.add(slideX, thumbSize + horizontalPadding);
   const swipeTextColor = slideX.interpolate({
     inputRange: [0, Math.max(maxSlide, 1)],
     outputRange: [COLORS.primary, COLORS.white],
@@ -132,10 +122,7 @@ export default function SwipeToConfirm({
         {completing ? busyLabel : label}
       </Animated.Text>
 
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.swipeProgress, { width: progressWidth }]}
-      />
+      <Animated.View pointerEvents="none" style={[styles.swipeProgress, { width: progressWidth }]} />
 
       <Animated.View
         {...panResponder.panHandlers}

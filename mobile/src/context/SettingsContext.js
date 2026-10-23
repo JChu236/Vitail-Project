@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -10,6 +10,7 @@ import {
   requestNotificationPermission,
 } from '../services/notifications';
 import { hasLocationPermission, requestLocationPermission } from '../services/weather';
+import { useStableActions, useStableValue } from './stableValue';
 
 const SettingsContext = createContext(undefined);
 
@@ -28,9 +29,7 @@ const DEFAULT_PREFS = {
 
 // Every notification type depends on notifications — with notifications off, they're all off too.
 function normalize(prefs) {
-  return prefs.notifications
-    ? prefs
-    : { ...prefs, walkReminders: false, streakAlerts: false, heatWarnings: false };
+  return prefs.notifications ? prefs : { ...prefs, walkReminders: false, streakAlerts: false, heatWarnings: false };
 }
 
 export function SettingsProvider({ children }) {
@@ -50,7 +49,7 @@ export function SettingsProvider({ children }) {
     try {
       const raw = await AsyncStorage.getItem(PREFS_KEY);
       if (raw) saved = { ...DEFAULT_PREFS, ...JSON.parse(raw) };
-    } catch (err) {
+    } catch {
       // If reading fails, we just keep the defaults.
     }
     const notificationsAllowed = await hasNotificationPermission().catch(() => false);
@@ -62,13 +61,15 @@ export function SettingsProvider({ children }) {
     });
   }
 
+  // Check once on start, and again whenever the app comes back to the front.
+  const { reconcile: reconcileLatest } = useStableActions({ reconcile });
   useEffect(() => {
-    reconcile();
+    reconcileLatest();
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') reconcile();
+      if (state === 'active') reconcileLatest();
     });
     return () => sub.remove();
-  }, []);
+  }, [reconcileLatest]);
 
   // Returns false when notifications couldn't be enabled (permission denied or unsupported).
   async function setNotifications(enabled) {
@@ -107,10 +108,15 @@ export function SettingsProvider({ children }) {
     save({ ...prefs, streakHour: hour, streakMinute: minute });
   }
 
-  const value = useMemo(
-    () => ({ prefs, setNotifications, setWalkReminders, setStreakAlerts, setHeatWarnings, setReminderTime, setStreakTime }),
-    [prefs],
-  );
+  const actions = useStableActions({
+    setNotifications,
+    setWalkReminders,
+    setStreakAlerts,
+    setHeatWarnings,
+    setReminderTime,
+    setStreakTime,
+  });
+  const value = useStableValue({ ...actions, prefs });
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
 }

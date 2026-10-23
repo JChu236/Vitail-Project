@@ -33,5 +33,6 @@ test('every platform uses MapLibre with the free OpenFreeMap style, a blue dot a
   const web = await readFile(new URL('../src/components/WalkMap.web.js', import.meta.url), 'utf8');
   assert.match(web, /maplibre-gl/);
   assert.match(web, /dragstart/);
-  for (const source of [native, web]) assert.doesNotMatch(source, /react-native-maps|PROVIDER_GOOGLE|googleMaps|leaflet/i);
+  for (const source of [native, web])
+    assert.doesNotMatch(source, /react-native-maps|PROVIDER_GOOGLE|googleMaps|leaflet/i);
 });

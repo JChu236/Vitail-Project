@@ -4,7 +4,6 @@ import breedsData from '../data/breeds.json';
 import { COLORS } from '../theme/colors';
 import { formStyles } from './FormField';
 
-
 const OTHER_ROW = { id: 'other', name: 'Other / not listed' };
 const SORTED_BREEDS = [...breedsData].sort((a, b) => a.name.localeCompare(b.name));
 
@@ -84,7 +83,10 @@ export default function BreedPicker({ visible, initialValue, onSelect, onClose }
               />
               <Text style={styles.fieldLabel}>Is your dog flat-faced, like a Pug or Bulldog?</Text>
               <View style={styles.chipRow}>
-                {[{ label: 'Yes', value: true }, { label: 'No', value: false }].map((opt) => (
+                {[
+                  { label: 'Yes', value: true },
+                  { label: 'No', value: false },
+                ].map((opt) => (
                   <Pressable
                     key={opt.label}
                     onPress={() => setIsBrachycephalic(opt.value)}
@@ -125,9 +127,7 @@ export default function BreedPicker({ visible, initialValue, onSelect, onClose }
                 autoCorrect={false}
               />
               {query.trim() && matches.length === 0 ? (
-                <Text style={styles.emptyState}>
-                  No breeds match "{query}" — choose Other / not listed below.
-                </Text>
+                <Text style={styles.emptyState}>No breeds match "{query}" — choose Other / not listed below.</Text>
               ) : null}
               <FlatList
                 data={rows}
@@ -139,9 +139,7 @@ export default function BreedPicker({ visible, initialValue, onSelect, onClose }
                     onPress={() => handlePickBreed(item)}
                     accessibilityRole="button"
                   >
-                    <Text style={[styles.rowText, item.id === 'other' && styles.otherRowText]}>
-                      {item.name}
-                    </Text>
+                    <Text style={[styles.rowText, item.id === 'other' && styles.otherRowText]}>{item.name}</Text>
                   </Pressable>
                 )}
               />
@@ -154,7 +152,7 @@ export default function BreedPicker({ visible, initialValue, onSelect, onClose }
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(38,48,56,0.4)', justifyContent: 'flex-end' },
+  backdrop: { flex: 1, backgroundColor: COLORS.backdrop, justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: COLORS.card,
     borderTopLeftRadius: 24,
@@ -180,7 +178,13 @@ const styles = StyleSheet.create({
   emptyState: { color: COLORS.muted, fontSize: 13, marginBottom: 8 },
   row: { paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: COLORS.divider },
   rowText: { color: COLORS.ink, fontSize: 15 },
-  otherRow: { backgroundColor: COLORS.primarySoft, borderRadius: 12, borderBottomWidth: 0, paddingHorizontal: 10, marginTop: 6 },
+  otherRow: {
+    backgroundColor: COLORS.primarySoft,
+    borderRadius: 12,
+    borderBottomWidth: 0,
+    paddingHorizontal: 10,
+    marginTop: 6,
+  },
   otherRowText: { color: COLORS.primary, fontWeight: '800' },
   otherForm: { gap: 12 },
   fieldLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.8 },

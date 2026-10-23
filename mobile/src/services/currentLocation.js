@@ -6,8 +6,10 @@ import * as Location from 'expo-location';
 export async function getCurrentLocation() {
   const fail = (code, message) => Object.assign(new Error(message), { code });
   if (Platform.OS === 'web') {
-    if (!globalThis.isSecureContext || !navigator.geolocation) throw fail('unavailable', 'This browser can’t share your location.');
-    const read = (options) => new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, options));
+    if (!globalThis.isSecureContext || !navigator.geolocation)
+      throw fail('unavailable', 'This browser can’t share your location.');
+    const read = (options) =>
+      new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, options));
     try {
       // A reading up to 10 s old is still current.
       return await read({ enableHighAccuracy: true, maximumAge: 10000, timeout: 8000 });

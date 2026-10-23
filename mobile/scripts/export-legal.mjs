@@ -5,15 +5,28 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 
 const toUrl = (code) => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
 const client = toUrl(await readFile(new URL('../src/config/client.js', import.meta.url), 'utf8'));
-const source = (await readFile(new URL('../src/data/legal.js', import.meta.url), 'utf8')).replace("'../config/client'", JSON.stringify(client));
+const source = (await readFile(new URL('../src/data/legal.js', import.meta.url), 'utf8')).replace(
+  "'../config/client'",
+  JSON.stringify(client),
+);
 const { LEGAL_DOCS, LEGAL_UPDATED } = await import(toUrl(source));
 
 // "Location: while you walk…" → "**Location:** while you walk…"
 const boldLabel = (text) => text.replace(/^([^:.]{2,40}):\s/, '**$1:** ');
 
 function toMarkdown(doc) {
-  const lines = [`# ${doc.title}`, '', `_Last updated ${LEGAL_UPDATED}_`, '', '**Summary**', '',
-    ...doc.summary.map((text) => `- ${text}`), '', doc.intro, ''];
+  const lines = [
+    `# ${doc.title}`,
+    '',
+    `_Last updated ${LEGAL_UPDATED}_`,
+    '',
+    '**Summary**',
+    '',
+    ...doc.summary.map((text) => `- ${text}`),
+    '',
+    doc.intro,
+    '',
+  ];
   doc.sections.forEach((section, index) => {
     lines.push(`## ${index + 1}. ${section.heading}`, '');
     for (const text of section.paragraphs || []) lines.push(text, '');

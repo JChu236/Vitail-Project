@@ -3,16 +3,16 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const math = await readFile(new URL('../src/services/walkMath.js', import.meta.url), 'utf8');
-const source = (await readFile(new URL('../src/services/walkCloudState.js', import.meta.url), 'utf8'))
-  .replace("import { walkingPoints } from './walkMath';", math);
-const {
-  addDistance, changeGoal, journalFromLegacy, limitToRecentDays, mergeWalkState, newDeviceId, validJournal,
-} = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const source = (await readFile(new URL('../src/services/walkCloudState.js', import.meta.url), 'utf8')).replace(
+  "import { walkingPoints } from './walkMath';",
+  math,
+);
+const { addDistance, changeGoal, journalFromLegacy, limitToRecentDays, mergeWalkState, newDeviceId, validJournal } =
+  await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
 const date = '2026-10-21';
-const journal = (deviceId, meters = 0) => addDistance(
-  journalFromLegacy({ days: {}, goalKm: 4, goalHistory: {} }, deviceId), date, meters,
-);
+const journal = (deviceId, meters = 0) =>
+  addDistance(journalFromLegacy({ days: {}, goalKm: 4, goalHistory: {} }, deviceId), date, meters);
 
 test('a retried upload does not count the same walk twice', () => {
   const phone = journal('phoneA', 2500);
@@ -74,14 +74,19 @@ test('a day keeps the goal it had when the walk started', () => {
 });
 
 test('malformed cloud data is ignored instead of breaking totals', () => {
-  const merged = mergeWalkState({ goal: 'x', days: { [date]: { sources: { phoneB: -5, phoneC: 'a' }, legacyMeters: NaN } } },
-    journal('phoneA', 1000));
+  const merged = mergeWalkState(
+    { goal: 'x', days: { [date]: { sources: { phoneB: -5, phoneC: 'a' }, legacyMeters: NaN } } },
+    journal('phoneA', 1000),
+  );
   assert.equal(merged.days[date].meters, 1000);
   assert.equal(merged.goal.km, 4);
 });
 
 test('saved journals are validated before use', () => {
-  const good = journal(newDeviceId(1, () => 0.5), 100);
+  const good = journal(
+    newDeviceId(1, () => 0.5),
+    100,
+  );
   assert.ok(validJournal(good));
   assert.ok(!validJournal({ ...good, deviceId: 'bad id' }));
   assert.ok(!validJournal({ ...good, contributions: { [date]: -1 } }));
@@ -90,8 +95,14 @@ test('saved journals are validated before use', () => {
 });
 
 test('uploads only change today and the 2 days before; older days keep the cloud copy', () => {
-  const cloud = { days: { '2026-10-01': { meters: 5000, walkingPoints: 40 }, '2026-10-20': { meters: 1000, walkingPoints: 8 } }, totalWalkingPoints: 48 };
-  const local = journalFromLegacy({ days: { '2026-10-01': 9000, '2026-09-30': 5000 }, goalKm: 4, goalHistory: {} }, 'phoneA');
+  const cloud = {
+    days: { '2026-10-01': { meters: 5000, walkingPoints: 40 }, '2026-10-20': { meters: 1000, walkingPoints: 8 } },
+    totalWalkingPoints: 48,
+  };
+  const local = journalFromLegacy(
+    { days: { '2026-10-01': 9000, '2026-09-30': 5000 }, goalKm: 4, goalHistory: {} },
+    'phoneA',
+  );
   const merged = mergeWalkState(cloud, addDistance(local, '2026-10-21', 2500));
   const upload = limitToRecentDays(cloud, merged, ['2026-10-21', '2026-10-20', '2026-10-19']);
   assert.deepEqual(upload.days['2026-10-01'], cloud.days['2026-10-01'], 'old cloud day untouched');

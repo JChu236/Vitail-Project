@@ -23,10 +23,16 @@ export default function useWalkthroughDue() {
     let cancelled = false;
     setSeenHere(null);
     AsyncStorage.getItem(localKey(user))
-      .then((value) => { if (!cancelled) setSeenHere(value === '1'); })
-      .catch(() => { if (!cancelled) setSeenHere(false); });
-    return () => { cancelled = true; };
-  }, [user?.uid]);
+      .then((value) => {
+        if (!cancelled) setSeenHere(value === '1');
+      })
+      .catch(() => {
+        if (!cancelled) setSeenHere(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
   if (seenHere === null) return null;
   const seenOnAccount = Number(profile?.walkthroughSeen) >= WALKTHROUGH_VERSION;
   return !seenHere && !seenOnAccount;

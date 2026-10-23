@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -11,13 +11,12 @@ import {
   deleteUser,
   updateProfile,
 } from 'firebase/auth';
-import {
-  collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, serverTimestamp, setDoc,
-} from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth, db } from '../services/firebase';
 import { LEGAL_VERSION } from '../data/legal';
 import { capitalizeFirst } from '../services/names';
+import { useStableActions, useStableValue } from './stableValue';
 
 const AuthContext = createContext(undefined);
 
@@ -35,7 +34,11 @@ const ERROR_MESSAGES = {
 };
 
 // On the account screens the only credential asked for is the user's own password.
-const PASSWORD_ERRORS = { ...ERROR_MESSAGES, 'auth/invalid-credential': 'That password is incorrect.', 'auth/wrong-password': 'That password is incorrect.' };
+const PASSWORD_ERRORS = {
+  ...ERROR_MESSAGES,
+  'auth/invalid-credential': 'That password is incorrect.',
+  'auth/wrong-password': 'That password is incorrect.',
+};
 
 function friendlyAuthError(err) {
   return ERROR_MESSAGES[err?.code] || 'Something went wrong. Please try again.';
@@ -139,9 +142,11 @@ export function AuthProvider({ children }) {
       await deleteDoc(userDoc);
       await deleteUser(current);
     } catch (err) {
-      throw new Error(err?.code === 'auth/network-request-failed' || err?.code === 'unavailable'
-        ? 'Network error — check your connection and try again.'
-        : 'Your account could not be fully deleted. Please try again.');
+      throw new Error(
+        err?.code === 'auth/network-request-failed' || err?.code === 'unavailable'
+          ? 'Network error — check your connection and try again.'
+          : 'Your account could not be fully deleted. Please try again.',
+      );
     }
     // Everything this account kept on the phone (walks, points, claims, photos, dog).
     const keys = await AsyncStorage.getAllKeys().catch(() => []);
@@ -192,14 +197,18 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const value = useMemo(
-    () => ({
-      user, initializing, error, signIn, signUp, signOut, resetPassword, changePassword, deleteAccount,
-      verifyPassword: confirmPassword,
-      profile, profileLoading, needsDogSetup,
-    }),
-    [user, initializing, error, profile, profileLoading, needsDogSetup],
-  );
+  // Same functions every render, and a new value only when something in it changes
+  // (see stableValue.js), so screens using the auth state don't redraw needlessly.
+  const actions = useStableActions({
+    signIn,
+    signUp,
+    signOut,
+    resetPassword,
+    changePassword,
+    deleteAccount,
+    verifyPassword: confirmPassword,
+  });
+  const value = useStableValue({ ...actions, user, initializing, error, profile, profileLoading, needsDogSetup });
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

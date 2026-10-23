@@ -12,8 +12,6 @@ import WalkMap from '../components/WalkMap';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 
-
-
 const RING_SIZE = 108;
 const STROKE = 8;
 // Inset the radius so the stroke and its round end-cap stay fully inside the
@@ -40,8 +38,23 @@ const LOCATION_PROBLEMS = {
 
 export default function MapScreen() {
   const {
-    ready, error, dailyMeters, dailyPoints, isWalking, isPaused, startWalk, stopWalk, resumeWalk,
-    trackingMode, backgroundDenied, isExpoGo, endedWalk, dismissEndedWalk, locationIssue, restoredWalk, dailyGoalKm,
+    ready,
+    error,
+    dailyMeters,
+    dailyPoints,
+    isWalking,
+    isPaused,
+    startWalk,
+    stopWalk,
+    resumeWalk,
+    trackingMode,
+    backgroundDenied,
+    isExpoGo,
+    endedWalk,
+    dismissEndedWalk,
+    locationIssue,
+    restoredWalk,
+    dailyGoalKm,
   } = useWalk();
   // The walk in progress and the live position (they change every second).
   const { session, position } = useWalkLive();
@@ -55,11 +68,17 @@ export default function MapScreen() {
   // Where you are before a walk starts (and whether GPS is good enough to start).
   const live = useLiveLocation(focused && !isWalking);
   const gpsReady = gpsReadyToStart(live.fix);
-  const liveCoords = live.fix?.coords ? { latitude: live.fix.coords.latitude, longitude: live.fix.coords.longitude } : null;
+  const liveCoords = live.fix?.coords
+    ? { latitude: live.fix.coords.latitude, longitude: live.fix.coords.longitude }
+    : null;
   const mapPosition = (isWalking && position) || liveCoords || session.path[session.path.length - 1] || null;
   const [hideExpoGoNote, setHideExpoGoNote] = useState(false);
   const walkingNow = isWalking && !isPaused;
-  const problem = isWalking ? locationIssue : (['denied', 'off', 'unavailable'].includes(live.status) ? live.status : null);
+  const problem = isWalking
+    ? locationIssue
+    : ['denied', 'off', 'unavailable'].includes(live.status)
+      ? live.status
+      : null;
   const pace = walkingNow ? formatPace(session.meters, session.seconds) : '';
   // The ring is today's progress towards the daily goal (full once it's met);
   // the line under it is walked vs goal, and the walked part can go past the goal.
@@ -77,7 +96,7 @@ export default function MapScreen() {
     if (!requested) return;
     navigation.setParams({ startWalk: undefined });
     startRequest.current = Date.now();
-  }, [route.params?.startWalk]);
+  }, [route.params?.startWalk, navigation]);
   useEffect(() => {
     if (!startRequest.current || isWalking || !ready) return;
     if (Date.now() - startRequest.current > 8000) {
@@ -88,7 +107,7 @@ export default function MapScreen() {
     } else if (live.status !== 'locating') {
       startRequest.current = null; // location is there but not accurate (or not allowed): wait
     }
-  }, [live.fix, live.status, gpsReady, isWalking, ready]);
+  }, [live.fix, live.status, gpsReady, isWalking, ready, startWalk]);
 
   function claimReward() {
     dismissEndedWalk();
@@ -100,11 +119,22 @@ export default function MapScreen() {
     else if (isWalking) stopWalk();
     else if (gpsReady) startWalk();
   }
-  const mainLabel = isPaused ? 'Resume Walk' : isWalking ? 'Stop Walk' : !ready ? 'Loading Walks…' : gpsReady ? 'Start Walk' : 'Waiting for GPS…';
+  const mainLabel = isPaused
+    ? 'Resume Walk'
+    : isWalking
+      ? 'Stop Walk'
+      : !ready
+        ? 'Loading Walks…'
+        : gpsReady
+          ? 'Start Walk'
+          : 'Waiting for GPS…';
   const mainDisabled = !ready || (!isWalking && !gpsReady);
-  const gpsHint = isWalking || gpsReady || problem ? '' : live.fix?.coords
-    ? `Waiting for an accurate GPS signal (about ±${Math.round(live.fix.coords.accuracy)} m now). Head outside or near a window.`
-    : 'Finding your location…';
+  const gpsHint =
+    isWalking || gpsReady || problem
+      ? ''
+      : live.fix?.coords
+        ? `Waiting for an accurate GPS signal (about ±${Math.round(live.fix.coords.accuracy)} m now). Head outside or near a window.`
+        : 'Finding your location…';
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -125,7 +155,9 @@ export default function MapScreen() {
             <View style={styles.noticeCopy}>
               <Text style={styles.noticeText}>{isWalking && error ? error : LOCATION_PROBLEMS[problem]}</Text>
               {Platform.OS === 'web' ? (
-                <Text style={styles.noticeHint}>Allow location for this site in your browser settings, then reload.</Text>
+                <Text style={styles.noticeHint}>
+                  Allow location for this site in your browser settings, then reload.
+                </Text>
               ) : (
                 <Pressable onPress={() => Linking.openSettings()} accessibilityRole="button" hitSlop={8}>
                   <Text style={styles.noticeLink}>Open settings</Text>
@@ -140,7 +172,12 @@ export default function MapScreen() {
             <Text style={[styles.noticeText, styles.noticeCopy]}>
               Background tracking is available in the full build of the app. For now, keep Vitail open during your walk.
             </Text>
-            <Pressable onPress={() => setHideExpoGoNote(true)} accessibilityRole="button" accessibilityLabel="Dismiss" hitSlop={10}>
+            <Pressable
+              onPress={() => setHideExpoGoNote(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Dismiss"
+              hitSlop={10}
+            >
               <Ionicons name="close" size={18} color={COLORS.muted} />
             </Pressable>
           </View>
@@ -150,7 +187,8 @@ export default function MapScreen() {
             <Ionicons name="information-circle-outline" size={20} color={COLORS.secondary} />
             <View style={styles.noticeCopy}>
               <Text style={styles.noticeText}>
-                Background location is off, so keep Vitail open during your walk. To keep tracking with the screen locked, allow location “All the time”.
+                Background location is off, so keep Vitail open during your walk. To keep tracking with the screen
+                locked, allow location “All the time”.
               </Text>
               <Pressable onPress={() => Linking.openSettings()} accessibilityRole="button" hitSlop={8}>
                 <Text style={styles.noticeLink}>Open settings</Text>
@@ -171,12 +209,20 @@ export default function MapScreen() {
               viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
             >
               <Circle
-                cx={RING_SIZE / 2} cy={RING_SIZE / 2} r={RADIUS}
-                stroke={COLORS.track} strokeWidth={STROKE} fill="none"
+                cx={RING_SIZE / 2}
+                cy={RING_SIZE / 2}
+                r={RADIUS}
+                stroke={COLORS.track}
+                strokeWidth={STROKE}
+                fill="none"
               />
               <Circle
-                cx={RING_SIZE / 2} cy={RING_SIZE / 2} r={RADIUS}
-                stroke={goalMet ? COLORS.success : COLORS.primary} strokeWidth={STROKE} fill="none"
+                cx={RING_SIZE / 2}
+                cy={RING_SIZE / 2}
+                r={RADIUS}
+                stroke={goalMet ? COLORS.success : COLORS.primary}
+                strokeWidth={STROKE}
+                fill="none"
                 strokeDasharray={CIRCUMFERENCE}
                 strokeDashoffset={dashoffset}
                 strokeLinecap="round"
@@ -196,7 +242,11 @@ export default function MapScreen() {
           <Text style={styles.ringSub} allowFontScaling={false} numberOfLines={1}>
             {(dailyMeters / 1000).toFixed(2)} / {dailyGoalKm.toFixed(2)} km today
           </Text>
-          {pace ? <Text style={styles.pace} accessibilityLabel={`Pace ${pace}`}>Pace {pace}</Text> : null}
+          {pace ? (
+            <Text style={styles.pace} accessibilityLabel={`Pace ${pace}`}>
+              Pace {pace}
+            </Text>
+          ) : null}
 
           <View style={styles.statsRow}>
             <View style={styles.stat}>
@@ -204,22 +254,33 @@ export default function MapScreen() {
               <Text style={styles.statLabel}>Kilometers</Text>
             </View>
             <View style={styles.stat}>
-              <Text style={styles.statValue}>{Math.floor(session.seconds / 60)}:{String(session.seconds % 60).padStart(2, '0')}</Text>
+              <Text style={styles.statValue}>
+                {Math.floor(session.seconds / 60)}:{String(session.seconds % 60).padStart(2, '0')}
+              </Text>
               <Text style={styles.statLabel}>MIN:SEC</Text>
             </View>
             <View style={styles.stat}>
               <Text style={styles.statValue}>
-                {dailyPoints}<Text style={styles.statValueOf}> / 40</Text>
+                {dailyPoints}
+                <Text style={styles.statValueOf}> / 40</Text>
               </Text>
               <Text style={styles.statLabel}>WALKING PTS TODAY</Text>
             </View>
           </View>
         </View>
 
-        {error && !problem ? <Text accessibilityRole="alert" style={styles.caption}>{error}</Text> : null}
+        {error && !problem ? (
+          <Text accessibilityRole="alert" style={styles.caption}>
+            {error}
+          </Text>
+        ) : null}
 
         <Pressable
-          style={({ pressed }) => [styles.button, mainDisabled && styles.buttonDisabled, pressed && styles.buttonPressed]}
+          style={({ pressed }) => [
+            styles.button,
+            mainDisabled && styles.buttonDisabled,
+            pressed && styles.buttonPressed,
+          ]}
           disabled={mainDisabled}
           onPress={onMainButton}
           accessibilityRole="button"
@@ -242,21 +303,26 @@ export default function MapScreen() {
           <View style={styles.prompt} accessibilityRole="alert" accessibilityLiveRegion="polite">
             <View style={styles.promptTop}>
               <View style={[styles.promptIcon, endedWalk.reason === 'too-fast' && styles.promptIconEnded]}>
-                {endedWalk.reason === 'too-fast'
-                  ? <Ionicons name="close" size={22} color={COLORS.primary} />
-                  : <Ionicons name="checkmark" size={20} color={COLORS.successText} />}
+                {endedWalk.reason === 'too-fast' ? (
+                  <Ionicons name="close" size={22} color={COLORS.primary} />
+                ) : (
+                  <Ionicons name="checkmark" size={20} color={COLORS.successText} />
+                )}
               </View>
               <View style={styles.promptCopy}>
-                <Text style={styles.promptTitle}>{endedWalk.reason === 'too-fast' ? 'Walk terminated' : 'Walk complete'}</Text>
+                <Text style={styles.promptTitle}>
+                  {endedWalk.reason === 'too-fast' ? 'Walk terminated' : 'Walk complete'}
+                </Text>
                 {endedWalk.reason === 'too-fast' ? (
-                  <Text style={styles.promptReason}>
-                    Moving too fast to be walking. Your walk so far is saved.
-                  </Text>
+                  <Text style={styles.promptReason}>Moving too fast to be walking. Your walk so far is saved.</Text>
                 ) : null}
                 <Text style={styles.promptText}>
-                  {(endedWalk.meters / 1000).toFixed(2)} km · {Math.floor(endedWalk.seconds / 60)}:{String(endedWalk.seconds % 60).padStart(2, '0')}
+                  {(endedWalk.meters / 1000).toFixed(2)} km · {Math.floor(endedWalk.seconds / 60)}:
+                  {String(endedWalk.seconds % 60).padStart(2, '0')}
                 </Text>
-                <Text style={styles.promptPoints}>+{endedWalk.points} {endedWalk.points === 1 ? 'pt' : 'pts'} earned</Text>
+                <Text style={styles.promptPoints}>
+                  +{endedWalk.points} {endedWalk.points === 1 ? 'pt' : 'pts'} earned
+                </Text>
                 <Text style={styles.promptQuestion}>Would you like to claim a reward?</Text>
               </View>
             </View>
@@ -289,28 +355,80 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center' },
   title: { flex: 1, color: COLORS.ink, fontSize: 24, fontWeight: '800' },
   mapCard: {
-    borderRadius: 22, overflow: 'hidden', backgroundColor: COLORS.track,
-    shadowColor: COLORS.shadow, shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
+    borderRadius: 22,
+    overflow: 'hidden',
+    backgroundColor: COLORS.track,
+    shadowColor: COLORS.shadow,
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
   },
   trackerCard: {
-    backgroundColor: COLORS.white, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center',
-    shadowColor: COLORS.shadow, shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
+    backgroundColor: COLORS.white,
+    borderRadius: 22,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    shadowColor: COLORS.shadow,
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
   },
   ringWrap: { width: RING_SIZE, height: RING_SIZE, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
   ringCenter: { width: RING_INNER, height: RING_INNER, alignItems: 'center', justifyContent: 'center' },
-  ringPercent: { color: COLORS.ink, fontSize: 22, lineHeight: 27, fontWeight: '800', includeFontPadding: false, textAlign: 'center' },
-  ringLabel: { color: COLORS.muted, fontSize: 10, lineHeight: 13, fontWeight: '700', letterSpacing: 1.2, marginTop: 2, includeFontPadding: false, textAlign: 'center' },
-  ringSub: { color: COLORS.primary, fontSize: 13, lineHeight: 17, fontWeight: '700', includeFontPadding: false, textAlign: 'center', marginBottom: 10 },
+  ringPercent: {
+    color: COLORS.ink,
+    fontSize: 22,
+    lineHeight: 27,
+    fontWeight: '800',
+    includeFontPadding: false,
+    textAlign: 'center',
+  },
+  ringLabel: {
+    color: COLORS.muted,
+    fontSize: 10,
+    lineHeight: 13,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    marginTop: 2,
+    includeFontPadding: false,
+    textAlign: 'center',
+  },
+  ringSub: {
+    color: COLORS.primary,
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: '700',
+    includeFontPadding: false,
+    textAlign: 'center',
+    marginBottom: 10,
+  },
   statsRow: { flexDirection: 'row', justifyContent: 'space-around', alignSelf: 'stretch' },
   // Equal thirds, so a longer label wraps instead of pushing MIN:SEC off centre.
   stat: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
   statValue: { color: COLORS.ink, fontSize: 21, fontWeight: '800' },
   statValueAccent: { color: COLORS.primary },
   statValueOf: { color: COLORS.muted, fontSize: 13, fontWeight: '700' },
-  statLabel: { color: COLORS.muted, fontSize: 10, fontWeight: '700', letterSpacing: 0.8, marginTop: 2, textAlign: 'center' },
+  statLabel: {
+    color: COLORS.muted,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    marginTop: 2,
+    textAlign: 'center',
+  },
   caption: { color: COLORS.muted, fontSize: 14, textAlign: 'center' },
   pace: { color: COLORS.ink, fontSize: 13, fontWeight: '800', marginTop: -6, marginBottom: 8 },
-  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: COLORS.card, borderRadius: 16, padding: 14 },
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    backgroundColor: COLORS.card,
+    borderRadius: 16,
+    padding: 14,
+  },
   noticeCopy: { flex: 1, gap: 4 },
   noticeText: { color: COLORS.ink, fontSize: 14, lineHeight: 20 },
   noticeHint: { color: COLORS.muted, fontSize: 12, lineHeight: 17 },
@@ -319,20 +437,44 @@ const styles = StyleSheet.create({
   buttonDisabled: { opacity: 0.55 },
   promptReason: { color: COLORS.ink, fontSize: 13, lineHeight: 18, marginTop: 4 },
   button: {
-    minHeight: 52, borderRadius: 18, backgroundColor: COLORS.primary,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    shadowColor: COLORS.primary, shadowOpacity: 0.24, shadowRadius: 8, shadowOffset: { width: 0, height: 5 }, elevation: 4,
+    minHeight: 52,
+    borderRadius: 18,
+    backgroundColor: COLORS.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: COLORS.primary,
+    shadowOpacity: 0.24,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 4,
   },
   buttonPressed: { opacity: 0.86, transform: [{ scale: 0.99 }] },
   buttonIcon: { marginRight: 9 },
   buttonText: { color: COLORS.white, fontSize: 17, fontWeight: '800' },
   promptWrap: { position: 'absolute', left: 16, right: 16, bottom: 16 },
   prompt: {
-    backgroundColor: COLORS.card, borderRadius: 22, padding: 16, gap: 14, borderWidth: 1, borderColor: COLORS.border,
-    shadowColor: COLORS.shadow, shadowOpacity: 0.22, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8,
+    backgroundColor: COLORS.card,
+    borderRadius: 22,
+    padding: 16,
+    gap: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    shadowColor: COLORS.shadow,
+    shadowOpacity: 0.22,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
   },
   promptTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  promptIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.successSoft, alignItems: 'center', justifyContent: 'center' },
+  promptIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: COLORS.successSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   promptIconEnded: { backgroundColor: COLORS.primarySoft },
   promptCopy: { flex: 1 },
   promptTitle: { color: COLORS.ink, fontSize: 17, fontWeight: '800' },

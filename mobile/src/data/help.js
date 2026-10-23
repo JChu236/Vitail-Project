@@ -11,7 +11,7 @@ export const HELP_CONTACT = CLIENT.contactEmail;
 
 export function helpTopics() {
   const [week, month] = STREAK_BONUSES;
-  const maxWalkPoints = Math.floor(DAILY_CAP_METERS * 8 / 1000);
+  const maxWalkPoints = Math.floor((DAILY_CAP_METERS * 8) / 1000);
   const vet = CHECKIN_TYPES.vet_check;
   const council = CHECKIN_TYPES.council_registration;
   return [
@@ -39,7 +39,7 @@ export function helpTopics() {
         },
         {
           q: "Why won't my walk start, or why is my distance lower than expected?",
-          a: "A walk starts once your phone has an accurate GPS reading, so it can track the first part properly. During a walk, readings that are inaccurate or jump too far are left out, so distance can be a little lower than your real walk. It works best outdoors with location set to precise.",
+          a: 'A walk starts once your phone has an accurate GPS reading, so it can track the first part properly. During a walk, readings that are inaccurate or jump too far are left out, so distance can be a little lower than your real walk. It works best outdoors with location set to precise.',
         },
         {
           q: 'Why did my walk end by itself?',
@@ -123,7 +123,7 @@ export function helpTopics() {
         },
         {
           q: 'I forgot my password',
-          a: 'On the log in screen, tap Forgot password? and we\'ll email you a link to choose a new one. Check your spam folder if it doesn\'t arrive.',
+          a: "On the log in screen, tap Forgot password? and we'll email you a link to choose a new one. Check your spam folder if it doesn't arrive.",
         },
         {
           q: 'How do I delete my account?',
@@ -131,7 +131,7 @@ export function helpTopics() {
         },
         {
           q: 'What do you do with my location?',
-          a: 'Location is used to track walks, check you in at places and confirm you\'re at a venue when you claim a reward. See the Privacy Policy for everything we collect and why.',
+          a: "Location is used to track walks, check you in at places and confirm you're at a venue when you claim a reward. See the Privacy Policy for everything we collect and why.",
         },
       ],
     },

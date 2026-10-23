@@ -13,5 +13,5 @@ export const MAX_DOG_NAME = 30;
 export function nameFontSize(name, size, fits, min) {
   const length = typeof name === 'string' ? name.trim().length : 0;
   if (length <= fits) return size;
-  return Math.max(min, Math.floor(size * fits / length));
+  return Math.max(min, Math.floor((size * fits) / length));
 }

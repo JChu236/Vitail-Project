@@ -2,14 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useWalk } from '../context/WalkContext';
 import { useDogProfile } from '../context/DogProfileContext';
 import { useRewards } from '../context/RewardContext';
-import {
-  Pressable,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import DailyGoalSlider from '../components/DailyGoalSlider';
 import DogAvatarButton from '../components/DogAvatarButton';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,8 +17,6 @@ const SYNC_MESSAGES = {
   synced: 'Saved to your account.',
   error: 'Can’t reach the cloud. Walks are saved on this device and will upload automatically.',
 };
-
-
 
 function ProgressBar({ value, color = COLORS.primary }) {
   const percentage = `${Math.min(Math.max(value, 0), 1) * 100}%`;
@@ -48,10 +39,25 @@ function greetingSize(name) {
 
 export default function HomeScreen({ navigation }) {
   const {
-    dailyMeters, dailyPoints, startWalk, isWalking, ready, error, streak, todayActive,
-    dailyGoalKm: dailyGoal, setDailyGoalKm, goalLocked, syncStatus, syncNow,
-    dailyActivityPoints, dailyVerificationPoints, dailyGoalPoints, dailyCheckInPoints,
-    dailyStreakBonusPoints, streakMessage, checkins,
+    dailyMeters,
+    dailyPoints,
+    isWalking,
+    ready,
+    error,
+    streak,
+    todayActive,
+    dailyGoalKm: dailyGoal,
+    setDailyGoalKm,
+    goalLocked,
+    syncStatus,
+    syncNow,
+    dailyActivityPoints,
+    dailyVerificationPoints,
+    dailyGoalPoints,
+    dailyCheckInPoints,
+    dailyStreakBonusPoints,
+    streakMessage,
+    checkins,
   } = useWalk();
   const pendingCheckins = checkins.filter((c) => c.status === 'pending').length;
   const { dog } = useDogProfile();
@@ -60,21 +66,20 @@ export default function HomeScreen({ navigation }) {
   const [editingGoal, setEditingGoal] = useState(false);
   const [goalDraft, setGoalDraft] = useState(dailyGoal);
 
-  const goalTraits = {
-    breedId: dog.breedId,
-    isBrachycephalic: dog.breedId === 'other' ? dog.isBrachycephalic : undefined,
-    ageMonths: dog.ageMonths,
-    weightKg: dog.weightKg,
-    exerciseLevel: dog.exerciseLevel,
-  };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const suggestion = useMemo(() => suggestWalkGoal(goalTraits), [
-    dog.breedId, dog.isBrachycephalic, dog.ageMonths, dog.weightKg, dog.exerciseLevel,
-  ]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const goalRange = useMemo(() => suggestWalkGoalRange(goalTraits), [
-    dog.breedId, dog.isBrachycephalic, dog.ageMonths, dog.weightKg, dog.exerciseLevel,
-  ]);
+  // The dog's traits for the goal suggestion, worked out again only when one changes.
+  const { breedId, isBrachycephalic, ageMonths, weightKg, exerciseLevel } = dog;
+  const goalTraits = useMemo(
+    () => ({
+      breedId,
+      isBrachycephalic: breedId === 'other' ? isBrachycephalic : undefined,
+      ageMonths,
+      weightKg,
+      exerciseLevel,
+    }),
+    [breedId, isBrachycephalic, ageMonths, weightKg, exerciseLevel],
+  );
+  const suggestion = useMemo(() => suggestWalkGoal(goalTraits), [goalTraits]);
+  const goalRange = useMemo(() => suggestWalkGoalRange(goalTraits), [goalTraits]);
 
   // Tapping the lock (or edit, if it just got locked) explains why it can't change.
   const [goalLockedNote, setGoalLockedNote] = useState(false);
@@ -87,7 +92,10 @@ export default function HomeScreen({ navigation }) {
   useEffect(() => () => clearTimeout(lockedNoteTimer.current), []);
 
   function startEditingGoal() {
-    if (goalLocked) { showGoalLockedNote(); return; }
+    if (goalLocked) {
+      showGoalLockedNote();
+      return;
+    }
     setGoalDraft(Math.min(goalRange.max, Math.max(goalRange.min, dailyGoal)));
     setEditingGoal(true);
   }
@@ -130,9 +138,7 @@ export default function HomeScreen({ navigation }) {
           </View>
           <ProgressBar value={walkingProgress} />
           <View style={styles.progressMeta}>
-            <Text style={styles.walkMeta}>
-              {Math.floor(dailyMeters).toLocaleString()} / 5,000 m earning cap
-            </Text>
+            <Text style={styles.walkMeta}>{Math.floor(dailyMeters).toLocaleString()} / 5,000 m earning cap</Text>
             <View style={styles.pointsPill}>
               <Text style={styles.pointsPillText}>+{dailyPoints} pts</Text>
             </View>
@@ -147,9 +153,15 @@ export default function HomeScreen({ navigation }) {
             accessibilityLabel="Start Walk"
           >
             <Ionicons name="paw" size={20} color={COLORS.white} style={styles.startIcon} />
-            <Text style={styles.startButtonText}>{isWalking ? 'View Walk' : ready ? 'Start Walk' : 'Loading Walks…'}</Text>
+            <Text style={styles.startButtonText}>
+              {isWalking ? 'View Walk' : ready ? 'Start Walk' : 'Loading Walks…'}
+            </Text>
           </Pressable>
-          {error ? <Text accessibilityRole="alert" style={styles.helperText}>{error}</Text> : null}
+          {error ? (
+            <Text accessibilityRole="alert" style={styles.helperText}>
+              {error}
+            </Text>
+          ) : null}
         </View>
 
         <View style={styles.sectionCard}>
@@ -225,12 +237,16 @@ export default function HomeScreen({ navigation }) {
             <>
               <ProgressBar value={goalProgress} color={goalComplete ? COLORS.success : COLORS.primary} />
               <Text style={styles.helperText}>
-                {goalLocked ? 'Goal met: +20 pts. You can change your goal again tomorrow.' : 'Hit your goal for +20 pts'}
+                {goalLocked
+                  ? 'Goal met: +20 pts. You can change your goal again tomorrow.'
+                  : 'Hit your goal for +20 pts'}
               </Text>
               {goalLockedNote ? (
                 <View style={styles.lockedNote} accessibilityRole="alert" accessibilityLiveRegion="polite">
                   <Ionicons name="lock-closed" size={16} color={COLORS.secondary} />
-                  <Text style={styles.lockedNoteText}>You've hit today's goal, so it's locked for the rest of the day. You can change it again tomorrow.</Text>
+                  <Text style={styles.lockedNoteText}>
+                    You've hit today's goal, so it's locked for the rest of the day. You can change it again tomorrow.
+                  </Text>
                 </View>
               ) : null}
             </>
@@ -240,7 +256,11 @@ export default function HomeScreen({ navigation }) {
         {/* Lights up once today's goal is met. */}
         <View style={[styles.streakCard, todayActive && styles.streakCardHit]}>
           <View style={[styles.flameCircle, todayActive && styles.flameCircleHit]}>
-            <Ionicons name={todayActive ? 'flame' : 'flame-outline'} size={todayActive ? 28 : 30} color={todayActive ? COLORS.white : COLORS.primary} />
+            <Ionicons
+              name={todayActive ? 'flame' : 'flame-outline'}
+              size={todayActive ? 28 : 30}
+              color={todayActive ? COLORS.white : COLORS.primary}
+            />
           </View>
           <View style={styles.streakCopy}>
             <Text style={[styles.streakTitle, todayActive && styles.streakTitleHit]}>{streak}-day streak</Text>
@@ -266,7 +286,8 @@ export default function HomeScreen({ navigation }) {
             <Text style={styles.pointsLabel}>POINTS BALANCE</Text>
             <Text style={styles.totalPoints}>{balance.toLocaleString()} pts</Text>
             <Text style={styles.todayPointsLine}>
-              +{dailyActivityPoints + dailyVerificationPoints + dailyStreakBonusPoints} today{heldPoints ? ` · ${heldPoints} on hold` : ''}
+              +{dailyActivityPoints + dailyVerificationPoints + dailyStreakBonusPoints} today
+              {heldPoints ? ` · ${heldPoints} on hold` : ''}
             </Text>
           </View>
           {/* Makes it obvious the card opens the rewards (same as History's balance card). */}
@@ -275,7 +296,9 @@ export default function HomeScreen({ navigation }) {
           </View>
         </Pressable>
         <View style={styles.syncRow}>
-          <Text style={styles.syncText} accessibilityLiveRegion="polite">{SYNC_MESSAGES[syncStatus]}</Text>
+          <Text style={styles.syncText} accessibilityLiveRegion="polite">
+            {SYNC_MESSAGES[syncStatus]}
+          </Text>
           {syncStatus === 'error' ? (
             <Pressable onPress={syncNow} accessibilityRole="button" hitSlop={8}>
               <Text style={styles.syncRetry}>Retry</Text>
@@ -330,7 +353,9 @@ export default function HomeScreen({ navigation }) {
             <View style={styles.activityCopy}>
               <Text style={styles.activityTitle}>Daily Goal</Text>
               <Text style={styles.activityCaption}>
-                {goalComplete ? 'Goal complete' : `${walkedKm.toFixed(2)} / ${Number(dailyGoal.toFixed(2))} km · +20 pts when done`}
+                {goalComplete
+                  ? 'Goal complete'
+                  : `${walkedKm.toFixed(2)} / ${Number(dailyGoal.toFixed(2))} km · +20 pts when done`}
               </Text>
             </View>
             <Text style={[styles.activityPoints, !dailyGoalPoints && styles.activityPending]}>
@@ -361,7 +386,18 @@ const styles = StyleSheet.create({
   greetingCopy: { flex: 1 },
   greeting: { color: COLORS.ink, fontSize: 28, fontWeight: '800', lineHeight: 34 },
   dogName: { color: COLORS.primary },
-  walkCard: { overflow: 'hidden', backgroundColor: COLORS.card, borderRadius: 28, padding: 22, paddingTop: 24, shadowColor: COLORS.shadow, shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
+  walkCard: {
+    overflow: 'hidden',
+    backgroundColor: COLORS.card,
+    borderRadius: 28,
+    padding: 22,
+    paddingTop: 24,
+    shadowColor: COLORS.shadow,
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
+  },
   cardLabel: { color: COLORS.primary, fontSize: 13, fontWeight: '800', letterSpacing: 1.2 },
   distanceRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 3, marginBottom: 12 },
   distance: { color: COLORS.ink, fontSize: 48, fontWeight: '800', letterSpacing: -1.5 },
@@ -372,7 +408,20 @@ const styles = StyleSheet.create({
   walkMeta: { flex: 1, color: COLORS.muted, fontSize: 13 },
   pointsPill: { backgroundColor: COLORS.primarySoft, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
   pointsPillText: { color: COLORS.primary, fontSize: 13, fontWeight: '800' },
-  startButton: { minHeight: 58, borderRadius: 20, backgroundColor: COLORS.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 20, shadowColor: COLORS.primary, shadowOpacity: 0.24, shadowRadius: 8, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
+  startButton: {
+    minHeight: 58,
+    borderRadius: 20,
+    backgroundColor: COLORS.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 20,
+    shadowColor: COLORS.primary,
+    shadowOpacity: 0.24,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 4,
+  },
   startButtonPressed: { opacity: 0.86, transform: [{ scale: 0.99 }] },
   startIcon: { marginRight: 9 },
   startButtonText: { color: COLORS.white, fontSize: 18, fontWeight: '800' },
@@ -383,14 +432,38 @@ const styles = StyleSheet.create({
   goalValue: { color: COLORS.ink, fontSize: 24, fontWeight: '800', marginTop: 3 },
   goalTotal: { color: COLORS.muted, fontSize: 15, fontWeight: '600' },
   goalHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  goalBadge: { backgroundColor: COLORS.primarySoft, borderRadius: 16, paddingHorizontal: 11, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  goalBadge: {
+    backgroundColor: COLORS.primarySoft,
+    borderRadius: 16,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   goalBadgeComplete: { backgroundColor: COLORS.successSoft },
   goalBadgeText: { color: COLORS.primary, fontSize: 12, fontWeight: '800' },
   goalBadgeTextComplete: { color: COLORS.successText },
   goalSliderWrap: { marginTop: 4, marginBottom: 2 },
-  editPill: { backgroundColor: COLORS.primarySoft, borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  editPill: {
+    backgroundColor: COLORS.primarySoft,
+    borderRadius: 16,
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   lockedPill: { backgroundColor: COLORS.successSoft },
-  lockedNote: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 10, backgroundColor: COLORS.secondarySoft, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  lockedNote: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'flex-start',
+    marginTop: 10,
+    backgroundColor: COLORS.secondarySoft,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
   lockedNoteText: { flex: 1, color: COLORS.ink, fontSize: 13, lineHeight: 18 },
   editActions: { flexDirection: 'row', gap: 8 },
   ghostBtn: { borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7, backgroundColor: COLORS.sand },
@@ -399,20 +472,49 @@ const styles = StyleSheet.create({
   primaryBtnText: { color: COLORS.white, fontSize: 13, fontWeight: '800' },
   pressed: { opacity: 0.75 },
   helperText: { color: COLORS.muted, fontSize: 12, marginTop: 9 },
-  pointsCard: { backgroundColor: COLORS.primary, borderRadius: 22, paddingHorizontal: 20, paddingVertical: 18, flexDirection: 'row', alignItems: 'center' },
+  pointsCard: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 22,
+    paddingHorizontal: 20,
+    paddingVertical: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   pointsCardPressed: { opacity: 0.9 },
   pointsLabel: { color: COLORS.primarySoft, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 },
   totalPoints: { color: COLORS.white, fontSize: 29, fontWeight: '800', marginTop: 2 },
-  checkinCard: { backgroundColor: COLORS.card, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  checkinCard: {
+    backgroundColor: COLORS.card,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   checkinPoints: { color: COLORS.primary, fontSize: 13, fontWeight: '800', marginRight: 2 },
   syncRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -8, paddingHorizontal: 4 },
   syncText: { flex: 1, color: COLORS.muted, fontSize: 12 },
   syncRetry: { color: COLORS.primary, fontSize: 12, fontWeight: '800' },
   todayPointsLine: { color: COLORS.primarySoft, fontSize: 13, fontWeight: '700', marginTop: 2 },
-  redeemButton: { marginLeft: 'auto', minHeight: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 22, backgroundColor: COLORS.white },
+  redeemButton: {
+    marginLeft: 'auto',
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+    borderRadius: 22,
+    backgroundColor: COLORS.white,
+  },
   redeemText: { color: COLORS.primary, fontSize: 15, fontWeight: '800' },
   activityRow: { flexDirection: 'row', alignItems: 'center', marginTop: 15 },
-  activityIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: 11 },
+  activityIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 11,
+  },
   activityIconPrimary: { backgroundColor: COLORS.primarySoft },
   activityIconSecondary: { backgroundColor: COLORS.secondarySoft },
   activityCopy: { flex: 1 },
@@ -421,14 +523,32 @@ const styles = StyleSheet.create({
   activityPoints: { color: COLORS.secondary, fontSize: 13, fontWeight: '800' },
   activityPending: { color: COLORS.primary },
   divider: { height: 1, backgroundColor: COLORS.divider, marginTop: 15, marginLeft: 51 },
-  streakCard: { borderRadius: 26, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, paddingVertical: 20, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center' },
+  streakCard: {
+    borderRadius: 26,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingVertical: 20,
+    paddingHorizontal: 22,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   flameCircle: { width: 36, alignItems: 'center', justifyContent: 'center' },
   // Hit today: a soft copper tint (the points card below is the bold one).
   streakCardHit: { backgroundColor: COLORS.primarySoft, borderColor: COLORS.primaryBorder },
   flameCircleHit: { width: 46, height: 46, borderRadius: 23, backgroundColor: COLORS.primary },
   streakTitleHit: { color: COLORS.ink },
   streakCaptionHit: { color: COLORS.primary, fontWeight: '700' },
-  streakTodayPill: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: COLORS.card, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, marginLeft: 8 },
+  streakTodayPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: COLORS.card,
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    marginLeft: 8,
+  },
   streakTodayText: { color: COLORS.primary, fontSize: 12, fontWeight: '800' },
   streakCopy: { marginLeft: 16, flex: 1 },
   streakTitle: { color: COLORS.ink, fontSize: 18, fontWeight: '800' },

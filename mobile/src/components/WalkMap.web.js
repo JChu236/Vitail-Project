@@ -28,14 +28,22 @@ export default function WalkMap({ position, path = [], active = false, height = 
       if (cancelled || !holder.current) return;
       const start = latest.current.position || DEFAULT_CENTER;
       instance = new maplibregl.Map({
-        container: holder.current, style: MAP_STYLE_URL, center: lngLat(start),
-        zoom: latest.current.position ? FOLLOW_ZOOM : 12, attributionControl: { compact: true },
+        container: holder.current,
+        style: MAP_STYLE_URL,
+        center: lngLat(start),
+        zoom: latest.current.position ? FOLLOW_ZOOM : 12,
+        attributionControl: { compact: true },
       });
       map.current = instance;
       const el = document.createElement('div');
       Object.assign(el.style, {
-        width: '18px', height: '18px', borderRadius: '50%', background: COLORS.secondary,
-        border: '3px solid #FFFFFF', boxShadow: '0 1px 6px rgba(15, 76, 129, 0.5)', display: 'none',
+        width: '18px',
+        height: '18px',
+        borderRadius: '50%',
+        background: COLORS.secondary,
+        border: `3px solid ${COLORS.white}`,
+        boxShadow: `0 1px 6px ${COLORS.dotShadow}`,
+        display: 'none',
       });
       el.setAttribute('data-testid', 'walk-map-dot');
       // The location may already be known by the time the map is ready.
@@ -46,7 +54,9 @@ export default function WalkMap({ position, path = [], active = false, height = 
         const { path: route, active: walking, position: here } = latest.current;
         instance.addSource('walk-route', { type: 'geojson', data: routeFeature(route, walking ? here : null) });
         instance.addLayer({
-          id: 'walk-route-line', type: 'line', source: 'walk-route',
+          id: 'walk-route-line',
+          type: 'line',
+          source: 'walk-route',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: { 'line-color': COLORS.primary, 'line-width': 5 },
         });
@@ -54,29 +64,45 @@ export default function WalkMap({ position, path = [], active = false, height = 
         instance.resize();
       });
     });
-    return () => { cancelled = true; instance?.remove(); map.current = null; loaded.current = false; };
+    return () => {
+      cancelled = true;
+      instance?.remove();
+      map.current = null;
+      loaded.current = false;
+    };
   }, []);
+
+  // Re-run on new coordinates, not on every new position object.
+  const latitude = position?.latitude;
+  const longitude = position?.longitude;
 
   // Move the dot, and follow it unless the user has dragged the map away.
   const zoomedIn = useRef(false);
   useEffect(() => {
-    if (!position || !map.current || !dot.current) return;
-    dot.current.setLngLat(lngLat(position));
+    if (latitude == null || !map.current || !dot.current) return;
+    dot.current.setLngLat(lngLat({ latitude, longitude }));
     dot.current.getElement().style.display = 'block';
     if (followingRef.current) {
-      map.current.easeTo({ center: lngLat(position), ...(zoomedIn.current ? {} : { zoom: FOLLOW_ZOOM }), duration: zoomedIn.current ? 600 : 0 });
+      map.current.easeTo({
+        center: lngLat({ latitude, longitude }),
+        ...(zoomedIn.current ? {} : { zoom: FOLLOW_ZOOM }),
+        duration: zoomedIn.current ? 600 : 0,
+      });
       zoomedIn.current = true;
     }
-  }, [position?.latitude, position?.longitude, following]);
+  }, [latitude, longitude, following]);
 
   // Update the route line (it ends at the dot during a walk; the dot is an
   // element above the map, so it's always drawn over the line).
   useEffect(() => {
-    if (loaded.current) map.current?.getSource('walk-route')?.setData(routeFeature(path, active ? position : null));
-  }, [path, active, position?.latitude, position?.longitude]);
+    const end = active && latitude != null ? { latitude, longitude } : null;
+    if (loaded.current) map.current?.getSource('walk-route')?.setData(routeFeature(path, end));
+  }, [path, active, latitude, longitude]);
 
   // Each new walk starts following again.
-  useEffect(() => { if (active) setFollowing(true); }, [active]);
+  useEffect(() => {
+    if (active) setFollowing(true);
+  }, [active]);
 
   function recenter() {
     setFollowing(true);
@@ -90,11 +116,20 @@ export default function WalkMap({ position, path = [], active = false, height = 
       <Pressable
         onPress={recenter}
         disabled={!position}
-        style={({ pressed }) => [styles.recenter, following && styles.recenterOn, !position && styles.disabled, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.recenter,
+          following && styles.recenterOn,
+          !position && styles.disabled,
+          pressed && styles.pressed,
+        ]}
         accessibilityRole="button"
         accessibilityLabel={following ? 'Following your location' : 'Recenter map on your location'}
       >
-        <Ionicons name={following ? 'navigate' : 'navigate-outline'} size={22} color={following ? COLORS.white : COLORS.primary} />
+        <Ionicons
+          name={following ? 'navigate' : 'navigate-outline'}
+          size={22}
+          color={following ? COLORS.white : COLORS.primary}
+        />
       </Pressable>
     </View>
   );
@@ -104,9 +139,16 @@ const styles = StyleSheet.create({
   container: { overflow: 'hidden', borderRadius: 22, backgroundColor: COLORS.track },
   holder: { width: '100%', height: '100%' },
   recenter: {
-    position: 'absolute', right: 12, bottom: 12, width: 46, height: 46, borderRadius: 15,
-    alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white,
-    boxShadow: '0 2px 6px rgba(38, 50, 56, 0.18)',
+    position: 'absolute',
+    right: 12,
+    bottom: 12,
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.white,
+    boxShadow: `0 2px 6px ${COLORS.softShadow}`,
   },
   recenterOn: { backgroundColor: COLORS.primary },
   disabled: { opacity: 0.45 },

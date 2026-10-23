@@ -28,11 +28,19 @@ import FormField, { formStyles } from '../components/FormField';
 import CloseButton from '../components/CloseButton';
 import PhotoButton from '../components/PhotoButton';
 
-
 // --- Screen ---
 
 export default function DogProfileScreen({ navigation, route }) {
-  const { dog, saveDog, photoUri, setPhotoUri, loading: loadingProfile, microchip, submitMicrochip, removeMicrochip } = useDogProfile();
+  const {
+    dog,
+    saveDog,
+    photoUri,
+    setPhotoUri,
+    loading: loadingProfile,
+    microchip,
+    submitMicrochip,
+    removeMicrochip,
+  } = useDogProfile();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(dog);
   const [saving, setSaving] = useState(false);
@@ -48,14 +56,18 @@ export default function DogProfileScreen({ navigation, route }) {
     if (!route?.params?.editMicrochip || loadingProfile) return;
     startEditing();
     navigation.setParams({ editMicrochip: undefined });
+    // Only when the request arrives (or the profile finishes loading); startEditing is a new
+    // function every render and would otherwise re-run this each time.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
   }, [route?.params?.editMicrochip, loadingProfile]);
 
   const traits = useMemo(
-    () => resolveBreedTraits({
-      breedId: dog.breedId,
-      weightKg: dog.weightKg,
-      isBrachycephalic: dog.breedId === 'other' ? dog.isBrachycephalic : undefined,
-    }),
+    () =>
+      resolveBreedTraits({
+        breedId: dog.breedId,
+        weightKg: dog.weightKg,
+        isBrachycephalic: dog.breedId === 'other' ? dog.isBrachycephalic : undefined,
+      }),
     [dog.breedId, dog.weightKg, dog.isBrachycephalic],
   );
   const energy = useMemo(() => {
@@ -98,7 +110,9 @@ export default function DogProfileScreen({ navigation, route }) {
     const replacing = !chipLocked && chip && chip !== microchip.number;
     const removing = !chipLocked && !chip && !!microchip.number;
     if (pendingChip && (replacing || removing) && !chipConfirmed) {
-      setChipConfirm(replacing ? { kind: 'replace', from: microchip.number, to: chip } : { kind: 'remove', from: microchip.number });
+      setChipConfirm(
+        replacing ? { kind: 'replace', from: microchip.number, to: chip } : { kind: 'remove', from: microchip.number },
+      );
       return;
     }
     if (replacing || removing) {
@@ -126,7 +140,7 @@ export default function DogProfileScreen({ navigation, route }) {
     setSaving(true);
     try {
       await saveDog(next);
-    } catch (err) {
+    } catch {
       Alert.alert(
         'Could not save',
         'Your changes are shown here but were not saved to your account. Check your connection and try again.',
@@ -173,7 +187,7 @@ export default function DogProfileScreen({ navigation, route }) {
 
           <Text style={[styles.name, { fontSize: nameFontSize(dog.name, 26, 16, 17) }]}>{dog.name}</Text>
           <Text style={styles.breed}>
-            {dog.breedId === 'other' ? (dog.customBreedName || 'Other / not listed') : dog.breedName}
+            {dog.breedId === 'other' ? dog.customBreedName || 'Other / not listed' : dog.breedName}
           </Text>
           <Text style={styles.photoHint}>Tap the photo to change it (stays on this device)</Text>
           {photoUri ? (
@@ -238,15 +252,18 @@ export default function DogProfileScreen({ navigation, route }) {
                 <Pressable style={formStyles.input} onPress={() => setPickerVisible(true)} accessibilityRole="button">
                   <Text style={{ color: draft.breedId ? COLORS.ink : COLORS.muted, fontSize: 15 }}>
                     {draft.breedId === 'other'
-                      ? (draft.customBreedName || 'Other / not listed')
-                      : (draft.breedName || 'Select a breed')}
+                      ? draft.customBreedName || 'Other / not listed'
+                      : draft.breedName || 'Select a breed'}
                   </Text>
                 </Pressable>
               </FormField>
               <FormField label="Birthday">
                 <BirthdayField
                   value={draft.birthday}
-                  onChange={(v) => { setDraft((d) => ({ ...d, birthday: v })); setBirthdayProblem(''); }}
+                  onChange={(v) => {
+                    setDraft((d) => ({ ...d, birthday: v }));
+                    setBirthdayProblem('');
+                  }}
                   inputStyle={formStyles.input}
                   error={!!birthdayProblem}
                 />
@@ -263,14 +280,18 @@ export default function DogProfileScreen({ navigation, route }) {
                     <TextInput
                       style={[formStyles.input, chipProblem && styles.inputError]}
                       value={formatMicrochip(draft.microchip)}
-                      onChangeText={(v) => { setDraft((d) => ({ ...d, microchip: normalizeMicrochip(v) })); setChipProblem(''); }}
+                      onChangeText={(v) => {
+                        setDraft((d) => ({ ...d, microchip: normalizeMicrochip(v) }));
+                        setChipProblem('');
+                      }}
                       keyboardType="number-pad"
                       placeholder="15 digits, e.g. 985 141 000 123 456"
                       placeholderTextColor={COLORS.muted}
                       accessibilityLabel="Microchip ID"
                     />
                     <Text style={styles.helperText}>
-                      Needed to claim rewards. It stays pending until we confirm it; until then you can replace it, or clear it to remove it.
+                      Needed to claim rewards. It stays pending until we confirm it; until then you can replace it, or
+                      clear it to remove it.
                     </Text>
                   </>
                 )}
@@ -301,7 +322,7 @@ export default function DogProfileScreen({ navigation, route }) {
               <Row label="Name" value={dog.name} />
               <Row
                 label="Breed"
-                value={dog.breedId === 'other' ? (dog.customBreedName || 'Other / not listed') : dog.breedName}
+                value={dog.breedId === 'other' ? dog.customBreedName || 'Other / not listed' : dog.breedName}
               />
               <Row label="Birthday" value={dog.birthday ? fromIsoDate(dog.birthday) : 'Not set'} />
               <Row label="Age" value={formatDogAge(dog.ageMonths)} />
@@ -309,9 +330,13 @@ export default function DogProfileScreen({ navigation, route }) {
               <View style={styles.row}>
                 <Text style={styles.rowLabel}>Microchip</Text>
                 <View style={styles.chipValue}>
-                  <Text style={styles.rowValue}>{microchip.number ? formatMicrochip(microchip.number) : 'Not added'}</Text>
+                  <Text style={styles.rowValue}>
+                    {microchip.number ? formatMicrochip(microchip.number) : 'Not added'}
+                  </Text>
                   {microchip.status !== 'none' && microchip.status !== 'loading' ? (
-                    <Text style={[styles.chipStatus, chipStatusStyle(microchip.status)]}>{microchipStatusLabel(microchip.status)}</Text>
+                    <Text style={[styles.chipStatus, chipStatusStyle(microchip.status)]}>
+                      {microchipStatusLabel(microchip.status)}
+                    </Text>
                   ) : null}
                 </View>
               </View>
@@ -339,9 +364,7 @@ export default function DogProfileScreen({ navigation, route }) {
             <View style={styles.energyTop}>
               <Text style={styles.energyLabel}>Energy level</Text>
               <View style={[styles.energyBadge, energyBadgeStyle(energy.label)]}>
-                <Text style={[styles.energyBadgeText, energyBadgeTextStyle(energy.label)]}>
-                  {energy.label}
-                </Text>
+                <Text style={[styles.energyBadgeText, energyBadgeTextStyle(energy.label)]}>{energy.label}</Text>
               </View>
             </View>
             <View style={styles.energyTrack}>
@@ -360,17 +383,10 @@ export default function DogProfileScreen({ navigation, route }) {
           <View style={styles.flagRow}>
             <View style={styles.flagCopy}>
               <Text style={styles.flagTitle}>Brachycephalic breed</Text>
-              <Text style={styles.helperText}>
-                Flat-faced breeds that overheat faster and need gentler walks.
-              </Text>
+              <Text style={styles.helperText}>Flat-faced breeds that overheat faster and need gentler walks.</Text>
             </View>
             <View style={[styles.flagChip, brachycephalic ? styles.flagChipYes : styles.flagChipNo]}>
-              <Text
-                style={[
-                  styles.flagChipText,
-                  brachycephalic ? styles.flagChipTextYes : styles.flagChipTextNo,
-                ]}
-              >
+              <Text style={[styles.flagChipText, brachycephalic ? styles.flagChipTextYes : styles.flagChipTextNo]}>
                 {brachycephalic ? 'Yes' : 'No'}
               </Text>
             </View>
@@ -404,11 +420,18 @@ export default function DogProfileScreen({ navigation, route }) {
                 : `Your pending microchip ID ${formatMicrochip(chipConfirm?.from || '')} will be cancelled and replaced with ${formatMicrochip(chipConfirm?.to || '')}, which will be pending until it's confirmed.`}
             </Text>
             <View style={styles.confirmActions}>
-              <Pressable onPress={() => setChipConfirm(null)} style={({ pressed }) => [styles.confirmButton, styles.confirmKeep, pressed && styles.pressed]} accessibilityRole="button">
+              <Pressable
+                onPress={() => setChipConfirm(null)}
+                style={({ pressed }) => [styles.confirmButton, styles.confirmKeep, pressed && styles.pressed]}
+                accessibilityRole="button"
+              >
                 <Text style={styles.confirmKeepText}>Keep current</Text>
               </Pressable>
               <Pressable
-                onPress={() => { setChipConfirm(null); saveEditing(true); }}
+                onPress={() => {
+                  setChipConfirm(null);
+                  saveEditing(true);
+                }}
                 style={({ pressed }) => [styles.confirmButton, styles.confirmGo, pressed && styles.pressed]}
                 accessibilityRole="button"
               >
@@ -458,7 +481,6 @@ const styles = StyleSheet.create({
   centerFill: { alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 20, paddingTop: 32, paddingBottom: 32, gap: 16 },
 
-
   header: { alignItems: 'center', marginBottom: 2 },
   name: { color: COLORS.ink, fontSize: 26, fontWeight: '800' },
   breed: { color: COLORS.primary, fontSize: 16, fontWeight: '700', marginTop: 2 },
@@ -478,15 +500,35 @@ const styles = StyleSheet.create({
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
   cardTitle: { color: COLORS.ink, fontSize: 18, fontWeight: '800', flex: 1 },
 
-  editPill: { backgroundColor: COLORS.primarySoft, borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  editPill: {
+    backgroundColor: COLORS.primarySoft,
+    borderRadius: 16,
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   errorText: { color: COLORS.copper, fontSize: 12, fontWeight: '700' },
   inputError: { borderColor: COLORS.copper },
-  lockedChip: { backgroundColor: COLORS.successSoft, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11, gap: 3 },
+  lockedChip: {
+    backgroundColor: COLORS.successSoft,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    gap: 3,
+  },
   lockedChipNumber: { color: COLORS.ink, fontSize: 15, fontWeight: '800', letterSpacing: 0.5 },
   chipValue: { alignItems: 'flex-end', gap: 4, flexShrink: 1, marginLeft: 12 },
-  chipStatus: { fontSize: 11, fontWeight: '800', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },
+  chipStatus: {
+    fontSize: 11,
+    fontWeight: '800',
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    overflow: 'hidden',
+  },
   chipHint: { color: COLORS.muted, fontSize: 12, paddingBottom: 6 },
-  confirmBackdrop: { flex: 1, backgroundColor: 'rgba(38, 50, 56, 0.45)', justifyContent: 'center', padding: 24 },
+  confirmBackdrop: { flex: 1, backgroundColor: COLORS.backdrop, justifyContent: 'center', padding: 24 },
   confirmCard: { backgroundColor: COLORS.card, borderRadius: 22, padding: 20, gap: 10 },
   confirmTitle: { color: COLORS.ink, fontSize: 19, fontWeight: '800' },
   confirmBody: { color: COLORS.ink, fontSize: 14, lineHeight: 20 },
@@ -499,9 +541,24 @@ const styles = StyleSheet.create({
   editActions: { flexDirection: 'row', gap: 8 },
   ghostBtn: { borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7, backgroundColor: COLORS.sand },
   ghostBtnText: { color: COLORS.muted, fontSize: 13, fontWeight: '800' },
-  primaryBtn: { borderRadius: 16, paddingHorizontal: 15, paddingVertical: 7, backgroundColor: COLORS.primary, minWidth: 56, alignItems: 'center' },
+  primaryBtn: {
+    borderRadius: 16,
+    paddingHorizontal: 15,
+    paddingVertical: 7,
+    backgroundColor: COLORS.primary,
+    minWidth: 56,
+    alignItems: 'center',
+  },
   primaryBtnText: { color: COLORS.white, fontSize: 13, fontWeight: '800' },
-  lockPill: { backgroundColor: COLORS.sand, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  lockPill: {
+    backgroundColor: COLORS.sand,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
   lockPillText: { color: COLORS.muted, fontSize: 12, fontWeight: '800' },
   pressed: { opacity: 0.75 },
 

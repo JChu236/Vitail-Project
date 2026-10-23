@@ -2,7 +2,6 @@ import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import VitailLogo from '../components/VitailLogo';
 import { COLORS } from '../theme/colors';
 
-
 export default function LoadingScreen() {
   return (
     <View style={styles.container}>

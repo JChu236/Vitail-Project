@@ -5,8 +5,15 @@ import { doc, onSnapshot, runTransaction, serverTimestamp } from 'firebase/fires
 import { db } from '../services/firebase';
 import { dayKey } from '../services/walkMath';
 import {
-  DEFAULT_GOAL_KM, UPLOAD_WINDOW_DAYS, addDistance, changeGoal, journalFromLegacy, limitToRecentDays, mergeWalkState,
-  newDeviceId, validJournal,
+  DEFAULT_GOAL_KM,
+  UPLOAD_WINDOW_DAYS,
+  addDistance,
+  changeGoal,
+  journalFromLegacy,
+  limitToRecentDays,
+  mergeWalkState,
+  newDeviceId,
+  validJournal,
 } from '../services/walkCloudState';
 
 const SYNC_INTERVAL_MS = 5000;
@@ -19,14 +26,17 @@ export default function useWalkStorage(storageId) {
   const [remote, setRemote] = useState({});
   const [error, setError] = useState('');
   const [syncStatus, setSyncStatus] = useState('pending');
-  const latest = useRef(null);   // journal in memory
-  const saved = useRef(null);    // journal already written to the phone
-  const uploaded = useRef('');   // journal last confirmed by Firestore
+  const latest = useRef(null); // journal in memory
+  const saved = useRef(null); // journal already written to the phone
+  const uploaded = useRef(''); // journal last confirmed by Firestore
   const writes = useRef(Promise.resolve());
   const flushRef = useRef(() => {});
 
   const state = useMemo(
-    () => (journal ? mergeWalkState(remote, journal) : { goal: { km: DEFAULT_GOAL_KM, at: 0 }, days: {}, totalWalkingPoints: 0 }),
+    () =>
+      journal
+        ? mergeWalkState(remote, journal)
+        : { goal: { km: DEFAULT_GOAL_KM, at: 0 }, days: {}, totalWalkingPoints: 0 },
     [remote, journal],
   );
   const stateRef = useRef(state);
@@ -49,17 +59,30 @@ export default function useWalkStorage(storageId) {
         loaded = cached.journal;
         cachedRemote = cached.remote || {};
       } else {
-        loaded = journalFromLegacy({
-          days: JSON.parse(v1Days || '{}'), goalKm: Number(v1Goal), goalHistory: JSON.parse(v1History || '{}'),
-        }, newDeviceId());
+        loaded = journalFromLegacy(
+          {
+            days: JSON.parse(v1Days || '{}'),
+            goalKm: Number(v1Goal),
+            goalHistory: JSON.parse(v1History || '{}'),
+          },
+          newDeviceId(),
+        );
       }
       if (!validJournal(loaded)) throw new Error('Invalid saved walks');
       // Dog setup still writes the suggested goal to the v1 key; use it until the owner edits the goal.
       const setupKm = Number(v1Goal);
-      if (loaded.goal.at === 0 && v1Goal && Number.isFinite(setupKm) && setupKm > 0) loaded = { ...loaded, goal: { km: setupKm, at: 0 } };
-      if (!disposed) { setRemote(cachedRemote); setJournal(loaded); }
-    })().catch(() => { if (!disposed) setError('Could not load saved walks. Reload before starting to protect your daily points.'); });
-    return () => { disposed = true; };
+      if (loaded.goal.at === 0 && v1Goal && Number.isFinite(setupKm) && setupKm > 0)
+        loaded = { ...loaded, goal: { km: setupKm, at: 0 } };
+      if (!disposed) {
+        setRemote(cachedRemote);
+        setJournal(loaded);
+      }
+    })().catch(() => {
+      if (!disposed) setError('Could not load saved walks. Reload before starting to protect your daily points.');
+    });
+    return () => {
+      disposed = true;
+    };
   }, [key, storageId]);
 
   // Save on the phone before any upload, including the last cloud copy for offline restarts.
@@ -67,8 +90,12 @@ export default function useWalkStorage(storageId) {
     if (!journal) return;
     const snapshot = journal;
     const value = JSON.stringify({ journal, remote });
-    writes.current = writes.current.catch(() => {}).then(() => AsyncStorage.setItem(key, value))
-      .then(() => { saved.current = snapshot; })
+    writes.current = writes.current
+      .catch(() => {})
+      .then(() => AsyncStorage.setItem(key, value))
+      .then(() => {
+        saved.current = snapshot;
+      })
       .catch(() => setError('Walk data could not be saved on this device. Keep this page open and check storage.'));
   }, [journal, remote, key]);
 
@@ -76,9 +103,15 @@ export default function useWalkStorage(storageId) {
     let disposed = false;
     let busy = false;
     const ref = doc(db, 'users', storageId, 'walkState', 'summary');
-    const unsubscribe = onSnapshot(ref, (snapshot) => {
-      if (!disposed && !snapshot.metadata.hasPendingWrites) setRemote(snapshot.exists() ? snapshot.data() : {});
-    }, () => { if (!disposed) setSyncStatus('error'); });
+    const unsubscribe = onSnapshot(
+      ref,
+      (snapshot) => {
+        if (!disposed && !snapshot.metadata.hasPendingWrites) setRemote(snapshot.exists() ? snapshot.data() : {});
+      },
+      () => {
+        if (!disposed) setSyncStatus('error');
+      },
+    );
 
     async function flush() {
       if (busy || disposed) return;
@@ -128,7 +161,9 @@ export default function useWalkStorage(storageId) {
     };
   }, [storageId]);
 
-  const markPending = () => { setSyncStatus((s) => (s === 'error' ? s : 'pending')); };
+  const markPending = () => {
+    setSyncStatus((s) => (s === 'error' ? s : 'pending'));
+  };
 
   function recordDistance(date, meters) {
     if (!Number.isFinite(meters) || meters <= 0) return;
@@ -145,6 +180,12 @@ export default function useWalkStorage(storageId) {
   }
 
   return {
-    ready: !!journal, error, syncStatus, state, recordDistance, setGoal, syncNow: () => flushRef.current(),
+    ready: !!journal,
+    error,
+    syncStatus,
+    state,
+    recordDistance,
+    setGoal,
+    syncNow: () => flushRef.current(),
   };
 }

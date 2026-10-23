@@ -6,11 +6,16 @@ export const MICROCHIP_LENGTH = 15;
 
 // Digits only, so "985 141 000 123 456" and "985-141-000-123-456" both work.
 export function normalizeMicrochip(value) {
-  return String(value || '').replace(/\D/g, '').slice(0, MICROCHIP_LENGTH);
+  return String(value || '')
+    .replace(/\D/g, '')
+    .slice(0, MICROCHIP_LENGTH);
 }
 
 export function validMicrochip(value) {
-  return /^\d{15}$/.test(normalizeMicrochip(value)) && normalizeMicrochip(value) === String(value || '').replace(/[\s-]/g, '');
+  return (
+    /^\d{15}$/.test(normalizeMicrochip(value)) &&
+    normalizeMicrochip(value) === String(value || '').replace(/[\s-]/g, '')
+  );
 }
 
 // "985141000123456" -> "985 141 000 123 456", easier to read and check.

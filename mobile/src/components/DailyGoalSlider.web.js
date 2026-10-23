@@ -1,7 +1,6 @@
 import { Text, View, StyleSheet } from 'react-native';
 import { COLORS } from '../theme/colors';
 
-
 // Up to 3 decimals (enough for 0.125 steps), trimmed of trailing zeros.
 function formatKm(value) {
   return Number(value.toFixed(3)).toString();
@@ -23,7 +22,9 @@ export default function DailyGoalSlider({ minKm, maxKm, suggestedKm, valueKm, on
     <View style={styles.wrap}>
       <View style={styles.valueRow}>
         <Text style={styles.value}>{formatKm(valueKm)} km</Text>
-        <Text style={styles.range}>{formatKm(minKm)}–{formatKm(maxKm)} km</Text>
+        <Text style={styles.range}>
+          {formatKm(minKm)}–{formatKm(maxKm)} km
+        </Text>
       </View>
       <View style={styles.trackWrap}>
         <View style={[styles.suggestedMarker, { left: `${suggestedRatio * 100}%` }]} />

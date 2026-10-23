@@ -21,7 +21,6 @@ import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../theme/colors';
 import { formStyles, FormError } from '../components/FormField';
 
-
 export default function LoginScreen() {
   const { signIn, signUp, resetPassword } = useAuth();
   const [mode, setMode] = useState('login'); // 'login' | 'signup' | 'reset'
@@ -95,7 +94,9 @@ export default function LoginScreen() {
     setSendingReset(true);
     try {
       await resetPassword(email);
-      setFormNotice(`If an account exists for ${email.trim()}, we've emailed a link to reset your password. Check your inbox and spam folder.`);
+      setFormNotice(
+        `If an account exists for ${email.trim()}, we've emailed a link to reset your password. Check your inbox and spam folder.`,
+      );
     } catch (err) {
       setFormError(err.message);
     } finally {
@@ -123,9 +124,7 @@ export default function LoginScreen() {
               </View>
             ) : null}
 
-            {formError ? (
-              <FormError message={formError} />
-            ) : null}
+            {formError ? <FormError message={formError} /> : null}
 
             {isReset ? (
               <Text style={styles.resetHelp}>
@@ -187,71 +186,88 @@ export default function LoginScreen() {
                 </Pressable>
               </>
             ) : (
-            <>
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>PASSWORD</Text>
-              <TextInput
-                style={formStyles.input}
-                placeholder="••••••••"
-                placeholderTextColor={COLORS.muted}
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                returnKeyType="done"
-                onSubmitEditing={handleSubmit}
-              />
-              {!isSignup ? (
-                <Pressable onPress={() => switchMode('reset')} style={styles.forgotRow} accessibilityRole="button" hitSlop={8}>
-                  <Text style={styles.forgotText}>Forgot password?</Text>
-                </Pressable>
-              ) : null}
-            </View>
+              <>
+                <View style={styles.field}>
+                  <Text style={styles.fieldLabel}>PASSWORD</Text>
+                  <TextInput
+                    style={formStyles.input}
+                    placeholder="••••••••"
+                    placeholderTextColor={COLORS.muted}
+                    value={password}
+                    onChangeText={setPassword}
+                    secureTextEntry
+                    returnKeyType="done"
+                    onSubmitEditing={handleSubmit}
+                  />
+                  {!isSignup ? (
+                    <Pressable
+                      onPress={() => switchMode('reset')}
+                      style={styles.forgotRow}
+                      accessibilityRole="button"
+                      hitSlop={8}
+                    >
+                      <Text style={styles.forgotText}>Forgot password?</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
 
-            {isSignup ? (
-              <View style={styles.agreeRow}>
+                {isSignup ? (
+                  <View style={styles.agreeRow}>
+                    <Pressable
+                      onPress={() => setAgreed((value) => !value)}
+                      style={[styles.checkbox, agreed && styles.checkboxOn]}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: agreed }}
+                      accessibilityLabel="I agree to the Terms and Conditions and Privacy Policy"
+                      hitSlop={10}
+                    >
+                      {agreed ? <Ionicons name="checkmark" size={16} color={COLORS.white} /> : null}
+                    </Pressable>
+                    <Text style={styles.agreeText}>
+                      I agree to the{' '}
+                      <Text
+                        style={styles.agreeLink}
+                        onPress={() => setLegalDoc(LEGAL_DOCS.terms)}
+                        accessibilityRole="link"
+                      >
+                        Terms and Conditions
+                      </Text>{' '}
+                      and{' '}
+                      <Text
+                        style={styles.agreeLink}
+                        onPress={() => setLegalDoc(LEGAL_DOCS.privacy)}
+                        accessibilityRole="link"
+                      >
+                        Privacy Policy
+                      </Text>
+                    </Text>
+                  </View>
+                ) : null}
+
                 <Pressable
-                  onPress={() => setAgreed((value) => !value)}
-                  style={[styles.checkbox, agreed && styles.checkboxOn]}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: agreed }}
-                  accessibilityLabel="I agree to the Terms and Conditions and Privacy Policy"
-                  hitSlop={10}
+                  style={({ pressed }) => [
+                    styles.submitButton,
+                    pressed && styles.submitButtonPressed,
+                    submitting && styles.submitButtonDisabled,
+                  ]}
+                  onPress={handleSubmit}
+                  disabled={submitting}
+                  accessibilityRole="button"
                 >
-                  {agreed ? <Ionicons name="checkmark" size={16} color={COLORS.white} /> : null}
+                  {submitting ? (
+                    <ActivityIndicator color={COLORS.white} />
+                  ) : (
+                    <Text style={styles.submitButtonText}>{isSignup ? 'Sign Up' : 'Log In'}</Text>
+                  )}
                 </Pressable>
-                <Text style={styles.agreeText}>
-                  I agree to the{' '}
-                  <Text style={styles.agreeLink} onPress={() => setLegalDoc(LEGAL_DOCS.terms)} accessibilityRole="link">Terms and Conditions</Text>
-                  {' '}and{' '}
-                  <Text style={styles.agreeLink} onPress={() => setLegalDoc(LEGAL_DOCS.privacy)} accessibilityRole="link">Privacy Policy</Text>
-                </Text>
-              </View>
-            ) : null}
 
-            <Pressable
-              style={({ pressed }) => [
-                styles.submitButton,
-                pressed && styles.submitButtonPressed,
-                submitting && styles.submitButtonDisabled,
-              ]}
-              onPress={handleSubmit}
-              disabled={submitting}
-              accessibilityRole="button"
-            >
-              {submitting ? (
-                <ActivityIndicator color={COLORS.white} />
-              ) : (
-                <Text style={styles.submitButtonText}>{isSignup ? 'Sign Up' : 'Log In'}</Text>
-              )}
-            </Pressable>
-
-            <Pressable onPress={toggleMode} style={styles.toggleRow} accessibilityRole="button">
-              <Text style={styles.toggleText}>
-                {isSignup ? 'Already have an account? ' : "Don't have an account? "}
-                <Text style={styles.toggleLink}>{isSignup ? 'Log in' : 'Sign up'}</Text>
-              </Text>
-            </Pressable>
-            </>
+                <Pressable onPress={toggleMode} style={styles.toggleRow} accessibilityRole="button">
+                  <Text style={styles.toggleText}>
+                    {isSignup ? 'Already have an account? ' : "Don't have an account? "}
+                    <Text style={styles.toggleLink}>{isSignup ? 'Log in' : 'Sign up'}</Text>
+                  </Text>
+                </Pressable>
+              </>
             )}
           </View>
         </ScrollView>
@@ -259,7 +275,9 @@ export default function LoginScreen() {
       <Modal visible={!!legalDoc} animationType="slide" onRequestClose={() => setLegalDoc(null)}>
         <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
           <ScrollView ref={legalScroller} contentContainerStyle={styles.legalContent}>
-            {legalDoc ? <LegalDocument doc={legalDoc} scrollTo={(y) => legalScroller.current?.scrollTo({ y, animated: true })} /> : null}
+            {legalDoc ? (
+              <LegalDocument doc={legalDoc} scrollTo={(y) => legalScroller.current?.scrollTo({ y, animated: true })} />
+            ) : null}
           </ScrollView>
           <Pressable
             onPress={() => setLegalDoc(null)}
@@ -278,8 +296,14 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: COLORS.parchment },
   agreeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 14 },
   checkbox: {
-    width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: COLORS.primary,
-    alignItems: 'center', justifyContent: 'center', marginTop: 1,
+    width: 24,
+    height: 24,
+    borderRadius: 7,
+    borderWidth: 2,
+    borderColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
   },
   checkboxOn: { backgroundColor: COLORS.primary },
   agreeText: { flex: 1, color: COLORS.ink, fontSize: 14, lineHeight: 21 },

@@ -44,7 +44,14 @@ export default function DogAvatarButton({ size = 56, style }) {
 }
 
 const styles = StyleSheet.create({
-  avatar: { marginLeft: 12, backgroundColor: COLORS.tan, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '3deg' }], overflow: 'hidden' },
+  avatar: {
+    marginLeft: 12,
+    backgroundColor: COLORS.tan,
+    alignItems: 'center',
+    justifyContent: 'center',
+    transform: [{ rotate: '3deg' }],
+    overflow: 'hidden',
+  },
   avatarPlaceholder: { backgroundColor: DEFAULT_AVATAR_BG },
   avatarImage: { width: '100%', height: '100%' },
   pressed: { opacity: 0.85 },

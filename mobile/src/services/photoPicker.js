@@ -26,7 +26,7 @@ export async function pickSquarePhoto(purpose) {
       return `data:${asset.mimeType || 'image/jpeg'};base64,${asset.base64}`;
     }
     return asset.uri;
-  } catch (err) {
+  } catch {
     Alert.alert('Could not open photos', 'Something went wrong picking an image.');
     return null;
   }

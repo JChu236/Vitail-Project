@@ -40,7 +40,7 @@ export const PRIVACY_POLICY = {
         'Location: while you walk (to measure distance and show your route), to check you in at dog parks, cafes and restaurants, to confirm you are at a venue when you claim a reward, and to show nearby places and local weather.',
         'Activity: your walks (date, start and end time, distance and steps), daily totals and goals, streaks, points earned and spent, place check-ins (which place and when), and reward claims (venue, reward, claim code and times).',
         'Check-ins you send us: vet check-up and council registration reference numbers, and our review of them.',
-        'Steps from your phone\'s motion sensor during a walk, if you allow it.',
+        "Steps from your phone's motion sensor during a walk, if you allow it.",
         "Technical information our service providers collect to run the app, such as your device's IP address and basic device information.",
       ],
     },
@@ -55,7 +55,7 @@ export const PRIVACY_POLICY = {
       heading: 'How we use your information',
       bullets: [
         'To run your account and the app: tracking walks, calculating points, goals and streaks, and showing your history.',
-        'To confirm your dog\'s microchip, vet check-ups and council registrations. We may check the details you give us with a pet registry, vet clinic or council.',
+        "To confirm your dog's microchip, vet check-ups and council registrations. We may check the details you give us with a pet registry, vet clinic or council.",
         'To let you claim rewards at partner venues, and to check that points and claims are genuine and stop misuse.',
         'To send you account emails (for example, password resets) and, if you turn them on, reminders on your phone.',
         'To fix problems and improve Vitail.',
@@ -93,7 +93,9 @@ export const PRIVACY_POLICY = {
     },
     {
       heading: 'Children',
-      paragraphs: ['Vitail is not intended for children under 16, and we do not knowingly collect information from them.'],
+      paragraphs: [
+        'Vitail is not intended for children under 16, and we do not knowingly collect information from them.',
+      ],
     },
     {
       heading: 'Complaints',
@@ -103,7 +105,9 @@ export const PRIVACY_POLICY = {
     },
     {
       heading: 'Changes to this policy',
-      paragraphs: ['We may update this policy. We will show the date it was last updated, and tell you in the app about important changes.'],
+      paragraphs: [
+        'We may update this policy. We will show the date it was last updated, and tell you in the app about important changes.',
+      ],
     },
     {
       heading: 'Contact us',
@@ -118,7 +122,7 @@ export const TERMS = {
   icon: 'document-text-outline',
   summary: [
     'You need to be 16 or older, with one account per person.',
-    "Points are for genuine walks and visits, and have no cash value.",
+    'Points are for genuine walks and visits, and have no cash value.',
     'Rewards come from partner venues. Points are held when you claim and spent when you swipe.',
     'Faking location or activity can cost you your points or your account.',
   ],
@@ -135,7 +139,7 @@ export const TERMS = {
       heading: 'Points',
       bullets: [
         'You earn points for genuine walks, daily goals, streaks and check-ins, within the daily limits shown in the app.',
-        'Points have no cash value, can\'t be exchanged for money, and can\'t be transferred, sold or combined between accounts.',
+        "Points have no cash value, can't be exchanged for money, and can't be transferred, sold or combined between accounts.",
         'We may correct points that were added by mistake or earned in breach of these terms. We may change how points are earned, with notice in the app.',
       ],
     },
@@ -153,7 +157,7 @@ export const TERMS = {
       heading: 'Check-ins',
       bullets: [
         'Place check-ins must reflect a genuine visit. Vet check-up and council registration references must be real and yours.',
-        'We may check any details you send us, and may reject check-ins we can\'t confirm.',
+        "We may check any details you send us, and may reject check-ins we can't confirm.",
       ],
     },
     {
@@ -163,23 +167,23 @@ export const TERMS = {
         'fake your location or activity (for example, with location-spoofing apps or by carrying your phone in a vehicle);',
         'use automation, scripts or more than one account to earn points;',
         'give false information, or misuse claim codes;',
-        'try to get around the app\'s limits or security, or interfere with the service.',
+        "try to get around the app's limits or security, or interfere with the service.",
       ],
       paragraphs2: ['If you do, we may remove points or rewards, and suspend or close your account.'],
     },
     {
       heading: 'Walking safely',
       bullets: [
-        'You are responsible for your safety and your dog\'s. Watch where you are going, not your phone.',
+        "You are responsible for your safety and your dog's. Watch where you are going, not your phone.",
         'Follow local laws and signs, including leash rules, off-leash areas and times, and dog beach restrictions.',
-        'Look out for heat, hot surfaces and your dog\'s health.',
+        "Look out for heat, hot surfaces and your dog's health.",
         'Place details in the app (such as opening hours and areas) may be out of date, so check local signs.',
       ],
     },
     {
       heading: 'The app',
       paragraphs: [
-        'We work to keep Vitail available and accurate, but it may sometimes be unavailable, have errors, or change. Distances and steps depend on your phone\'s location and sensors, which are not always exact.',
+        "We work to keep Vitail available and accurate, but it may sometimes be unavailable, have errors, or change. Distances and steps depend on your phone's location and sensors, which are not always exact.",
         'Nothing in these terms limits your rights under the Australian Consumer Law. To the extent the law allows, we are not liable for indirect or consequential loss arising from your use of Vitail, and our liability is limited to supplying the service again.',
       ],
     },
@@ -191,7 +195,9 @@ export const TERMS = {
     },
     {
       heading: 'Changes to these terms',
-      paragraphs: ['We may update these terms. We will tell you in the app about important changes, and may ask you to agree to them again.'],
+      paragraphs: [
+        'We may update these terms. We will tell you in the app about important changes, and may ask you to agree to them again.',
+      ],
     },
     {
       heading: 'Governing law',

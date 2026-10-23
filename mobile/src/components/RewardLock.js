@@ -23,8 +23,11 @@ export function LockNote({ microchip, onAddMicrochip, onExplain }) {
         accessibilityRole="button"
       >
         <Text style={styles.lockButtonText}>
-          {microchip.status === 'pending' ? 'Check status ›'
-            : microchip.status === 'rejected' ? 'Update microchip ›' : 'Add microchip ›'}
+          {microchip.status === 'pending'
+            ? 'Check status ›'
+            : microchip.status === 'rejected'
+              ? 'Update microchip ›'
+              : 'Add microchip ›'}
         </Text>
       </Pressable>
     </View>
@@ -34,23 +37,32 @@ export function LockNote({ microchip, onAddMicrochip, onExplain }) {
 // Shown when someone tries to claim before their dog's microchip is confirmed.
 export function VerificationPrompt({ visible, microchip, onClose, onAddMicrochip }) {
   const status = microchip.status;
-  const content = status === 'pending' ? {
-    title: 'Microchip pending',
-    body: `Your dog's microchip ID (${formatMicrochip(microchip.number)}) is pending. You can claim rewards as soon as it's confirmed.`,
-    canAdd: false,
-  } : status === 'rejected' ? {
-    title: 'Microchip not confirmed',
-    body: `We couldn't confirm your dog's microchip ID.${microchip.reviewNote ? ` ${microchip.reviewNote}` : ''} Check the ID and update it in your dog's profile to unlock rewards.`,
-    canAdd: true, addLabel: 'Update microchip',
-  } : status === 'loading' ? {
-    title: 'Checking your dog',
-    body: "We're still loading your dog's verification. Try again in a moment.",
-    canAdd: false,
-  } : {
-    title: 'Dog verification needed',
-    body: "To claim rewards we need to confirm your dog's microchip ID (15 digits, on their registration papers or from your vet). You can add it in your dog's profile.",
-    canAdd: true, addLabel: 'Add microchip',
-  };
+  const content =
+    status === 'pending'
+      ? {
+          title: 'Microchip pending',
+          body: `Your dog's microchip ID (${formatMicrochip(microchip.number)}) is pending. You can claim rewards as soon as it's confirmed.`,
+          canAdd: false,
+        }
+      : status === 'rejected'
+        ? {
+            title: 'Microchip not confirmed',
+            body: `We couldn't confirm your dog's microchip ID.${microchip.reviewNote ? ` ${microchip.reviewNote}` : ''} Check the ID and update it in your dog's profile to unlock rewards.`,
+            canAdd: true,
+            addLabel: 'Update microchip',
+          }
+        : status === 'loading'
+          ? {
+              title: 'Checking your dog',
+              body: "We're still loading your dog's verification. Try again in a moment.",
+              canAdd: false,
+            }
+          : {
+              title: 'Dog verification needed',
+              body: "To claim rewards we need to confirm your dog's microchip ID (15 digits, on their registration papers or from your vet). You can add it in your dog's profile.",
+              canAdd: true,
+              addLabel: 'Add microchip',
+            };
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.promptBackdrop}>
@@ -58,11 +70,19 @@ export function VerificationPrompt({ visible, microchip, onClose, onAddMicrochip
           <Text style={styles.promptTitle}>{content.title}</Text>
           <Text style={styles.promptBody}>{content.body}</Text>
           <View style={styles.promptActions}>
-            <Pressable onPress={onClose} style={({ pressed }) => [styles.promptButton, styles.promptSecondary, pressed && styles.pressed]} accessibilityRole="button">
+            <Pressable
+              onPress={onClose}
+              style={({ pressed }) => [styles.promptButton, styles.promptSecondary, pressed && styles.pressed]}
+              accessibilityRole="button"
+            >
               <Text style={styles.promptSecondaryText}>{content.canAdd ? 'Never mind' : 'OK'}</Text>
             </Pressable>
             {content.canAdd ? (
-              <Pressable onPress={onAddMicrochip} style={({ pressed }) => [styles.promptButton, styles.promptPrimary, pressed && styles.pressed]} accessibilityRole="button">
+              <Pressable
+                onPress={onAddMicrochip}
+                style={({ pressed }) => [styles.promptButton, styles.promptPrimary, pressed && styles.pressed]}
+                accessibilityRole="button"
+              >
                 <Text style={styles.promptPrimaryText}>{content.addLabel}</Text>
               </Pressable>
             ) : null}
@@ -111,7 +131,7 @@ const styles = StyleSheet.create({
   },
   promptBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(38, 50, 56, 0.45)',
+    backgroundColor: COLORS.backdrop,
     justifyContent: 'center',
     padding: 24,
   },

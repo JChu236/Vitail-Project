@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { PanResponder, StyleSheet, Text, View } from 'react-native';
 import { COLORS } from '../theme/colors';
 
-
 const THUMB_SIZE = 26;
 
 function roundToStep(value, step, min, max) {
@@ -64,7 +63,9 @@ export default function DailyGoalSlider({ minKm, maxKm, suggestedKm, valueKm, on
     <View style={styles.wrap}>
       <View style={styles.valueRow}>
         <Text style={styles.value}>{formatKm(valueKm)} km</Text>
-        <Text style={styles.range}>{formatKm(minKm)}–{formatKm(maxKm)} km</Text>
+        <Text style={styles.range}>
+          {formatKm(minKm)}–{formatKm(maxKm)} km
+        </Text>
       </View>
       <View
         style={styles.trackTouchArea}
@@ -77,16 +78,10 @@ export default function DailyGoalSlider({ minKm, maxKm, suggestedKm, valueKm, on
         <View style={styles.trackBase} pointerEvents="none" />
         <View style={[styles.fill, { width: `${valueRatio * 100}%` }]} pointerEvents="none" />
         {trackWidth > 0 ? (
-          <View
-            style={[styles.suggestedMarker, { left: suggestedRatio * trackWidth - 1 }]}
-            pointerEvents="none"
-          />
+          <View style={[styles.suggestedMarker, { left: suggestedRatio * trackWidth - 1 }]} pointerEvents="none" />
         ) : null}
         {trackWidth > 0 ? (
-          <View
-            style={[styles.thumb, { left: valueRatio * trackWidth - THUMB_SIZE / 2 }]}
-            pointerEvents="none"
-          />
+          <View style={[styles.thumb, { left: valueRatio * trackWidth - THUMB_SIZE / 2 }]} pointerEvents="none" />
         ) : null}
       </View>
       <Text style={styles.caption}>Suggested: {formatKm(suggestedKm)} km</Text>
@@ -111,7 +106,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderWidth: 3,
     borderColor: COLORS.primary,
-    shadowColor: '#000',
+    shadowColor: COLORS.ink,
     shadowOpacity: 0.2,
     shadowRadius: 3,
     shadowOffset: { width: 0, height: 1 },
