@@ -2,9 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const source = await readFile(new URL('../src/services/walkMath.js', import.meta.url), 'utf8');
-const { fixSpeedKmh, overSpeedCount, formatPace, AUTO_END_KMH, AUTO_END_READINGS } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const { fixSpeedKmh, overSpeedCount, formatPace, AUTO_END_KMH, AUTO_END_READINGS } = await import(
+  `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
+);
 
-const fix = (metersNorth, t, extra = {}) => ({ timestamp: t, coords: { latitude: -37.8 + metersNorth / 111195, longitude: 144.96, accuracy: 8, ...extra } });
+const fix = (metersNorth, t, extra = {}) => ({
+  timestamp: t,
+  coords: { latitude: -37.8 + metersNorth / 111195, longitude: 144.96, accuracy: 8, ...extra },
+});
 
 test('walks end above 25 km/h after 2 accurate readings in a row', () => {
   assert.equal(AUTO_END_KMH, 25);

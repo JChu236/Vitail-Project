@@ -9,10 +9,7 @@ let goalSource = await readFile(new URL('../src/services/walkGoal.js', import.me
 // Inline the two relative imports so the combined text has none left — a
 // data: URL module can't resolve a relative specifier against anything.
 goalSource = goalSource
-  .replace(
-    /import\s*\{[\s\S]*?\}\s*from\s*['"]\.\/walkGoalConfig(?:\.js)?['"];?\s*\n?/,
-    `${configSource}\n`,
-  )
+  .replace(/import\s*\{[\s\S]*?\}\s*from\s*['"]\.\/walkGoalConfig(?:\.js)?['"];?\s*\n?/, `${configSource}\n`)
   .replace(
     /import\s+breeds\s+from\s*['"]\.\.\/data\/breeds\.json['"];?\s*\n?/,
     `const breeds = ${JSON.stringify(breeds)};\n`,
@@ -46,7 +43,11 @@ test('large energy-4 adult moderate is capped at the 5km max', () => {
 // 2. Pug: small, energy 3, adult, moderate, brachycephalic -> 1.5km, 35min.
 test('small energy-3 brachycephalic adult gives 35min and 1.5km (pace capped)', () => {
   const r = walkGoalFromTraits({
-    sizeClass: 'small', energy: 3, brachycephalic: true, ageMonths: 24, exerciseLevel: 'moderate',
+    sizeClass: 'small',
+    energy: 3,
+    brachycephalic: true,
+    ageMonths: 24,
+    exerciseLevel: 'moderate',
   });
   assert.equal(r.minutes, 35);
   assert.equal(r.km, 1.5);
@@ -119,7 +120,11 @@ test('large energy-4 senior gives 50min, 4.0km', () => {
 // 10. Bulldog: medium, energy 3, brachy -> 35min, 1.5km.
 test('medium energy-3 brachycephalic adult gives 35min, 1.5km', () => {
   const r = walkGoalFromTraits({
-    sizeClass: 'medium', energy: 3, brachycephalic: true, ageMonths: 24, exerciseLevel: 'moderate',
+    sizeClass: 'medium',
+    energy: 3,
+    brachycephalic: true,
+    ageMonths: 24,
+    exerciseLevel: 'moderate',
   });
   assert.equal(r.minutes, 35);
   assert.equal(r.km, 1.5);
@@ -183,7 +188,11 @@ test('puppy minutes never exceed what the same dog would get as an adult', () =>
 
 // 15. "Other" at 8kg, 18kg, 30kg (adult, moderate) -> 2.5, 3.5, 5.0km, isDefault true.
 test('"other" breed derives size class from weight and is flagged isDefault', () => {
-  const cases = [[8, 2.5], [18, 3.5], [30, 5.0]];
+  const cases = [
+    [8, 2.5],
+    [18, 3.5],
+    [30, 5.0],
+  ];
   for (const [weightKg, km] of cases) {
     const r = suggestWalkGoal({ breedId: 'other', weightKg, ageMonths: 24, exerciseLevel: 'moderate' });
     assert.equal(r.km, km);
@@ -194,7 +203,11 @@ test('"other" breed derives size class from weight and is flagged isDefault', ()
 // 16. "Other" at 8kg + brachy=true -> 35min, 1.5km.
 test('"other" at 8kg and brachycephalic gives 35min, 1.5km', () => {
   const r = suggestWalkGoal({
-    breedId: 'other', weightKg: 8, isBrachycephalic: true, ageMonths: 24, exerciseLevel: 'moderate',
+    breedId: 'other',
+    weightKg: 8,
+    isBrachycephalic: true,
+    ageMonths: 24,
+    exerciseLevel: 'moderate',
   });
   assert.equal(r.minutes, 35);
   assert.equal(r.km, 1.5);
@@ -208,7 +221,10 @@ test('no combination of traits ever exceeds the 5km max', () => {
         for (const brachycephalic of [false, true]) {
           for (const ageMonths of [1, 3, 6, 11, 24, 60, 90, 150]) {
             const r = walkGoalFromTraits({ sizeClass, energy, brachycephalic, ageMonths, exerciseLevel });
-            assert.ok(r.km <= 5.0, `km ${r.km} exceeded 5.0 for ${sizeClass}/${energy}/${exerciseLevel}/${brachycephalic}/${ageMonths}mo`);
+            assert.ok(
+              r.km <= 5.0,
+              `km ${r.km} exceeded 5.0 for ${sizeClass}/${energy}/${exerciseLevel}/${brachycephalic}/${ageMonths}mo`,
+            );
           }
         }
       }
@@ -238,8 +254,14 @@ test('goalRangeFromTraits brackets the suggestion within [MIN_GOAL_KM, MAX_GOAL_
     for (let energy = 1; energy <= 5; energy++) {
       for (const exerciseLevel of ['low', 'moderate', 'high']) {
         const r = goalRangeFromTraits({ sizeClass, energy, ageMonths: 24, exerciseLevel });
-        assert.ok(r.min <= r.suggested, `min ${r.min} > suggested ${r.suggested} for ${sizeClass}/${energy}/${exerciseLevel}`);
-        assert.ok(r.suggested <= r.max, `suggested ${r.suggested} > max ${r.max} for ${sizeClass}/${energy}/${exerciseLevel}`);
+        assert.ok(
+          r.min <= r.suggested,
+          `min ${r.min} > suggested ${r.suggested} for ${sizeClass}/${energy}/${exerciseLevel}`,
+        );
+        assert.ok(
+          r.suggested <= r.max,
+          `suggested ${r.suggested} > max ${r.max} for ${sizeClass}/${energy}/${exerciseLevel}`,
+        );
         assert.ok(r.min >= 0.5 && r.max <= 5.0);
       }
     }
@@ -252,7 +274,7 @@ test('goalRangeFromTraits keeps a tight ceiling above the suggestion for puppies
   // the min (≈10 minutes at this dog's pace) can be much lower than that.
   assert.ok(r.max - r.suggested <= 1.5);
 });
-test('goalRangeFromTraits derives the minimum from ~10 minutes at the dog\'s own pace', () => {
+test("goalRangeFromTraits derives the minimum from ~10 minutes at the dog's own pace", () => {
   const r = goalRangeFromTraits({ sizeClass: 'large', energy: 3, ageMonths: 24, exerciseLevel: 'moderate' });
   // 10 min at 5.0 km/h = 0.833km, floored to the nearest 0.5 -> 0.5km.
   assert.equal(r.min, 0.5);

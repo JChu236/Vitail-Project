@@ -5,21 +5,39 @@ import { readFile } from 'node:fs/promises';
 const toUrl = (code) => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
 const math = await readFile(new URL('../src/services/walkMath.js', import.meta.url), 'utf8');
 const mathUrl = toUrl(math);
-const rules = (await readFile(new URL('../src/services/pointsRules.js', import.meta.url), 'utf8')).replace("'./walkMath'", JSON.stringify(mathUrl));
+const rules = (await readFile(new URL('../src/services/pointsRules.js', import.meta.url), 'utf8')).replace(
+  "'./walkMath'",
+  JSON.stringify(mathUrl),
+);
 const rulesUrl = toUrl(rules);
 const codesUrl = toUrl(await readFile(new URL('../src/services/referenceCodes.js', import.meta.url), 'utf8'));
 const source = (await readFile(new URL('../src/services/vetCouncilCheckins.js', import.meta.url), 'utf8'))
-  .replace("'./pointsRules'", JSON.stringify(rulesUrl)).replace("'./walkMath'", JSON.stringify(mathUrl))
+  .replace("'./pointsRules'", JSON.stringify(rulesUrl))
+  .replace("'./walkMath'", JSON.stringify(mathUrl))
   .replace("'./referenceCodes'", JSON.stringify(codesUrl));
 const {
-  CHECKIN_TYPES, normalizeReference, validReference, makeCheckinId, checkinAwardId, checkinBlockReason, checkinStatusLabel,
-  nextCheckinDate, nextCheckinLabel,
+  CHECKIN_TYPES,
+  normalizeReference,
+  validReference,
+  makeCheckinId,
+  checkinAwardId,
+  checkinBlockReason,
+  checkinStatusLabel,
+  nextCheckinDate,
+  nextCheckinLabel,
 } = await import(toUrl(source));
 const { awardPoints } = await import(rulesUrl);
 const { dayKey } = await import(mathUrl);
 
 const at = (month, day, year = 2026) => new Date(year, month - 1, day, 12).getTime();
-const award = (type, id, time, extra = {}) => ({ id, type, points: CHECKIN_TYPES[type].points, at: time, date: dayKey(time), ...extra });
+const award = (type, id, time, extra = {}) => ({
+  id,
+  type,
+  points: CHECKIN_TYPES[type].points,
+  at: time,
+  date: dayKey(time),
+  ...extra,
+});
 
 test('vet check-ups pay 200 and council registration 300', () => {
   assert.equal(CHECKIN_TYPES.vet_check.points, 200);
@@ -29,7 +47,8 @@ test('vet check-ups pay 200 and council registration 300', () => {
 test('reference numbers are tidied and must be 3-40 letters, numbers, spaces, / or -', () => {
   assert.equal(normalizeReference('  inv   20491 '), 'INV 20491');
   for (const ok of ['INV-20491', 'mel 2026/1183', 'abc', 'A'.repeat(40)]) assert.equal(validReference(ok), true, ok);
-  for (const bad of ['', 'ab', 'A'.repeat(41), '<script>', '-abc', 'inv#1', null]) assert.equal(validReference(bad), false, String(bad));
+  for (const bad of ['', 'ab', 'A'.repeat(41), '<script>', '-abc', 'inv#1', null])
+    assert.equal(validReference(bad), false, String(bad));
 });
 
 test('each check-in gets its own reference code: VC for vet, CR for council', () => {
@@ -53,7 +72,9 @@ test('vet check-ups: 60 days apart and at most twice a year, counting approved o
   assert.equal(checkinBlockReason('vet_check', [], first, at(4, 1)), null);
   const two = [...first, award('vet_check', 'checkin:vet-2', at(4, 1))];
   assert.match(checkinBlockReason('vet_check', [], two, at(9, 1)), /2 vet check-ups/);
-  const approvedNotAdded = [{ id: 'vet-2', type: 'vet_check', status: 'approved', reference: 'INV-2', submittedAt: at(4, 1) }];
+  const approvedNotAdded = [
+    { id: 'vet-2', type: 'vet_check', status: 'approved', reference: 'INV-2', submittedAt: at(4, 1) },
+  ];
   assert.match(checkinBlockReason('vet_check', approvedNotAdded, first, at(9, 1)), /2 vet check-ups/);
 });
 
@@ -69,7 +90,11 @@ test('an approved check-in becomes one award with its check-in ID', () => {
   assert.equal(first.awarded, 200);
   assert.equal(first.records[0].checkinId, 'vet-1');
   assert.equal(awardPoints(first.records, event, at(3, 1)).awarded, 0, 'never twice');
-  const council = awardPoints([], { type: 'council_registration', id: 'checkin:council-1', checkinId: 'council-1', cycleId: 'MEL-1', verified: true }, at(3, 1));
+  const council = awardPoints(
+    [],
+    { type: 'council_registration', id: 'checkin:council-1', checkinId: 'council-1', cycleId: 'MEL-1', verified: true },
+    at(3, 1),
+  );
   assert.equal(council.awarded, 300);
   assert.equal(council.records[0].cycleId, 'MEL-1');
 });
@@ -82,7 +107,8 @@ test('status labels', () => {
 
 test('after a confirmed check-in: when it can be claimed again', () => {
   const day = (m, d, h = 15) => new Date(2026, m, d, h).getTime();
-  const award = (type, at, extra = {}) => awardPoints([], { type, id: `checkin:${type}${at}`, verified: true, cycleId: `C${at}`, ...extra }, at).records[0];
+  const award = (type, at, extra = {}) =>
+    awardPoints([], { type, id: `checkin:${type}${at}`, verified: true, cycleId: `C${at}`, ...extra }, at).records[0];
   // Vet check approved 22 Oct, 3 pm: 60 days later, from the start of that day.
   const vet = [award('vet_check', day(9, 22))];
   const now = day(9, 22, 16);
@@ -94,10 +120,16 @@ test('after a confirmed check-in: when it can be claimed again', () => {
   assert.equal(nextCheckinLabel(nextVet), 'Claim again in 61 days · 22 Dec 2026');
   // Two this year: next year.
   const twice = [award('vet_check', day(0, 10)), award('vet_check', day(5, 1))];
-  assert.equal(new Date(nextCheckinDate('vet_check', [], twice, day(7, 1)).at).toDateString(), new Date(2027, 0, 1).toDateString());
+  assert.equal(
+    new Date(nextCheckinDate('vet_check', [], twice, day(7, 1)).at).toDateString(),
+    new Date(2027, 0, 1).toDateString(),
+  );
   // Council: once a year, so 1 Jan.
   const council = [award('council_registration', day(2, 5))];
-  assert.equal(new Date(nextCheckinDate('council_registration', [], council, day(9, 22)).at).toDateString(), new Date(2027, 0, 1).toDateString());
+  assert.equal(
+    new Date(nextCheckinDate('council_registration', [], council, day(9, 22)).at).toDateString(),
+    new Date(2027, 0, 1).toDateString(),
+  );
   // Nothing claimed, or one waiting for review: no date.
   assert.equal(nextCheckinDate('vet_check', [], [], now), null);
   assert.equal(nextCheckinDate('vet_check', [{ type: 'vet_check', status: 'pending' }], vet, now), null);

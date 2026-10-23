@@ -39,7 +39,9 @@ export default function WalkthroughScreen() {
     try {
       if (Platform.OS === 'web') {
         // Only the permission matters here, so any known position will do.
-        await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { maximumAge: Infinity, timeout: 15000 }));
+        await new Promise((resolve, reject) =>
+          navigator.geolocation.getCurrentPosition(resolve, reject, { maximumAge: Infinity, timeout: 15000 }),
+        );
         setLocationOn(true);
       } else {
         setLocationOn((await Location.requestForegroundPermissionsAsync()).granted);
@@ -52,7 +54,9 @@ export default function WalkthroughScreen() {
   return (
     <SafeAreaView style={styles.page} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.topBar}>
-        <Text style={styles.step}>{index + 1} of {slides.length}</Text>
+        <Text style={styles.step}>
+          {index + 1} of {slides.length}
+        </Text>
         {!last ? (
           <Pressable onPress={finish} accessibilityRole="button" accessibilityLabel="Skip the tour" hitSlop={10}>
             <Text style={styles.skip}>Skip</Text>
@@ -70,17 +74,26 @@ export default function WalkthroughScreen() {
         style={styles.pager}
       >
         {slides.map((slide) => (
-          <ScrollView key={slide.key} style={{ width }} contentContainerStyle={styles.slide} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            key={slide.key}
+            style={{ width }}
+            contentContainerStyle={styles.slide}
+            showsVerticalScrollIndicator={false}
+          >
             <View style={styles.iconCircle}>
               <Ionicons name={slide.icon} size={52} color={COLORS.primary} />
             </View>
-            <Text style={styles.title} accessibilityRole="header">{slide.title}</Text>
+            <Text style={styles.title} accessibilityRole="header">
+              {slide.title}
+            </Text>
             <Text style={styles.body}>{slide.body}</Text>
             {slide.points.length ? (
               <View style={styles.points}>
                 {slide.points.map((point) => (
                   <View key={point.text} style={styles.pointRow}>
-                    <View style={styles.pointIcon}><Ionicons name={point.icon} size={18} color={COLORS.primary} /></View>
+                    <View style={styles.pointIcon}>
+                      <Ionicons name={point.icon} size={18} color={COLORS.primary} />
+                    </View>
                     <Text style={styles.pointText}>{point.text}</Text>
                   </View>
                 ))}
@@ -90,11 +103,21 @@ export default function WalkthroughScreen() {
               <Pressable
                 onPress={allowLocation}
                 disabled={locationOn}
-                style={({ pressed }) => [styles.locationButton, locationOn && styles.locationOn, pressed && styles.pressed]}
+                style={({ pressed }) => [
+                  styles.locationButton,
+                  locationOn && styles.locationOn,
+                  pressed && styles.pressed,
+                ]}
                 accessibilityRole="button"
               >
-                <Ionicons name={locationOn ? 'checkmark-circle' : 'location-outline'} size={20} color={locationOn ? COLORS.successText : COLORS.secondary} />
-                <Text style={[styles.locationText, locationOn && styles.locationTextOn]}>{locationOn ? 'Location is on' : 'Allow location'}</Text>
+                <Ionicons
+                  name={locationOn ? 'checkmark-circle' : 'location-outline'}
+                  size={20}
+                  color={locationOn ? COLORS.successText : COLORS.secondary}
+                />
+                <Text style={[styles.locationText, locationOn && styles.locationTextOn]}>
+                  {locationOn ? 'Location is on' : 'Allow location'}
+                </Text>
               </Pressable>
             ) : null}
           </ScrollView>
@@ -103,11 +126,17 @@ export default function WalkthroughScreen() {
 
       <View style={styles.footer}>
         <View style={styles.dots} accessibilityLabel={`Step ${index + 1} of ${slides.length}`}>
-          {slides.map((slide, i) => <View key={slide.key} style={[styles.dot, i === index && styles.dotOn]} />)}
+          {slides.map((slide, i) => (
+            <View key={slide.key} style={[styles.dot, i === index && styles.dotOn]} />
+          ))}
         </View>
         <View style={styles.buttons}>
           {index > 0 ? (
-            <Pressable onPress={() => goTo(index - 1)} style={({ pressed }) => [styles.button, styles.backButton, pressed && styles.pressed]} accessibilityRole="button">
+            <Pressable
+              onPress={() => goTo(index - 1)}
+              style={({ pressed }) => [styles.button, styles.backButton, pressed && styles.pressed]}
+              accessibilityRole="button"
+            >
               <Text style={styles.backText}>Back</Text>
             </Pressable>
           ) : null}
@@ -126,24 +155,51 @@ export default function WalkthroughScreen() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: COLORS.parchment },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 22, paddingTop: 8, minHeight: 44 },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 22,
+    paddingTop: 8,
+    minHeight: 44,
+  },
   step: { color: COLORS.muted, fontSize: 13, fontWeight: '700' },
   skip: { color: COLORS.primary, fontSize: 16, fontWeight: '800' },
   pager: { flex: 1 },
   slide: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 28, paddingVertical: 16 },
   iconCircle: {
-    width: 112, height: 112, borderRadius: 56, backgroundColor: COLORS.primarySoft,
-    alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 22,
+    width: 112,
+    height: 112,
+    borderRadius: 56,
+    backgroundColor: COLORS.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginBottom: 22,
   },
   title: { color: COLORS.ink, fontSize: 27, fontWeight: '800', textAlign: 'center' },
   body: { color: COLORS.muted, fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 10 },
   points: { marginTop: 22, backgroundColor: COLORS.card, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6 },
   pointRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
-  pointIcon: { width: 34, height: 34, borderRadius: 12, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  pointIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: COLORS.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   pointText: { flex: 1, color: COLORS.ink, fontSize: 15, lineHeight: 20 },
   locationButton: {
-    marginTop: 24, alignSelf: 'center', minHeight: 48, paddingHorizontal: 20, borderRadius: 24,
-    backgroundColor: COLORS.secondarySoft, flexDirection: 'row', alignItems: 'center', gap: 8,
+    marginTop: 24,
+    alignSelf: 'center',
+    minHeight: 48,
+    paddingHorizontal: 20,
+    borderRadius: 24,
+    backgroundColor: COLORS.secondarySoft,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   locationOn: { backgroundColor: COLORS.successSoft },
   locationText: { color: COLORS.secondary, fontSize: 15, fontWeight: '800' },

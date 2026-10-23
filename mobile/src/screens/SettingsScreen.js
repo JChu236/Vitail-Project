@@ -16,17 +16,13 @@ import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { useUserProfile } from '../context/UserProfileContext';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import {
-  HOT_DAY_MAX_C,
-  NOTIFICATIONS_SUPPORTED,
-} from '../services/notifications';
+import { HOT_DAY_MAX_C, NOTIFICATIONS_SUPPORTED } from '../services/notifications';
 import DogAvatarButton from '../components/DogAvatarButton';
 import VitailLogo from '../components/VitailLogo';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 import { CLIENT } from '../config/client';
 import { openLink } from '../services/links';
-
 
 function formatTime(hour, minute) {
   return new Date(2000, 0, 1, hour, minute).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -88,12 +84,23 @@ function TimeRow({ label, hour, minute, onChange }) {
       <RowIcon name="time-outline" />
       <Text style={styles.rowLabel}>{label}</Text>
       {Platform.OS === 'ios' ? (
-        <DateTimePicker value={value} mode="time" display="compact" onValueChange={handleChange} accentColor={COLORS.primary} />
+        <DateTimePicker
+          value={value}
+          mode="time"
+          display="compact"
+          onValueChange={handleChange}
+          accentColor={COLORS.primary}
+        />
       ) : (
         <Text style={styles.timeValue}>{formatTime(hour, minute)}</Text>
       )}
       {androidOpen ? (
-        <DateTimePicker value={value} mode="time" onValueChange={handleChange} onDismiss={() => setAndroidOpen(false)} />
+        <DateTimePicker
+          value={value}
+          mode="time"
+          onValueChange={handleChange}
+          onDismiss={() => setAndroidOpen(false)}
+        />
       ) : null}
     </Pressable>
   );
@@ -117,7 +124,13 @@ export default function SettingsScreen({ navigation }) {
   const { user, signOut } = useAuth();
   const { name, photoUri } = useUserProfile();
   const {
-    prefs, setNotifications, setWalkReminders, setStreakAlerts, setHeatWarnings, setReminderTime, setStreakTime,
+    prefs,
+    setNotifications,
+    setWalkReminders,
+    setStreakAlerts,
+    setHeatWarnings,
+    setReminderTime,
+    setStreakTime,
   } = useSettings();
 
   const showMessage = (title, message) => {
@@ -137,14 +150,20 @@ export default function SettingsScreen({ navigation }) {
     if (!NOTIFICATIONS_SUPPORTED) {
       showMessage('Not available', 'Notifications are only available in the Vitail mobile app.');
     } else {
-      showMessage('Notifications are off', 'To get walk reminders, allow notifications for Vitail in your phone settings.');
+      showMessage(
+        'Notifications are off',
+        'To get walk reminders, allow notifications for Vitail in your phone settings.',
+      );
     }
   };
 
   const toggleHeatWarnings = async (enabled) => {
     const ok = await setHeatWarnings(enabled);
     if (!ok) {
-      showMessage('Location is off', 'Heat warnings use your location to check the local forecast. Allow location for Vitail in your phone settings.');
+      showMessage(
+        'Location is off',
+        'Heat warnings use your location to check the local forecast. Allow location for Vitail in your phone settings.',
+      );
     }
   };
 
@@ -205,7 +224,12 @@ export default function SettingsScreen({ navigation }) {
 
         <Text style={styles.sectionLabel}>PREFERENCES</Text>
         <View style={styles.card}>
-          <ToggleRow icon="notifications-outline" label="Push notifications" value={prefs.notifications} onValueChange={toggleNotifications} />
+          <ToggleRow
+            icon="notifications-outline"
+            label="Push notifications"
+            value={prefs.notifications}
+            onValueChange={toggleNotifications}
+          />
           <View style={styles.divider} />
           <ToggleRow
             icon="alarm-outline"
@@ -218,14 +242,21 @@ export default function SettingsScreen({ navigation }) {
           {prefs.notifications && prefs.walkReminders ? (
             <>
               <View style={styles.divider} />
-              <TimeRow label="Reminder time" hour={prefs.reminderHour} minute={prefs.reminderMinute} onChange={setReminderTime} />
+              <TimeRow
+                label="Reminder time"
+                hour={prefs.reminderHour}
+                minute={prefs.reminderMinute}
+                onChange={setReminderTime}
+              />
             </>
           ) : null}
           <View style={styles.divider} />
           <ToggleRow
             icon="flame-outline"
             label="Streak alerts"
-            caption={prefs.notifications ? "A reminder to walk so you keep your streak" : 'Turn on push notifications first'}
+            caption={
+              prefs.notifications ? 'A reminder to walk so you keep your streak' : 'Turn on push notifications first'
+            }
             value={prefs.streakAlerts}
             onValueChange={setStreakAlerts}
             disabled={!prefs.notifications}
@@ -233,14 +264,23 @@ export default function SettingsScreen({ navigation }) {
           {prefs.notifications && prefs.streakAlerts ? (
             <>
               <View style={styles.divider} />
-              <TimeRow label="Streak alert time" hour={prefs.streakHour} minute={prefs.streakMinute} onChange={setStreakTime} />
+              <TimeRow
+                label="Streak alert time"
+                hour={prefs.streakHour}
+                minute={prefs.streakMinute}
+                onChange={setStreakTime}
+              />
             </>
           ) : null}
           <View style={styles.divider} />
           <ToggleRow
             icon="thermometer-outline"
             label="Heat warnings"
-            caption={prefs.notifications ? `If it's forecast to be over ${HOT_DAY_MAX_C}°C` : 'Turn on push notifications first'}
+            caption={
+              prefs.notifications
+                ? `If it's forecast to be over ${HOT_DAY_MAX_C}°C`
+                : 'Turn on push notifications first'
+            }
             value={prefs.heatWarnings}
             onValueChange={toggleHeatWarnings}
             disabled={!prefs.notifications}
@@ -253,9 +293,17 @@ export default function SettingsScreen({ navigation }) {
           <View style={styles.divider} />
           <LinkRow icon="help-circle-outline" label="Help & FAQ" onPress={() => navigation.navigate('Help')} />
           <View style={styles.divider} />
-          <LinkRow icon="document-text-outline" label="Terms and conditions" onPress={() => navigation.navigate('Legal', { doc: 'terms' })} />
+          <LinkRow
+            icon="document-text-outline"
+            label="Terms and conditions"
+            onPress={() => navigation.navigate('Legal', { doc: 'terms' })}
+          />
           <View style={styles.divider} />
-          <LinkRow icon="lock-closed-outline" label="Privacy policy" onPress={() => navigation.navigate('Legal', { doc: 'privacy' })} />
+          <LinkRow
+            icon="lock-closed-outline"
+            label="Privacy policy"
+            onPress={() => navigation.navigate('Legal', { doc: 'privacy' })}
+          />
           <View style={styles.divider} />
           <LinkRow icon="paw-outline" label="About Vitail" onPress={() => openLink(LINKS.about)} />
         </View>
@@ -264,7 +312,12 @@ export default function SettingsScreen({ navigation }) {
         <View style={styles.card}>
           <LinkRow icon="key-outline" label="Change password" onPress={() => navigation.navigate('ChangePassword')} />
           <View style={styles.divider} />
-          <LinkRow icon="trash-outline" label="Delete account" danger onPress={() => navigation.navigate('DeleteAccount')} />
+          <LinkRow
+            icon="trash-outline"
+            label="Delete account"
+            danger
+            onPress={() => navigation.navigate('DeleteAccount')}
+          />
         </View>
 
         <Pressable
@@ -291,13 +344,25 @@ const styles = StyleSheet.create({
   title: { flex: 1, color: COLORS.ink, fontSize: 28, fontWeight: '800' },
 
   accountCard: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.card,
-    borderRadius: 22, padding: 16,
-    shadowColor: COLORS.shadow, shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.card,
+    borderRadius: 22,
+    padding: 16,
+    shadowColor: COLORS.shadow,
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
   },
   avatar: {
-    width: 56, height: 56, borderRadius: 20, backgroundColor: COLORS.primary,
-    alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+    width: 56,
+    height: 56,
+    borderRadius: 20,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
   avatarText: { color: COLORS.white, fontSize: 24, fontWeight: '800' },
   avatarImage: { width: '100%', height: '100%' },
@@ -307,10 +372,23 @@ const styles = StyleSheet.create({
   editButton: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14, backgroundColor: COLORS.primarySoft },
   editButtonText: { color: COLORS.primary, fontSize: 13, fontWeight: '800' },
 
-  sectionLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, marginTop: 8, marginLeft: 4 },
+  sectionLabel: {
+    color: COLORS.muted,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    marginTop: 8,
+    marginLeft: 4,
+  },
   card: {
-    backgroundColor: COLORS.card, borderRadius: 22, paddingHorizontal: 16,
-    shadowColor: COLORS.shadow, shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
+    backgroundColor: COLORS.card,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    shadowColor: COLORS.shadow,
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
   },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 15 },
   rowPressed: { opacity: 0.6 },
@@ -326,8 +404,12 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: COLORS.divider, marginLeft: 30 },
 
   logoutButton: {
-    marginTop: 10, minHeight: 54, borderRadius: 18, backgroundColor: COLORS.primarySoft,
-    alignItems: 'center', justifyContent: 'center',
+    marginTop: 10,
+    minHeight: 54,
+    borderRadius: 18,
+    backgroundColor: COLORS.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   logoutButtonPressed: { opacity: 0.8 },
   logoutText: { color: COLORS.copper, fontSize: 16, fontWeight: '800' },

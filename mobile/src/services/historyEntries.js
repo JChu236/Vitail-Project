@@ -26,9 +26,15 @@ export function bonusLabel(type) {
   return BONUS_LABELS[type] || 'Bonus points';
 }
 
-export const validWalkRecord = (walk) => !!walk && typeof walk.id === 'string' && DATE.test(walk.date)
-  && Number.isFinite(walk.startedAt) && Number.isFinite(walk.endedAt) && walk.endedAt >= walk.startedAt
-  && Number.isFinite(walk.meters) && walk.meters >= 0;
+export const validWalkRecord = (walk) =>
+  !!walk &&
+  typeof walk.id === 'string' &&
+  DATE.test(walk.date) &&
+  Number.isFinite(walk.startedAt) &&
+  Number.isFinite(walk.endedAt) &&
+  walk.endedAt >= walk.startedAt &&
+  Number.isFinite(walk.meters) &&
+  walk.meters >= 0;
 
 // Walking points are earned per day (8 per km, max 40), so each walk is worth what it
 // added to that day's total, in the order walked. A day's walk rows always add up to
@@ -50,14 +56,27 @@ function walkRows(walkDays, walks) {
       const points = walkingPoints(walked + walk.meters) - walkingPoints(walked);
       walked += walk.meters;
       rows.push({
-        id: `walk:${walk.id}`, type: 'walk', walkId: walk.id, date, atMs: walk.startedAt, endedAt: walk.endedAt,
-        seconds: walk.seconds, steps: walk.steps, meters: walk.meters, points,
+        id: `walk:${walk.id}`,
+        type: 'walk',
+        walkId: walk.id,
+        date,
+        atMs: walk.startedAt,
+        endedAt: walk.endedAt,
+        seconds: walk.seconds,
+        steps: walk.steps,
+        meters: walk.meters,
+        points,
       });
     }
     const unmatched = dayTotal - savedMeters;
     if (unmatched >= MIN_UNMATCHED_METERS) {
       rows.push({
-        id: `walk-day:${date}`, type: 'walk', earlier: true, date, atMs: dayTimestamp(date), meters: unmatched,
+        id: `walk-day:${date}`,
+        type: 'walk',
+        earlier: true,
+        date,
+        atMs: dayTimestamp(date),
+        meters: unmatched,
         points: walkingPoints(dayTotal) - walkingPoints(savedMeters),
       });
     }
@@ -74,16 +93,30 @@ function checkinRows(checkins, awards) {
     .map((c) => {
       const award = awardFor.get(c.id);
       return {
-        id: `checkin:${c.id}`, type: 'checkin', checkinType: c.type, status: award ? 'approved' : c.status || 'pending',
-        code: c.code || c.id, reference: c.reference, reviewNote: c.reviewNote, reviewedAt: c.reviewedAt ?? null, atMs: c.submittedAt,
-        points: award ? award.points : null, awardedAt: award?.at ?? null,
+        id: `checkin:${c.id}`,
+        type: 'checkin',
+        checkinType: c.type,
+        status: award ? 'approved' : c.status || 'pending',
+        code: c.code || c.id,
+        reference: c.reference,
+        reviewNote: c.reviewNote,
+        reviewedAt: c.reviewedAt ?? null,
+        atMs: c.submittedAt,
+        points: award ? award.points : null,
+        awardedAt: award?.at ?? null,
       };
     });
   const venues = awards
     .filter((a) => a?.type === 'venue_checkin' && Number.isFinite(a.points))
     .map((a) => ({
-      id: `checkin:${a.id}`, type: 'checkin', checkinType: 'venue_checkin', status: 'approved', venueId: a.venueId,
-      atMs: Number.isFinite(a.at) ? a.at : dayTimestamp(a.date), points: a.points, awardedAt: a.at,
+      id: `checkin:${a.id}`,
+      type: 'checkin',
+      checkinType: 'venue_checkin',
+      status: 'approved',
+      venueId: a.venueId,
+      atMs: Number.isFinite(a.at) ? a.at : dayTimestamp(a.date),
+      points: a.points,
+      awardedAt: a.at,
     }));
   return [...requests, ...venues];
 }
@@ -98,13 +131,22 @@ export function buildHistoryEntries({ walkDays = {}, walks = [], awards = [], cl
     // Shown on their check-in row instead.
     .filter((award) => award.type !== 'venue_checkin' && !(award.checkinId && checkinIds.has(award.checkinId)))
     .map((award) => ({
-      id: `bonus:${award.id}`, type: 'bonus', bonusType: award.type, date: award.date,
-      atMs: Number.isFinite(award.at) ? award.at : dayTimestamp(award.date), points: award.points,
+      id: `bonus:${award.id}`,
+      type: 'bonus',
+      bonusType: award.type,
+      date: award.date,
+      atMs: Number.isFinite(award.at) ? award.at : dayTimestamp(award.date),
+      points: award.points,
     }));
   const rewardClaims = claims.map((claim) => ({
-    id: `claim:${claim.claimId}`, type: 'claim', atMs: Date.parse(claim.createdAt),
+    id: `claim:${claim.claimId}`,
+    type: 'claim',
+    atMs: Date.parse(claim.createdAt),
     // Cancelled claims cost nothing (their held points were released).
-    merchant: claim.cafeName, item: claim.rewardName, cost: claim.status === 'cancelled' ? 0 : claim.points, claim,
+    merchant: claim.cafeName,
+    item: claim.rewardName,
+    cost: claim.status === 'cancelled' ? 0 : claim.points,
+    claim,
   }));
   return [...walkRows(walkDays, walks), ...bonuses, ...checkinRows(checkins, awards), ...rewardClaims];
 }
@@ -132,5 +174,7 @@ export function formatDuration(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return '—';
   const s = Math.floor(seconds);
   const pad = (v) => String(v).padStart(2, '0');
-  return s >= 3600 ? `${Math.floor(s / 3600)}h ${pad(Math.floor((s % 3600) / 60))}m` : `${Math.floor(s / 60)}m ${pad(s % 60)}s`;
+  return s >= 3600
+    ? `${Math.floor(s / 3600)}h ${pad(Math.floor((s % 3600) / 60))}m`
+    : `${Math.floor(s / 60)}m ${pad(s % 60)}s`;
 }

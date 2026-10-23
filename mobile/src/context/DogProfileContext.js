@@ -84,12 +84,18 @@ export function DogProfileProvider({ children, user }) {
 
   useEffect(() => {
     setChipRecord(null);
-    return onSnapshot(doc(db, 'users', user.uid, 'verification', 'microchip'), (snap) => {
-      const data = snap.exists() ? snap.data() : null;
-      setChipRecord(data
-        ? { number: data.number || '', status: data.status || 'pending', reviewNote: data.reviewNote || '' }
-        : { number: '', status: 'none' });
-    }, () => setChipRecord({ number: '', status: 'none', error: true }));
+    return onSnapshot(
+      doc(db, 'users', user.uid, 'verification', 'microchip'),
+      (snap) => {
+        const data = snap.exists() ? snap.data() : null;
+        setChipRecord(
+          data
+            ? { number: data.number || '', status: data.status || 'pending', reviewNote: data.reviewNote || '' }
+            : { number: '', status: 'none' },
+        );
+      },
+      () => setChipRecord({ number: '', status: 'none', error: true }),
+    );
   }, [user]);
 
   // The dog's microchip and where it's up to: 'loading', 'none', 'pending',
@@ -105,16 +111,23 @@ export function DogProfileProvider({ children, user }) {
     if (current.status === 'verified') throw new Error("Your dog's microchip is confirmed and can't be changed.");
     if (current.number === number && current.status === 'pending') return;
     const batch = writeBatch(db);
-    batch.set(doc(db, 'users', user.uid, 'verification', 'microchip'), { number, status: 'pending', submittedAt: serverTimestamp() });
-    if (current.number !== number) batch.set(doc(db, 'microchips', number), { uid: user.uid, createdAt: serverTimestamp() });
+    batch.set(doc(db, 'users', user.uid, 'verification', 'microchip'), {
+      number,
+      status: 'pending',
+      submittedAt: serverTimestamp(),
+    });
+    if (current.number !== number)
+      batch.set(doc(db, 'microchips', number), { uid: user.uid, createdAt: serverTimestamp() });
     if (current.number && current.number !== number) batch.delete(doc(db, 'microchips', current.number));
     const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 15000));
     try {
       await Promise.race([batch.commit(), timeout]);
     } catch (err) {
-      throw new Error(err?.message === 'timeout' || err?.code === 'unavailable'
-        ? 'You need to be online to send the microchip ID. Check your connection and try again.'
-        : 'That microchip ID is already registered to another account. Check the ID and try again.');
+      throw new Error(
+        err?.message === 'timeout' || err?.code === 'unavailable'
+          ? 'You need to be online to send the microchip ID. Check your connection and try again.'
+          : 'That microchip ID is already registered to another account. Check the ID and try again.',
+      );
     }
   }
 
@@ -131,9 +144,11 @@ export function DogProfileProvider({ children, user }) {
     try {
       await Promise.race([batch.commit(), timeout]);
     } catch (err) {
-      throw new Error(err?.message === 'timeout' || err?.code === 'unavailable'
-        ? 'You need to be online to remove the microchip ID. Check your connection and try again.'
-        : 'The microchip ID could not be removed. Please try again.');
+      throw new Error(
+        err?.message === 'timeout' || err?.code === 'unavailable'
+          ? 'You need to be online to remove the microchip ID. Check your connection and try again.'
+          : 'The microchip ID could not be removed. Please try again.',
+      );
     }
   }
 

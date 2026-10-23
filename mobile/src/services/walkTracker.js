@@ -34,8 +34,10 @@ export function setBackgroundFixListener(listener) {
 const slimFix = (fix) => ({
   timestamp: fix.timestamp,
   coords: {
-    latitude: fix.coords.latitude, longitude: fix.coords.longitude,
-    accuracy: fix.coords.accuracy, speed: Number.isFinite(fix.coords.speed) ? fix.coords.speed : null,
+    latitude: fix.coords.latitude,
+    longitude: fix.coords.longitude,
+    accuracy: fix.coords.accuracy,
+    speed: Number.isFinite(fix.coords.speed) ? fix.coords.speed : null,
   },
 });
 

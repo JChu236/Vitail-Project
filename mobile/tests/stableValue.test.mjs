@@ -6,7 +6,8 @@ import vm from 'node:vm';
 // Runs src/context/stableValue.js with stand-ins for React's useRef/useState,
 // rendering the same "component" several times.
 const source = (await readFile(new URL('../src/context/stableValue.js', import.meta.url), 'utf8'))
-  .replace(/^import .*;\r?\n/gm, '').replace(/export function/g, 'function');
+  .replace(/^import\b[\s\S]*?;\r?\n/gm, '')
+  .replace(/export function/g, 'function');
 
 function harness() {
   const slots = [];
@@ -25,7 +26,10 @@ function harness() {
   };
   vm.createContext(context);
   vm.runInContext(source, context);
-  return (hook, arg) => { index = 0; return context[hook](arg); };
+  return (hook, arg) => {
+    index = 0;
+    return context[hook](arg);
+  };
 }
 
 test('a context value stays the same object until a field changes', () => {
@@ -36,7 +40,11 @@ test('a context value stays the same object until a field changes', () => {
   const changed = render('useStableValue', { total: 12, records });
   assert.notEqual(changed, first);
   assert.equal(changed.total, 12);
-  assert.notEqual(render('useStableValue', { total: 12, records: [...records] }), changed, 'a new list counts as a change');
+  assert.notEqual(
+    render('useStableValue', { total: 12, records: [...records] }),
+    changed,
+    'a new list counts as a change',
+  );
   assert.notEqual(render('useStableValue', { total: 12, records, extra: 1 }).extra, undefined, 'new fields count');
 });
 

@@ -93,7 +93,9 @@ function useShowAutoEndedWalk() {
       return true;
     };
     if (open()) return undefined;
-    const timer = setInterval(() => { if (open()) clearInterval(timer); }, 200);
+    const timer = setInterval(() => {
+      if (open()) clearInterval(timer);
+    }, 200);
     return () => clearInterval(timer);
   }, [endedWalk]);
 }
@@ -111,7 +113,9 @@ function useShowWalkthrough() {
       return true;
     };
     if (open()) return undefined;
-    const timer = setInterval(() => { if (open()) clearInterval(timer); }, 200);
+    const timer = setInterval(() => {
+      if (open()) clearInterval(timer);
+    }, 200);
     return () => clearInterval(timer);
   }, [due]);
 }
@@ -130,17 +134,13 @@ export default function AppNavigator() {
         <RootStack.Screen name="Place" component={PlaceScreen} />
         <RootStack.Screen name="Legal" component={LegalScreen} />
         <RootStack.Screen name="Help" component={HelpScreen} />
-        <RootStack.Screen name="Walkthrough" component={WalkthroughScreen} options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <RootStack.Screen
-          name="DogProfile"
-          component={DogProfileScreen}
-          options={{ presentation: 'modal' }}
+          name="Walkthrough"
+          component={WalkthroughScreen}
+          options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
         />
-        <RootStack.Screen
-          name="EditProfile"
-          component={EditProfileScreen}
-          options={{ presentation: 'modal' }}
-        />
+        <RootStack.Screen name="DogProfile" component={DogProfileScreen} options={{ presentation: 'modal' }} />
+        <RootStack.Screen name="EditProfile" component={EditProfileScreen} options={{ presentation: 'modal' }} />
         <RootStack.Screen name="ChangePassword" component={ChangePasswordScreen} options={{ presentation: 'modal' }} />
         <RootStack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ presentation: 'modal' }} />
       </RootStack.Navigator>

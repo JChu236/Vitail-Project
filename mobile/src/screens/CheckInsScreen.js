@@ -26,7 +26,10 @@ const VET_COUNCIL = [
   { type: 'vet_check', icon: 'medkit-outline' },
   { type: 'council_registration', icon: 'document-text-outline' },
 ];
-const FILTERS = [{ id: 'all', label: 'All' }, ...Object.entries(PLACE_TYPES).map(([id, t]) => ({ id, label: t.plural }))];
+const FILTERS = [
+  { id: 'all', label: 'All' },
+  ...Object.entries(PLACE_TYPES).map(([id, t]) => ({ id, label: t.plural })),
+];
 
 export default function CheckInsScreen({ navigation }) {
   const { checkins, checkinsReady, checkinsError, nextCheckinDate } = useWalk();
@@ -44,29 +47,42 @@ export default function CheckInsScreen({ navigation }) {
   const openedPlace = useRef(false);
   // Whether timers can keep going in the background ("Allow all the time").
   const [backgroundOn, setBackgroundOn] = useState(true);
-  useFocusEffect(useCallback(() => {
-    if (!openedPlace.current) setPageStart(0);
-    openedPlace.current = false;
-    if (backgroundSupported) backgroundCheckinsAllowed().then(setBackgroundOn);
-  }, []));
+  useFocusEffect(
+    useCallback(() => {
+      if (!openedPlace.current) setPageStart(0);
+      openedPlace.current = false;
+      if (backgroundSupported) backgroundCheckinsAllowed().then(setBackgroundOn);
+    }, []),
+  );
 
   function status(type) {
     if (checkinsError) return { text: "Couldn't load your check-ins. Check your connection.", tone: 'muted' };
     if (!checkinsReady) return { text: 'Loading your check-ins…', tone: 'muted' };
-    if (checkins.some((c) => c.type === type && c.status === 'pending')) return { text: 'Waiting for review', tone: 'blue' };
+    if (checkins.some((c) => c.type === type && c.status === 'pending'))
+      return { text: 'Waiting for review', tone: 'blue' };
     // Already claimed: when it can be claimed again (yearly limit, 60 days between vet checks).
     const next = nextCheckinDate(type);
     if (next) return { text: nextCheckinLabel(next), tone: 'blue' };
     return null;
   }
 
-  const sorted = cafesByDistance(filter === 'all' ? places : places.filter((p) => p.type === filter), location.fix, new Date(now))
-    .filter((p) => !openOnly || p.status.open === true);
+  const sorted = cafesByDistance(
+    filter === 'all' ? places : places.filter((p) => p.type === filter),
+    location.fix,
+    new Date(now),
+  ).filter((p) => !openOnly || p.status.open === true);
   const page = pageOf(sorted, pageStart);
-  const pageLabel = page.total > page.items.length ? `${page.start + 1}–${page.start + page.items.length} of ${page.total}` : `${page.total}`;
+  const pageLabel =
+    page.total > page.items.length
+      ? `${page.start + 1}–${page.start + page.items.length} of ${page.total}`
+      : `${page.total}`;
   // "Nearby dog parks", "Cafes", "Nearby places", …
   const kind = filter === 'all' ? null : PLACE_TYPES[filter];
-  const heading = location.fix ? `Nearby ${kind ? kind.plural.toLowerCase() : 'places'}` : kind ? kind.plural : 'All places';
+  const heading = location.fix
+    ? `Nearby ${kind ? kind.plural.toLowerCase() : 'places'}`
+    : kind
+      ? kind.plural
+      : 'All places';
 
   function chooseFilter(id) {
     setFilter(id);
@@ -82,7 +98,9 @@ export default function CheckInsScreen({ navigation }) {
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content}>
         <BackLink onPress={() => navigation.goBack()} />
-        <Text accessibilityRole="header" style={styles.title}>Check in</Text>
+        <Text accessibilityRole="header" style={styles.title}>
+          Check in
+        </Text>
         <Text style={styles.subtitle}>Earn bonus points for looking after your dog and getting out together.</Text>
 
         <Text style={styles.sectionLabel}>VET & COUNCIL</Text>
@@ -99,11 +117,17 @@ export default function CheckInsScreen({ navigation }) {
                   onPress={() => navigation.navigate('CheckInForm', { type })}
                   style={({ pressed }) => [styles.row, pressed && styles.pressed]}
                 >
-                  <View style={styles.iconTile}><Ionicons name={icon} size={22} color={COLORS.primary} /></View>
+                  <View style={styles.iconTile}>
+                    <Ionicons name={icon} size={22} color={COLORS.primary} />
+                  </View>
                   <View style={styles.rowCopy}>
                     <Text style={styles.rowTitle}>{info.label}</Text>
-                    <Text style={styles.rowCaption}>+{info.points} pts · {info.limit}</Text>
-                    {badge ? <Text style={[styles.badge, badge.tone === 'blue' && styles.badgeBlue]}>{badge.text}</Text> : null}
+                    <Text style={styles.rowCaption}>
+                      +{info.points} pts · {info.limit}
+                    </Text>
+                    {badge ? (
+                      <Text style={[styles.badge, badge.tone === 'blue' && styles.badgeBlue]}>{badge.text}</Text>
+                    ) : null}
                   </View>
                   <Ionicons name="chevron-forward" size={20} color={COLORS.muted} />
                 </Pressable>
@@ -111,7 +135,9 @@ export default function CheckInsScreen({ navigation }) {
             );
           })}
         </View>
-        <Text style={styles.note}>Enter the reference number from your vet or council. We check it, then add your points.</Text>
+        <Text style={styles.note}>
+          Enter the reference number from your vet or council. We check it, then add your points.
+        </Text>
 
         <Text style={styles.sectionLabel}>DOG PARKS, RESTAURANTS & CAFES</Text>
         {/* One check-in a day, at any of the three kinds of place. */}
@@ -130,8 +156,8 @@ export default function CheckInsScreen({ navigation }) {
           <View style={styles.sharedPoints}>
             <Text style={styles.sharedPointsValue}>+{CHECKIN_POINTS} pts a day</Text>
             <Text style={styles.sharedPointsText}>
-              Stay {PLACE_TYPES.dog_park.minutes} min at a dog park, {PLACE_TYPES.cafe.minutes} at a cafe
-              or {PLACE_TYPES.restaurant.minutes} at a restaurant.
+              Stay {PLACE_TYPES.dog_park.minutes} min at a dog park, {PLACE_TYPES.cafe.minutes} at a cafe or{' '}
+              {PLACE_TYPES.restaurant.minutes} at a restaurant.
             </Text>
           </View>
         )}
@@ -141,7 +167,11 @@ export default function CheckInsScreen({ navigation }) {
             <Text style={styles.locationNoteText}>
               Keep timers going when Vitail is in the background: allow location "All the time".
             </Text>
-            <Pressable onPress={() => requestBackgroundCheckins().then(setBackgroundOn)} accessibilityRole="button" hitSlop={8}>
+            <Pressable
+              onPress={() => requestBackgroundCheckins().then(setBackgroundOn)}
+              accessibilityRole="button"
+              hitSlop={8}
+            >
               <Text style={styles.retry}>Turn on</Text>
             </Pressable>
           </View>
@@ -173,7 +203,10 @@ export default function CheckInsScreen({ navigation }) {
             </Pressable>
           ))}
           <Pressable
-            onPress={() => { setOpenOnly((on) => !on); setPageStart(0); }}
+            onPress={() => {
+              setOpenOnly((on) => !on);
+              setPageStart(0);
+            }}
             style={({ pressed }) => [styles.filter, openOnly && styles.filterOn, pressed && styles.pressed]}
             accessibilityRole="switch"
             accessibilityState={{ checked: openOnly }}
@@ -192,14 +225,19 @@ export default function CheckInsScreen({ navigation }) {
         {page.items.map((place) => (
           <PlaceCard key={place.id} place={place} state={stateFor(place)} onPress={() => openPlace(place)} />
         ))}
-        {!sorted.length ? <Text style={styles.note}>{openOnly ? 'Nothing open here right now.' : 'No places listed here yet.'}</Text> : null}
+        {!sorted.length ? (
+          <Text style={styles.note}>{openOnly ? 'Nothing open here right now.' : 'No places listed here yet.'}</Text>
+        ) : null}
 
         {page.nextStart !== null ? (
           <ShowMoreButton label="Show further" direction="down" onPress={() => setPageStart(page.nextStart)} />
         ) : null}
 
-        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Main', { screen: 'History', params: { tab: 'checkin' } })}
-          style={({ pressed }) => [styles.historyLink, pressed && styles.pressed]}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => navigation.navigate('Main', { screen: 'History', params: { tab: 'checkin' } })}
+          style={({ pressed }) => [styles.historyLink, pressed && styles.pressed]}
+        >
           <Text style={styles.link}>See your check-ins in History ›</Text>
         </Pressable>
       </ScrollView>
@@ -212,11 +250,20 @@ export default function CheckInsScreen({ navigation }) {
 function PlaceCard({ place, state, onPress }) {
   const type = PLACE_TYPES[place.type];
   const distance = place.proximity ? `${formatDistance(place.proximity.meters)} away` : null;
-  const pill = state.kind === 'done' ? { text: 'Checked in today', style: styles.pillDone, textStyle: styles.pillDoneText }
-    : state.kind === 'used' ? { text: 'Done for today', style: styles.pillUsed, textStyle: styles.pillUsedText }
-    : state.kind === 'ready' ? { text: 'Ready to check in', style: styles.pillReady, textStyle: styles.pillReadyText }
-      : state.kind === 'waiting' ? { text: `You're here · ${formatRemaining(state.remainingMs)} left`, style: styles.pillWaiting, textStyle: styles.pillWaitingText }
-        : null;
+  const pill =
+    state.kind === 'done'
+      ? { text: 'Checked in today', style: styles.pillDone, textStyle: styles.pillDoneText }
+      : state.kind === 'used'
+        ? { text: 'Done for today', style: styles.pillUsed, textStyle: styles.pillUsedText }
+        : state.kind === 'ready'
+          ? { text: 'Ready to check in', style: styles.pillReady, textStyle: styles.pillReadyText }
+          : state.kind === 'waiting'
+            ? {
+                text: `You're here · ${formatRemaining(state.remainingMs)} left`,
+                style: styles.pillWaiting,
+                textStyle: styles.pillWaitingText,
+              }
+            : null;
   return (
     <Pressable
       onPress={onPress}
@@ -226,16 +273,25 @@ function PlaceCard({ place, state, onPress }) {
     >
       <PlacePhoto uri={place.imageUrl} icon={type.icon} style={styles.placeThumb} iconSize={24} />
       <View style={styles.rowCopy}>
-        <Text style={styles.rowTitle} numberOfLines={2}>{place.name}</Text>
+        <Text style={styles.rowTitle} numberOfLines={2}>
+          {place.name}
+        </Text>
         <Text style={styles.rowCaption} numberOfLines={1}>
-          {placeLabel(place)}{' · '}
+          {placeLabel(place)}
+          {' · '}
           <Text style={place.status.open ? styles.openNow : null}>
             {place.status.open ? 'Open now' : place.status.open === false ? 'Closed' : 'Hours not listed'}
           </Text>
         </Text>
-        {place.address ? <Text style={styles.rowCaption} numberOfLines={1}>{place.address}</Text> : null}
+        {place.address ? (
+          <Text style={styles.rowCaption} numberOfLines={1}>
+            {place.address}
+          </Text>
+        ) : null}
         {pill ? (
-          <View style={[styles.pill, pill.style]}><Text style={[styles.pillText, pill.textStyle]}>{pill.text}</Text></View>
+          <View style={[styles.pill, pill.style]}>
+            <Text style={[styles.pillText, pill.textStyle]}>{pill.text}</Text>
+          </View>
         ) : null}
       </View>
       {/* How far away, easy to scan down the list. */}
@@ -254,38 +310,91 @@ const styles = StyleSheet.create({
   link: { color: COLORS.primary, fontSize: 16, fontWeight: '700' },
   title: { fontSize: 28, fontWeight: '800', color: COLORS.ink },
   subtitle: { color: COLORS.muted, fontSize: 15, marginTop: 4, marginBottom: 8, lineHeight: 21 },
-  sectionLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, marginTop: 18, marginBottom: 8 },
+  sectionLabel: {
+    color: COLORS.muted,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    marginTop: 18,
+    marginBottom: 8,
+  },
   card: { backgroundColor: COLORS.card, borderRadius: 22, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   divider: { height: 1, backgroundColor: COLORS.border },
-  iconTile: { width: 42, height: 42, borderRadius: 14, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  iconTile: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: COLORS.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rowCopy: { flex: 1 },
   rowTitle: { color: COLORS.ink, fontSize: 16, fontWeight: '800' },
   rowCaption: { color: COLORS.muted, fontSize: 13, marginTop: 2 },
   badge: { color: COLORS.muted, fontSize: 12, fontWeight: '800', marginTop: 4 },
   badgeBlue: { color: COLORS.secondary },
-  sharedPoints: { backgroundColor: COLORS.primarySoft, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10 },
+  sharedPoints: {
+    backgroundColor: COLORS.primarySoft,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 10,
+  },
   sharedPointsValue: { color: COLORS.primary, fontSize: 15, fontWeight: '800' },
   sharedPointsText: { color: COLORS.ink, fontSize: 13, lineHeight: 18, marginTop: 2 },
   note: { color: COLORS.muted, fontSize: 13, lineHeight: 18, marginTop: 8 },
   historyLink: { minHeight: 44, justifyContent: 'center', alignItems: 'center', marginTop: 18 },
   pressed: { opacity: 0.75 },
-  locationNote: { backgroundColor: COLORS.card, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11, gap: 6, marginBottom: 10 },
+  locationNote: {
+    backgroundColor: COLORS.card,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    gap: 6,
+    marginBottom: 10,
+  },
   locationNoteText: { color: COLORS.ink, fontSize: 13, lineHeight: 18 },
   retry: { color: COLORS.primary, fontSize: 13, fontWeight: '800' },
-  backgroundNote: { backgroundColor: COLORS.secondarySoft, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11, gap: 6, marginBottom: 10 },
+  backgroundNote: {
+    backgroundColor: COLORS.secondarySoft,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    gap: 6,
+    marginBottom: 10,
+  },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
   filter: {
-    minHeight: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center',
-    backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border,
+    minHeight: 36,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    justifyContent: 'center',
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   filterOn: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   filterText: { color: COLORS.ink, fontSize: 13, fontWeight: '700' },
   filterTextOn: { color: COLORS.white },
-  listHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 12, marginBottom: 8 },
+  listHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    marginTop: 12,
+    marginBottom: 8,
+  },
   listTitle: { color: COLORS.ink, fontSize: 18, fontWeight: '800' },
   listCount: { color: COLORS.muted, fontSize: 13, fontWeight: '700' },
-  placeCard: { backgroundColor: COLORS.card, borderRadius: 18, padding: 12, marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  placeCard: {
+    backgroundColor: COLORS.card,
+    borderRadius: 18,
+    padding: 12,
+    marginBottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
   placeThumb: { width: 56, height: 56, borderRadius: 14 },
   distanceBox: { alignItems: 'flex-end', minWidth: 52 },
   distanceValue: { color: COLORS.ink, fontSize: 15, fontWeight: '800' },

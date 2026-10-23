@@ -2,7 +2,15 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { DirectionsButton, InfoRow, OpeningHours, PlaceHero, PlaceNotFound, StatusPills, placeStyles } from '../components/PlaceDetails';
+import {
+  DirectionsButton,
+  InfoRow,
+  OpeningHours,
+  PlaceHero,
+  PlaceNotFound,
+  StatusPills,
+  placeStyles,
+} from '../components/PlaceDetails';
 import PlacePhoto from '../components/PlacePhoto';
 import { LockNote, VerificationPrompt } from '../components/RewardLock';
 import { useRewards } from '../context/RewardContext';
@@ -45,11 +53,17 @@ export default function CafeScreen() {
   // A message under one reward, e.g. "You're 450 m from Cafe1…".
   const [notice, setNotice] = useState(null);
 
-  const back = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main', { screen: 'Rewards' }));
+  const back = () =>
+    navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main', { screen: 'Rewards' });
 
   if (!cafe) {
     return (
-      <PlaceNotFound title="Venue not found" text="This venue may no longer be a Vitail partner." backLabel="Back to venues" onBack={back} />
+      <PlaceNotFound
+        title="Venue not found"
+        text="This venue may no longer be a Vitail partner."
+        backLabel="Back to venues"
+        onBack={back}
+      />
     );
   }
 
@@ -59,14 +73,19 @@ export default function CafeScreen() {
 
   async function claim(reward) {
     setNotice(null);
-    if (!unlocked) { setLockPrompt(true); return; }
+    if (!unlocked) {
+      setLockPrompt(true);
+      return;
+    }
     const fix = await location.locate();
     const here = fix ? cafeProximity(cafe, fix) : null;
     if (!here?.near) {
       setNotice({
         rewardId: reward.id,
-        text: here?.imprecise ? 'Your location isn’t precise enough yet to confirm you’re at the venue. Try again in a moment.'
-          : here ? `You're ${formatDistance(here.meters)} from ${cafe.name}. You can claim this once you're there.`
+        text: here?.imprecise
+          ? 'Your location isn’t precise enough yet to confirm you’re at the venue. Try again in a moment.'
+          : here
+            ? `You're ${formatDistance(here.meters)} from ${cafe.name}. You can claim this once you're there.`
             : `We couldn't confirm you're at ${cafe.name}. ${locationHelp(location.status)}`,
       });
       return;
@@ -96,19 +115,32 @@ export default function CafeScreen() {
   return (
     <View style={placeStyles.screen}>
       <ScrollView contentContainerStyle={placeStyles.scroll} showsVerticalScrollIndicator={false}>
-        <PlaceHero imageUrl={cafe.imageUrl} icon={venueIcon(cafe)} photoLabel="Venue photo" backLabel="Back to venues" onBack={back} />
+        <PlaceHero
+          imageUrl={cafe.imageUrl}
+          icon={venueIcon(cafe)}
+          photoLabel="Venue photo"
+          backLabel="Back to venues"
+          onBack={back}
+        />
 
         <View style={placeStyles.body}>
           <View style={placeStyles.infoCard}>
-            <Text style={placeStyles.name} accessibilityRole="header">{cafe.name}</Text>
+            <Text style={placeStyles.name} accessibilityRole="header">
+              {cafe.name}
+            </Text>
             <StatusPills status={status} here={proximity?.near} />
             {cafe.description ? <Text style={placeStyles.description}>{cafe.description}</Text> : null}
 
             {cafe.address ? <InfoRow icon="location-outline" text={cafe.address} /> : null}
             <InfoRow
               icon="walk-outline"
-              text={proximity ? `${formatDistance(proximity.meters)} away · ${walkingTime(proximity.meters)}`
-                : location.status === 'locating' ? 'Finding your distance…' : 'Distance unknown: location is off'}
+              text={
+                proximity
+                  ? `${formatDistance(proximity.meters)} away · ${walkingTime(proximity.meters)}`
+                  : location.status === 'locating'
+                    ? 'Finding your distance…'
+                    : 'Distance unknown: location is off'
+              }
             />
             {cafe.phone ? <InfoRow icon="call-outline" text={cafe.phone} /> : null}
             <InfoRow icon="time-outline" text="Opening hours" />
@@ -121,7 +153,11 @@ export default function CafeScreen() {
             <Text style={styles.balanceLabel}>YOUR BALANCE</Text>
             <View style={styles.balanceRight}>
               <Text style={styles.balanceValue}>{ready ? `${balance.toLocaleString()} pts` : '…'}</Text>
-              {ready && heldPoints ? <Text style={styles.heldText}>{heldPoints} on hold · {available.toLocaleString()} free</Text> : null}
+              {ready && heldPoints ? (
+                <Text style={styles.heldText}>
+                  {heldPoints} on hold · {available.toLocaleString()} free
+                </Text>
+              ) : null}
             </View>
           </View>
 
@@ -134,38 +170,63 @@ export default function CafeScreen() {
           ) : null}
 
           <Text style={placeStyles.sectionTitle}>Rewards</Text>
-          <Text style={placeStyles.sectionHint}>Claim at the venue (within {CLAIM_RADIUS_M} m), then show the claim code to staff.</Text>
+          <Text style={placeStyles.sectionHint}>
+            Claim at the venue (within {CLAIM_RADIUS_M} m), then show the claim code to staff.
+          </Text>
 
-          {cafe.rewards.length ? cafe.rewards.map((reward) => {
-            const affordable = canAfford(reward.points);
-            // Locked rewards can still be pressed, to explain how to unlock them.
-            const disabled = unlocked && !affordable;
-            return (
-              <View key={reward.id} style={styles.rewardCard}>
-                <View style={styles.rewardRow}>
-                  <PlacePhoto uri={reward.imageUrl} icon={rewardIcon(reward.name)} style={styles.rewardImage} iconSize={26} />
-                  <View style={styles.rewardCopy}>
-                    <Text style={styles.rewardName}>{reward.name}</Text>
-                    {reward.description ? <Text style={styles.rewardDescription} numberOfLines={2}>{reward.description}</Text> : null}
-                    <Text style={styles.rewardPoints}>{reward.points} pts</Text>
-                    {ready && !affordable ? <Text style={styles.needMore}>Need {reward.points - available} more pts</Text> : null}
+          {cafe.rewards.length ? (
+            cafe.rewards.map((reward) => {
+              const affordable = canAfford(reward.points);
+              // Locked rewards can still be pressed, to explain how to unlock them.
+              const disabled = unlocked && !affordable;
+              return (
+                <View key={reward.id} style={styles.rewardCard}>
+                  <View style={styles.rewardRow}>
+                    <PlacePhoto
+                      uri={reward.imageUrl}
+                      icon={rewardIcon(reward.name)}
+                      style={styles.rewardImage}
+                      iconSize={26}
+                    />
+                    <View style={styles.rewardCopy}>
+                      <Text style={styles.rewardName}>{reward.name}</Text>
+                      {reward.description ? (
+                        <Text style={styles.rewardDescription} numberOfLines={2}>
+                          {reward.description}
+                        </Text>
+                      ) : null}
+                      <Text style={styles.rewardPoints}>{reward.points} pts</Text>
+                      {ready && !affordable ? (
+                        <Text style={styles.needMore}>Need {reward.points - available} more pts</Text>
+                      ) : null}
+                    </View>
+                    <Pressable
+                      onPress={() => claim(reward)}
+                      disabled={disabled}
+                      style={({ pressed }) => [
+                        styles.claimButton,
+                        disabled && styles.claimDisabled,
+                        pressed && styles.pressed,
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Claim ${reward.name}, ${reward.points} points`}
+                      accessibilityState={{ disabled }}
+                    >
+                      {!unlocked ? <Ionicons name="lock-closed" size={13} color={COLORS.white} /> : null}
+                      <Text style={styles.claimText}>Claim</Text>
+                    </Pressable>
                   </View>
-                  <Pressable
-                    onPress={() => claim(reward)}
-                    disabled={disabled}
-                    style={({ pressed }) => [styles.claimButton, disabled && styles.claimDisabled, pressed && styles.pressed]}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Claim ${reward.name}, ${reward.points} points`}
-                    accessibilityState={{ disabled }}
-                  >
-                    {!unlocked ? <Ionicons name="lock-closed" size={13} color={COLORS.white} /> : null}
-                    <Text style={styles.claimText}>Claim</Text>
-                  </Pressable>
+                  {notice?.rewardId === reward.id ? (
+                    <Text style={styles.notice} accessibilityLiveRegion="polite">
+                      {notice.text}
+                    </Text>
+                  ) : null}
                 </View>
-                {notice?.rewardId === reward.id ? <Text style={styles.notice} accessibilityLiveRegion="polite">{notice.text}</Text> : null}
-              </View>
-            );
-          }) : <Text style={placeStyles.sectionHint}>No rewards listed at this venue yet.</Text>}
+              );
+            })
+          ) : (
+            <Text style={placeStyles.sectionHint}>No rewards listed at this venue yet.</Text>
+          )}
         </View>
       </ScrollView>
 
@@ -173,17 +234,25 @@ export default function CafeScreen() {
         visible={lockPrompt}
         microchip={microchip}
         onClose={() => setLockPrompt(false)}
-        onAddMicrochip={() => { setLockPrompt(false); navigation.navigate('DogProfile', { editMicrochip: true }); }}
+        onAddMicrochip={() => {
+          setLockPrompt(false);
+          navigation.navigate('DogProfile', { editMicrochip: true });
+        }}
       />
 
-      <Modal visible={!!confirming} transparent animationType="fade" onRequestClose={() => !submitting && setConfirming(null)}>
+      <Modal
+        visible={!!confirming}
+        transparent
+        animationType="fade"
+        onRequestClose={() => !submitting && setConfirming(null)}
+      >
         <View style={styles.backdrop}>
           {confirming ? (
             <View style={styles.confirmCard} accessibilityRole="alert">
               <Text style={styles.confirmTitle}>Claim {confirming.name}?</Text>
               <Text style={styles.confirmBody}>
-                You'll get a claim code to show the staff at {cafe.name}. The {confirming.points} pts are held until you swipe to collect it, and come back if you cancel.
-                You have {available.toLocaleString()} pts free.
+                You'll get a claim code to show the staff at {cafe.name}. The {confirming.points} pts are held until you
+                swipe to collect it, and come back if you cancel. You have {available.toLocaleString()} pts free.
               </Text>
               {confirmError ? <Text style={styles.confirmError}>{confirmError}</Text> : null}
               <View style={styles.confirmActions}>
@@ -198,7 +267,11 @@ export default function CafeScreen() {
                 <Pressable
                   onPress={confirmClaim}
                   disabled={submitting}
-                  style={({ pressed }) => [styles.confirmButton, styles.okButton, (submitting || pressed) && styles.pressed]}
+                  style={({ pressed }) => [
+                    styles.confirmButton,
+                    styles.okButton,
+                    (submitting || pressed) && styles.pressed,
+                  ]}
                   accessibilityRole="button"
                 >
                   <Text style={styles.okText}>{submitting ? 'Claiming…' : 'Claim'}</Text>
@@ -214,8 +287,14 @@ export default function CafeScreen() {
 
 const styles = StyleSheet.create({
   balanceCard: {
-    marginTop: 14, backgroundColor: COLORS.primary, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 14,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    marginTop: 14,
+    backgroundColor: COLORS.primary,
+    borderRadius: 18,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   balanceLabel: { color: COLORS.primarySoft, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 },
   balanceValue: { color: COLORS.white, fontSize: 22, fontWeight: '800' },
@@ -230,8 +309,13 @@ const styles = StyleSheet.create({
   rewardPoints: { color: COLORS.primary, fontSize: 14, fontWeight: '800', marginTop: 4 },
   needMore: { color: COLORS.muted, fontSize: 12, fontWeight: '700', marginTop: 2 },
   claimButton: {
-    minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: COLORS.primary,
-    flexDirection: 'row', alignItems: 'center', gap: 5,
+    minHeight: 40,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    backgroundColor: COLORS.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   claimDisabled: { backgroundColor: COLORS.disabled },
   claimText: { color: COLORS.white, fontSize: 14, fontWeight: '800' },

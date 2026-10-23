@@ -46,6 +46,7 @@ export function birthdayError(birthdayIso, today = new Date()) {
   const birth = parseIso(birthdayIso);
   if (!birth) return 'Enter a real birthday as DD/MM/YYYY.';
   if (birthdayIso > todayIso(today)) return "The birthday can't be in the future.";
-  if (today.getFullYear() - birth.year > MAX_AGE_YEARS) return `The birthday can't be more than ${MAX_AGE_YEARS} years ago.`;
+  if (today.getFullYear() - birth.year > MAX_AGE_YEARS)
+    return `The birthday can't be more than ${MAX_AGE_YEARS} years ago.`;
   return '';
 }

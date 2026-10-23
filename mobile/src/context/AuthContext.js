@@ -11,9 +11,7 @@ import {
   deleteUser,
   updateProfile,
 } from 'firebase/auth';
-import {
-  collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, serverTimestamp, setDoc,
-} from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth, db } from '../services/firebase';
 import { LEGAL_VERSION } from '../data/legal';
@@ -35,7 +33,11 @@ const ERROR_MESSAGES = {
 };
 
 // On the account screens the only credential asked for is the user's own password.
-const PASSWORD_ERRORS = { ...ERROR_MESSAGES, 'auth/invalid-credential': 'That password is incorrect.', 'auth/wrong-password': 'That password is incorrect.' };
+const PASSWORD_ERRORS = {
+  ...ERROR_MESSAGES,
+  'auth/invalid-credential': 'That password is incorrect.',
+  'auth/wrong-password': 'That password is incorrect.',
+};
 
 function friendlyAuthError(err) {
   return ERROR_MESSAGES[err?.code] || 'Something went wrong. Please try again.';
@@ -139,9 +141,11 @@ export function AuthProvider({ children }) {
       await deleteDoc(userDoc);
       await deleteUser(current);
     } catch (err) {
-      throw new Error(err?.code === 'auth/network-request-failed' || err?.code === 'unavailable'
-        ? 'Network error — check your connection and try again.'
-        : 'Your account could not be fully deleted. Please try again.');
+      throw new Error(
+        err?.code === 'auth/network-request-failed' || err?.code === 'unavailable'
+          ? 'Network error — check your connection and try again.'
+          : 'Your account could not be fully deleted. Please try again.',
+      );
     }
     // Everything this account kept on the phone (walks, points, claims, photos, dog).
     const keys = await AsyncStorage.getAllKeys().catch(() => []);
@@ -194,9 +198,19 @@ export function AuthProvider({ children }) {
 
   const value = useMemo(
     () => ({
-      user, initializing, error, signIn, signUp, signOut, resetPassword, changePassword, deleteAccount,
+      user,
+      initializing,
+      error,
+      signIn,
+      signUp,
+      signOut,
+      resetPassword,
+      changePassword,
+      deleteAccount,
       verifyPassword: confirmPassword,
-      profile, profileLoading, needsDogSetup,
+      profile,
+      profileLoading,
+      needsDogSetup,
     }),
     [user, initializing, error, profile, profileLoading, needsDogSetup],
   );

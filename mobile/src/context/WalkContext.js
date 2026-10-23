@@ -1,11 +1,44 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { Pedometer } from 'expo-sensors';
-import { AUTO_END_READINGS, dayKey, measureSegment, overSpeedCount, validCoordinate, validFix, walkingPoints, walkStreak } from '../services/walkMath';
-import { awardPoints, dailyActivityPoints, STREAK_BONUSES, STREAK_BONUS_TYPES, streakBonusMessage } from '../services/pointsRules';
+import {
+  AUTO_END_READINGS,
+  dayKey,
+  measureSegment,
+  overSpeedCount,
+  validCoordinate,
+  validFix,
+  walkingPoints,
+  walkStreak,
+} from '../services/walkMath';
+import {
+  awardPoints,
+  dailyActivityPoints,
+  STREAK_BONUSES,
+  STREAK_BONUS_TYPES,
+  streakBonusMessage,
+} from '../services/pointsRules';
 import { mergeWalks } from '../services/pointsCloudState';
-import { backgroundUpdatesRunning, clearActiveWalk, drainQueuedFixes, isExpoGo, loadActiveWalk, locationProblem, reattachBackgroundTracking, saveActiveWalk, startWalkTracking } from '../services/walkTracker';
-import { CHECKIN_TYPES, checkinAwardId, checkinBlockReason, makeCheckinId, nextCheckinDate, normalizeReference, validReference } from '../services/vetCouncilCheckins';
+import {
+  backgroundUpdatesRunning,
+  clearActiveWalk,
+  drainQueuedFixes,
+  isExpoGo,
+  loadActiveWalk,
+  locationProblem,
+  reattachBackgroundTracking,
+  saveActiveWalk,
+  startWalkTracking,
+} from '../services/walkTracker';
+import {
+  CHECKIN_TYPES,
+  checkinAwardId,
+  checkinBlockReason,
+  makeCheckinId,
+  nextCheckinDate,
+  normalizeReference,
+  validReference,
+} from '../services/vetCouncilCheckins';
 import { CODE_TAKEN } from '../services/referenceCodes';
 import { PLACE_TYPES, checkInState } from '../services/places';
 import { notifyWalkAutoEnded } from '../services/notifications';
@@ -66,16 +99,22 @@ export function WalkProvider({ children, storageId }) {
   const processFixRef = useRef(null);
   const stopWalkRef = useRef(null);
   const dailyMetersRef = useRef(0);
-  const { state: { days, goal }, recordDistance } = storage;
+  const {
+    state: { days, goal },
+    recordDistance,
+  } = storage;
   const ready = storage.ready && points.ready && walkRecords.ready;
   const goalKm = goal.km;
 
-  useEffect(() => () => {
-    active.current = false;
-    generation.current += 1;
-    subscription.current?.remove();
-    stepSubscription.current?.remove();
-  }, []);
+  useEffect(
+    () => () => {
+      active.current = false;
+      generation.current += 1;
+      subscription.current?.remove();
+      stepSubscription.current?.remove();
+    },
+    [],
+  );
 
   // Once today's goal is met (or its bonus earned), the goal is locked until
   // tomorrow, so it can't be raised to "un-meet" a goal that's been rewarded.
@@ -125,9 +164,15 @@ export function WalkProvider({ children, storageId }) {
     }
     const state = checkInState(place, { fix, visit, open, checkedInToday: null, now });
     if (state.kind !== 'ready') {
-      return { awarded: 0, reason: state.kind === 'waiting' ? 'Stay a little longer to check in.' : "You're not at this place." };
+      return {
+        awarded: 0,
+        reason: state.kind === 'waiting' ? 'Stay a little longer to check in.' : "You're not at this place.",
+      };
     }
-    return commitReward({ type: 'venue_checkin', id: `venue:${dayKey()}`, venueId: place.id, verified: true }, onRejected);
+    return commitReward(
+      { type: 'venue_checkin', id: `venue:${dayKey()}`, venueId: place.id, verified: true },
+      onRejected,
+    );
   }
 
   // Once the team approves a check-in, add its points (once; the rules check the
@@ -138,7 +183,10 @@ export function WalkProvider({ children, storageId }) {
     for (const checkin of checkins) {
       if (checkin.status !== 'approved' || !CHECKIN_TYPES[checkin.type]) continue;
       commitReward({
-        type: checkin.type, id: checkinAwardId(checkin.id), checkinId: checkin.id, verified: true,
+        type: checkin.type,
+        id: checkinAwardId(checkin.id),
+        checkinId: checkin.id,
+        verified: true,
         ...(checkin.type === 'council_registration' ? { cycleId: checkin.reference } : {}),
       });
     }
@@ -149,7 +197,8 @@ export function WalkProvider({ children, storageId }) {
     if (!ready || !checkinList.ready) throw new Error('Still loading. Try again in a moment.');
     const blocked = checkinBlockReason(type, checkins, pointRecords);
     if (blocked) throw new Error(blocked);
-    if (!validReference(reference)) throw new Error('Enter the reference number: 3 to 40 letters, numbers, spaces, / or -.');
+    if (!validReference(reference))
+      throw new Error('Enter the reference number: 3 to 40 letters, numbers, spaces, / or -.');
     // Each check-in gets its own code (VC… / CR…); if it's somehow taken, make another.
     const used = checkins.map((c) => c.id);
     for (let attempt = 0; ; attempt += 1) {
@@ -177,7 +226,10 @@ export function WalkProvider({ children, storageId }) {
   dailyMetersRef.current = dailyMeters;
   const goalKmFor = useCallback((date) => days[date]?.goal?.km ?? goalKm, [days, goalKm]);
   const todayGoalKm = goalKmFor(today);
-  const { streak, todayActive } = useMemo(() => walkStreak(metersByDay, goalKmFor, today), [metersByDay, goalKmFor, today]);
+  const { streak, todayActive } = useMemo(
+    () => walkStreak(metersByDay, goalKmFor, today),
+    [metersByDay, goalKmFor, today],
+  );
   const goalLocked = todayActive || pointRecords.some((r) => r.type === 'daily_goal' && r.date === today);
   goalLockedRef.current = goalLocked;
 
@@ -213,9 +265,11 @@ export function WalkProvider({ children, storageId }) {
             if (!problem || !active.current) return;
             haltTracking(true);
             setLocationIssue(problem);
-            setError(problem === 'denied'
-              ? 'Location access was turned off, so your walk is paused. Allow location for Vitail, then resume.'
-              : 'Location services are off, so your walk is paused. Turn location on, then resume.');
+            setError(
+              problem === 'denied'
+                ? 'Location access was turned off, so your walk is paused. Allow location for Vitail, then resume.'
+                : 'Location services are off, so your walk is paused. Turn location on, then resume.',
+            );
           });
         }
       }
@@ -224,7 +278,9 @@ export function WalkProvider({ children, storageId }) {
   }, []);
 
   function elapsedSeconds() {
-    return Math.floor((elapsedMs.current + (runningSince.current === null ? 0 : Math.max(0, Date.now() - runningSince.current))) / 1000);
+    return Math.floor(
+      (elapsedMs.current + (runningSince.current === null ? 0 : Math.max(0, Date.now() - runningSince.current))) / 1000,
+    );
   }
 
   function haltTracking(paused) {
@@ -247,8 +303,13 @@ export function WalkProvider({ children, storageId }) {
     const s = sessionRef.current;
     if (!Number.isFinite(s.startedAt) || !(s.meters > 0)) return;
     const walk = {
-      id: `walk:${s.startedAt}`, date: dayKey(s.startedAt), startedAt: s.startedAt, endedAt: Date.now(),
-      seconds: elapsedSeconds(), meters: Math.floor(s.meters), steps: s.steps || 0,
+      id: `walk:${s.startedAt}`,
+      date: dayKey(s.startedAt),
+      startedAt: s.startedAt,
+      endedAt: Date.now(),
+      seconds: elapsedSeconds(),
+      meters: Math.floor(s.meters),
+      steps: s.steps || 0,
     };
     walkRecords.update((list) => (list.some((w) => w.id === walk.id) ? list : mergeWalks(list, [walk])));
   }
@@ -263,7 +324,10 @@ export function WalkProvider({ children, storageId }) {
     recordWalk();
     haltTracking(false);
     setEndedWalk({
-      reason, meters: s.meters, seconds, at: Date.now(),
+      reason,
+      meters: s.meters,
+      seconds,
+      at: Date.now(),
       points: walkingPoints(dayMeters) - walkingPoints(Math.max(0, dayMeters - s.meters)),
     });
     setTrackingMode(null);
@@ -274,15 +338,31 @@ export function WalkProvider({ children, storageId }) {
     syncNow();
   }
   stopWalkRef.current = stopWalk;
-  function pauseWalk() { if (active.current) haltTracking(true); }
-  function resumeWalk() { if (sessionOpen.current && !active.current) { setLocationIssue(null); beginTracking(true); } }
-  function startWalk() { if (!sessionOpen.current) { setEndedWalk(null); setRestoredWalk(false); beginTracking(false); } }
+  function pauseWalk() {
+    if (active.current) haltTracking(true);
+  }
+  function resumeWalk() {
+    if (sessionOpen.current && !active.current) {
+      setLocationIssue(null);
+      beginTracking(true);
+    }
+  }
+  function startWalk() {
+    if (!sessionOpen.current) {
+      setEndedWalk(null);
+      setRestoredWalk(false);
+      beginTracking(false);
+    }
+  }
 
   // Handles one GPS fix: live, or saved by the background task while the app
   // was closed (`replay`, checked against its own time rather than now).
   function processFix(fix, replay = false) {
     if (!active.current) return;
-    if (!validFix(fix, replay ? fix.timestamp : Date.now())) { if (!replay) setStatus('locating'); return; }
+    if (!validFix(fix, replay ? fix.timestamp : Date.now())) {
+      if (!replay) setStatus('locating');
+      return;
+    }
     overSpeed.current = overSpeedCount(overSpeed.current, lastAccepted.current, fix);
     lastAccepted.current = fix;
     if (overSpeed.current >= AUTO_END_READINGS) {
@@ -294,8 +374,15 @@ export function WalkProvider({ children, storageId }) {
     setStatus('walking');
     const segment = measureSegment(anchor.current, fix);
     anchor.current = segment.anchor;
-    const grow = (s) => ({ ...s, startedAt: s.startedAt ?? Date.now(), meters: s.meters + segment.meters,
-      path: segment.anchor === fix ? [...s.path, { latitude: fix.coords.latitude, longitude: fix.coords.longitude }] : s.path });
+    const grow = (s) => ({
+      ...s,
+      startedAt: s.startedAt ?? Date.now(),
+      meters: s.meters + segment.meters,
+      path:
+        segment.anchor === fix
+          ? [...s.path, { latitude: fix.coords.latitude, longitude: fix.coords.longitude }]
+          : s.path,
+    });
     // Kept up to date straight away too, so a walk that ends partway through
     // replaying saved fixes is recorded with all of them.
     sessionRef.current = grow(sessionRef.current);
@@ -312,9 +399,16 @@ export function WalkProvider({ children, storageId }) {
   useEffect(() => {
     if (status === 'idle' || !sessionOpen.current || !Number.isFinite(session.startedAt)) return;
     saveActiveWalk({
-      storageId, status, mode: trackingMode, startedAt: session.startedAt, meters: session.meters,
-      path: session.path, steps: session.steps || 0, savedAt: Date.now(),
-      elapsedMs: elapsedMs.current + (runningSince.current === null ? 0 : Math.max(0, Date.now() - runningSince.current)),
+      storageId,
+      status,
+      mode: trackingMode,
+      startedAt: session.startedAt,
+      meters: session.meters,
+      path: session.path,
+      steps: session.steps || 0,
+      savedAt: Date.now(),
+      elapsedMs:
+        elapsedMs.current + (runningSince.current === null ? 0 : Math.max(0, Date.now() - runningSince.current)),
     });
   }, [status, session.meters, session.path.length, session.steps, trackingMode]);
 
@@ -328,10 +422,18 @@ export function WalkProvider({ children, storageId }) {
       if (!saved || saved.storageId !== storageId || !Number.isFinite(saved.startedAt)) return;
       const stillTracking = await backgroundUpdatesRunning();
       // Time kept running if the phone kept tracking in the background.
-      elapsedMs.current = (saved.elapsedMs || 0) + (stillTracking && saved.status !== 'paused' ? Math.max(0, Date.now() - saved.savedAt) : 0);
+      elapsedMs.current =
+        (saved.elapsedMs || 0) +
+        (stillTracking && saved.status !== 'paused' ? Math.max(0, Date.now() - saved.savedAt) : 0);
       stepCount.current = saved.steps || 0;
-      const restored = { ...emptySession(), startedAt: saved.startedAt, meters: saved.meters || 0, path: saved.path || [],
-        steps: saved.steps || 0, seconds: Math.floor(elapsedMs.current / 1000) };
+      const restored = {
+        ...emptySession(),
+        startedAt: saved.startedAt,
+        meters: saved.meters || 0,
+        path: saved.path || [],
+        steps: saved.steps || 0,
+        seconds: Math.floor(elapsedMs.current / 1000),
+      };
       sessionRef.current = restored;
       setSession(restored);
       sessionOpen.current = true;
@@ -346,7 +448,9 @@ export function WalkProvider({ children, storageId }) {
         active.current = true;
         runningSince.current = Date.now();
         lastFixAt.current = Date.now();
-        subscription.current = reattachBackgroundTracking((fix) => { if (token === generation.current) processFixRef.current?.(fix); });
+        subscription.current = reattachBackgroundTracking((fix) => {
+          if (token === generation.current) processFixRef.current?.(fix);
+        });
         setTrackingMode('background');
         setStatus('locating');
         for (const fix of await drainQueuedFixes()) processFixRef.current?.(fix, true);
@@ -371,12 +475,21 @@ export function WalkProvider({ children, storageId }) {
   }, [ready]);
 
   async function startPedometer(token) {
-    if (Platform.OS === 'web') { setPedometerStatus('UNAVAILABLE'); return; }
+    if (Platform.OS === 'web') {
+      setPedometerStatus('UNAVAILABLE');
+      return;
+    }
     try {
-      if (!(await Pedometer.isAvailableAsync())) { setPedometerStatus('UNAVAILABLE'); return; }
+      if (!(await Pedometer.isAvailableAsync())) {
+        setPedometerStatus('UNAVAILABLE');
+        return;
+      }
       const permission = await Pedometer.requestPermissionsAsync();
       if (token !== generation.current || !active.current) return;
-      if (!permission.granted) { setPedometerStatus('DENIED'); return; }
+      if (!permission.granted) {
+        setPedometerStatus('DENIED');
+        return;
+      }
       const base = stepCount.current;
       stepSubscription.current = Pedometer.watchStepCount(({ steps }) => {
         if (token !== generation.current || !active.current) return;
@@ -384,7 +497,9 @@ export function WalkProvider({ children, storageId }) {
         setSession((s) => ({ ...s, steps: stepCount.current }));
       });
       setPedometerStatus('LIVE');
-    } catch { if (token === generation.current) setPedometerStatus('UNAVAILABLE'); }
+    } catch {
+      if (token === generation.current) setPedometerStatus('UNAVAILABLE');
+    }
   }
 
   async function beginTracking(resuming) {
@@ -426,12 +541,16 @@ export function WalkProvider({ children, storageId }) {
         setTrackingMode(tracker.mode);
         setBackgroundDenied(tracker.backgroundDenied);
       }
-    } catch (e) { fail(e.message || 'Unable to start location tracking.'); }
+    } catch (e) {
+      fail(e.message || 'Unable to start location tracking.');
+    }
   }
 
   // One status for the Home screen: the least-synced of walks and points.
   const SYNC_ORDER = ['error', 'syncing', 'pending', 'synced', 'local'];
-  const syncStatus = [storage.syncStatus, points.syncStatus, walkRecords.syncStatus].sort((a, b) => SYNC_ORDER.indexOf(a) - SYNC_ORDER.indexOf(b))[0];
+  const syncStatus = [storage.syncStatus, points.syncStatus, walkRecords.syncStatus].sort(
+    (a, b) => SYNC_ORDER.indexOf(a) - SYNC_ORDER.indexOf(b),
+  )[0];
 
   // Today's points by kind, and the total ever earned.
   const totals = useMemo(() => {
@@ -444,27 +563,64 @@ export function WalkProvider({ children, storageId }) {
       dailyVerificationPoints: sum(todayRecords.filter((r) => ['vet_check', 'council_registration'].includes(r.type))),
       dailyStreakBonusPoints: sum(todayRecords.filter((r) => STREAK_BONUS_TYPES.includes(r.type))),
       streakMessage: streakBonusMessage(streak, pointRecords, today),
-      totalPoints: Object.values(metersByDay).reduce((total, meters) => total + walkingPoints(meters), 0) + sum(pointRecords),
+      totalPoints:
+        Object.values(metersByDay).reduce((total, meters) => total + walkingPoints(meters), 0) + sum(pointRecords),
     };
   }, [pointRecords, metersByDay, dailyMeters, streak, today]);
 
-  const blockReasonFor = useCallback((type) => checkinBlockReason(type, checkins, pointRecords), [checkins, pointRecords]);
+  const blockReasonFor = useCallback(
+    (type) => checkinBlockReason(type, checkins, pointRecords),
+    [checkins, pointRecords],
+  );
   const nextDateFor = useCallback((type) => nextCheckinDate(type, checkins, pointRecords), [checkins, pointRecords]);
 
   // Same functions every render (each runs the latest version), so they don't
   // make the screens using them redraw.
   const actions = useStableActions({
-    startWalk, stopWalk: () => stopWalk('stopped'), pauseWalk, resumeWalk, clearError: () => setError(''),
-    dismissEndedWalk: () => setEndedWalk(null), setDailyGoalKm, syncNow, claimVerifiedReward, claimVenueCheckIn, submitCheckin,
+    startWalk,
+    stopWalk: () => stopWalk('stopped'),
+    pauseWalk,
+    resumeWalk,
+    clearError: () => setError(''),
+    dismissEndedWalk: () => setEndedWalk(null),
+    setDailyGoalKm,
+    syncNow,
+    claimVerifiedReward,
+    claimVenueCheckIn,
+    submitCheckin,
   });
 
   const value = useStableValue({
-    ...actions, ...totals, ready, status, error: error || storage.error || points.error || walkRecords.error,
-    pedometerStatus, isPaused: status === 'paused', trackingMode, backgroundDenied, isExpoGo, endedWalk,
-    locationIssue, restoredWalk, isWalking: status !== 'idle', dailyMeters, dailyPoints: walkingPoints(dailyMeters),
-    streak, todayActive, dailyGoalKm: goalKm, goalLocked, syncStatus, pointRecords, checkins,
-    checkinsReady: checkinList.ready, checkinsError: checkinList.error, checkinBlockReason: blockReasonFor,
-    nextCheckinDate: nextDateFor, walkDays: metersByDay, goalKmFor, walks: walkRecords.items,
+    ...actions,
+    ...totals,
+    ready,
+    status,
+    error: error || storage.error || points.error || walkRecords.error,
+    pedometerStatus,
+    isPaused: status === 'paused',
+    trackingMode,
+    backgroundDenied,
+    isExpoGo,
+    endedWalk,
+    locationIssue,
+    restoredWalk,
+    isWalking: status !== 'idle',
+    dailyMeters,
+    dailyPoints: walkingPoints(dailyMeters),
+    streak,
+    todayActive,
+    dailyGoalKm: goalKm,
+    goalLocked,
+    syncStatus,
+    pointRecords,
+    checkins,
+    checkinsReady: checkinList.ready,
+    checkinsError: checkinList.error,
+    checkinBlockReason: blockReasonFor,
+    nextCheckinDate: nextDateFor,
+    walkDays: metersByDay,
+    goalKmFor,
+    walks: walkRecords.items,
   });
   const live = useMemo(() => ({ session, position }), [session, position]);
 

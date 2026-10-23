@@ -3,17 +3,27 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const math = await readFile(new URL('../src/services/walkMath.js', import.meta.url), 'utf8');
 const mathUrl = `data:text/javascript;base64,${Buffer.from(math).toString('base64')}`;
-const rules = (await readFile(new URL('../src/services/pointsRules.js', import.meta.url), 'utf8')).replace("'./walkMath'", JSON.stringify(mathUrl));
-const { awardPoints, dailyActivityPoints, validPointsLedger } = await import(`data:text/javascript;base64,${Buffer.from(rules).toString('base64')}`);
+const rules = (await readFile(new URL('../src/services/pointsRules.js', import.meta.url), 'utf8')).replace(
+  "'./walkMath'",
+  JSON.stringify(mathUrl),
+);
+const { awardPoints, dailyActivityPoints, validPointsLedger } = await import(
+  `data:text/javascript;base64,${Buffer.from(rules).toString('base64')}`
+);
 const at = (month, day, year = 2026) => new Date(year, month - 1, day, 12).getTime();
 const event = (type, id, fields = {}) => ({ type, id, verified: true, ...fields });
 
 test('daily activity caps remain independent of verification rewards', () => {
   let records = [];
-  for (const e of [event('daily_goal', 'goal'), event('venue_checkin', 'venue', { venueId: 'park' }),
-    event('vet_check', 'vet'), event('council_registration', 'council', { cycleId: '2026' })]) {
+  for (const e of [
+    event('daily_goal', 'goal'),
+    event('venue_checkin', 'venue', { venueId: 'park' }),
+    event('vet_check', 'vet'),
+    event('council_registration', 'council', { cycleId: '2026' }),
+  ]) {
     const result = awardPoints(records, e, at(1, 1));
-    assert.ok(result.awarded > 0); records = result.records;
+    assert.ok(result.awarded > 0);
+    records = result.records;
   }
   assert.equal(dailyActivityPoints(7000, records, '2026-01-01'), 72);
   assert.equal(records.reduce((sum, r) => sum + r.points, 0) + 40, 572);
@@ -26,7 +36,8 @@ test('goal and check-in cannot be claimed twice; another venue cannot bypass dai
   const goal = awardPoints([], event('daily_goal', 'g1'), at(1, 1));
   assert.equal(awardPoints(goal.records, event('daily_goal', 'g2'), at(1, 1)).awarded, 0);
   const first = awardPoints(goal.records, event('venue_checkin', 'v1', { venueId: 'park' }), at(1, 1));
-  for (const venueId of ['park', 'cafe']) assert.equal(awardPoints(first.records, event('venue_checkin', 'v2', { venueId }), at(1, 1)).awarded, 0);
+  for (const venueId of ['park', 'cafe'])
+    assert.equal(awardPoints(first.records, event('venue_checkin', 'v2', { venueId }), at(1, 1)).awarded, 0);
   assert.equal(awardPoints(first.records, event('venue_checkin', 'v3', { venueId: 'park' }), at(1, 2)).awarded, 12);
   assert.equal(awardPoints(first.records, event('vet_check', 'v1'), at(1, 2)).awarded, 0);
   assert.equal(awardPoints([], event('vet_check', 'unverified', { verified: false }), at(1, 1)).awarded, 0);
@@ -46,18 +57,39 @@ test('vet checks require 60 elapsed days and at most two per calendar year', () 
 test('registration allows one per year and never repeats the same cycle', () => {
   const first = awardPoints([], event('council_registration', 'a', { cycleId: 'cycle1' }), at(1, 1));
   assert.equal(first.awarded, 300);
-  assert.equal(awardPoints(first.records, event('council_registration', 'b', { cycleId: 'cycle2' }), at(12, 1)).awarded, 0);
-  assert.equal(awardPoints(first.records, event('council_registration', 'b', { cycleId: 'cycle1' }), at(1, 1, 2027)).awarded, 0);
-  assert.equal(awardPoints(first.records, event('council_registration', 'b', { cycleId: 'cycle2' }), at(1, 1, 2027)).awarded, 300);
+  assert.equal(
+    awardPoints(first.records, event('council_registration', 'b', { cycleId: 'cycle2' }), at(12, 1)).awarded,
+    0,
+  );
+  assert.equal(
+    awardPoints(first.records, event('council_registration', 'b', { cycleId: 'cycle1' }), at(1, 1, 2027)).awarded,
+    0,
+  );
+  assert.equal(
+    awardPoints(first.records, event('council_registration', 'b', { cycleId: 'cycle2' }), at(1, 1, 2027)).awarded,
+    300,
+  );
 });
 
-const { STREAK_BONUSES, nextStreakBonus, streakBonusMessage } = await import(`data:text/javascript;base64,${Buffer.from(rules).toString('base64')}`);
+const { STREAK_BONUSES, nextStreakBonus, streakBonusMessage } = await import(
+  `data:text/javascript;base64,${Buffer.from(rules).toString('base64')}`
+);
 
 test('streak bonuses pay 20 and 100 once per account, outside the 72 daily cap', () => {
-  assert.deepEqual(STREAK_BONUSES.map((b) => [b.days, b.points]), [[7, 20], [30, 100]]);
+  assert.deepEqual(
+    STREAK_BONUSES.map((b) => [b.days, b.points]),
+    [
+      [7, 20],
+      [30, 100],
+    ],
+  );
   const seven = awardPoints([], event('streak_7', 'streak:7'), at(1, 7));
   assert.equal(seven.awarded, 20);
-  assert.equal(awardPoints(seven.records, event('streak_7', 'streak:7:again'), at(3, 1)).awarded, 0, 'never twice, even on a later streak');
+  assert.equal(
+    awardPoints(seven.records, event('streak_7', 'streak:7:again'), at(3, 1)).awarded,
+    0,
+    'never twice, even on a later streak',
+  );
   assert.equal(dailyActivityPoints(5000, seven.records, '2026-01-07'), 40, 'not part of Daily Activity');
   assert.equal(awardPoints([], event('streak_7', 'x', { verified: false }), at(1, 7)).awarded, 0);
   assert.equal(nextStreakBonus(seven.records).days, 30);
@@ -69,7 +101,10 @@ test('streak bonuses pay 20 and 100 once per account, outside the 72 daily cap',
 test('streak card nudges at halfway and in the last two days, until the bonus is earned', () => {
   const msg = (streak, records = [], today = '2026-01-10') => streakBonusMessage(streak, records, today);
   assert.equal(msg(0), "Hit today's goal to start a streak!");
-  assert.deepEqual([1, 2, 3].map((s) => msg(s)), [null, null, null]);
+  assert.deepEqual(
+    [1, 2, 3].map((s) => msg(s)),
+    [null, null, null],
+  );
   assert.equal(msg(4), 'Halfway to your 7-day bonus: +20 pts');
   assert.equal(msg(5), '2 more days to your 7-day bonus: +20 pts');
   assert.equal(msg(6), '1 more day to your 7-day bonus: +20 pts');
@@ -84,6 +119,10 @@ test('streak card nudges at halfway and in the last two days, until the bonus is
   const both = awardPoints(seven, event('streak_30', 'streak:30'), at(2, 9)).records;
   assert.equal(msg(30, both, '2026-02-09'), '30-day streak! +100 pts bonus earned');
   assert.equal(msg(29, both, '2026-03-10'), null);
-  assert.equal(msg(30, both, '2026-04-20'), '30 days in a row! A whole month of walks', 'reaching 30 again: a cheer, no points');
+  assert.equal(
+    msg(30, both, '2026-04-20'),
+    '30 days in a row! A whole month of walks',
+    'reaching 30 again: a cheer, no points',
+  );
   assert.equal(msg(0, both, '2026-05-01'), "Hit today's goal to start a streak!");
 });

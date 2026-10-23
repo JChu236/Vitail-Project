@@ -31,119 +31,116 @@ export default function ClaimView({ claim, backButton, onCollect, onCancel, onOp
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-    >
-      {backButton}
-      <View style={[styles.statusBanner, collected && styles.collectedBanner, cancelled && styles.cancelledBanner]}>
-        <Text style={styles.statusIcon}>{collected ? '✓' : cancelled ? '✕' : '○'}</Text>
-        <Text style={styles.statusText}>
-          {collected ? 'Collected' : cancelled ? 'Cancelled' : 'Ready to collect'}
-        </Text>
-      </View>
-
-      <View style={styles.orderCard}>
-        <Text style={styles.orderTitle}>Reward to be collected</Text>
-
-        <View style={styles.quantityCircle}>
-          <Text style={styles.quantityText}>1x</Text>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {backButton}
+        <View style={[styles.statusBanner, collected && styles.collectedBanner, cancelled && styles.cancelledBanner]}>
+          <Text style={styles.statusIcon}>{collected ? '✓' : cancelled ? '✕' : '○'}</Text>
+          <Text style={styles.statusText}>
+            {collected ? 'Collected' : cancelled ? 'Cancelled' : 'Ready to collect'}
+          </Text>
         </View>
 
-        <Text style={styles.rewardNameLarge}>{claim.rewardName}</Text>
-        <Text style={styles.cafeNameLarge}>{claim.cafeName}</Text>
+        <View style={styles.orderCard}>
+          <Text style={styles.orderTitle}>Reward to be collected</Text>
 
-        <Text style={styles.fieldLabel}>CLAIM ID</Text>
-        <View style={styles.claimIdBox}>
-          <Text style={styles.claimId}>{claim.claimId}</Text>
-        </View>
-
-        <View style={styles.divider} />
-
-        <View style={styles.infoRow}>
-          <View>
-            <Text style={styles.fieldLabel}>CLAIMED</Text>
-            <Text style={styles.infoValue}>{formatDate(claim.createdAt)}</Text>
+          <View style={styles.quantityCircle}>
+            <Text style={styles.quantityText}>1x</Text>
           </View>
-          <View style={styles.rightInfo}>
-            <Text style={styles.fieldLabel}>{onHold ? 'ON HOLD' : cancelled ? 'RELEASED' : 'POINTS'}</Text>
-            <Text style={styles.infoValue}>{claim.points} pts</Text>
+
+          <Text style={styles.rewardNameLarge}>{claim.rewardName}</Text>
+          <Text style={styles.cafeNameLarge}>{claim.cafeName}</Text>
+
+          <Text style={styles.fieldLabel}>CLAIM ID</Text>
+          <View style={styles.claimIdBox}>
+            <Text style={styles.claimId}>{claim.claimId}</Text>
+          </View>
+
+          <View style={styles.divider} />
+
+          <View style={styles.infoRow}>
+            <View>
+              <Text style={styles.fieldLabel}>CLAIMED</Text>
+              <Text style={styles.infoValue}>{formatDate(claim.createdAt)}</Text>
+            </View>
+            <View style={styles.rightInfo}>
+              <Text style={styles.fieldLabel}>{onHold ? 'ON HOLD' : cancelled ? 'RELEASED' : 'POINTS'}</Text>
+              <Text style={styles.infoValue}>{claim.points} pts</Text>
+            </View>
           </View>
         </View>
-      </View>
 
-      {cancelled ? (
-        <View style={styles.cancelledCard}>
-          <Text style={styles.successTitle}>Claim cancelled</Text>
-          <Text style={styles.successText}>
-            The {claim.points} pts on hold are back in your balance.
-          </Text>
-        </View>
-      ) : !collected ? (
-        <>
-          <Text style={styles.instruction}>
-            Show this claim ID to the venue staff, then swipe when you receive it.
-            {onHold ? ` The ${claim.points} pts are on hold and only come off your balance when you swipe.` : ''}
-          </Text>
+        {cancelled ? (
+          <View style={styles.cancelledCard}>
+            <Text style={styles.successTitle}>Claim cancelled</Text>
+            <Text style={styles.successText}>The {claim.points} pts on hold are back in your balance.</Text>
+          </View>
+        ) : !collected ? (
+          <>
+            <Text style={styles.instruction}>
+              Show this claim ID to the venue staff, then swipe when you receive it.
+              {onHold ? ` The ${claim.points} pts are on hold and only come off your balance when you swipe.` : ''}
+            </Text>
 
-          <SwipeToConfirm onComplete={onCollect} />
+            <SwipeToConfirm onComplete={onCollect} />
 
-          {/* Not wanting it after all: release the held points. */}
-          {onHold ? (
-            <Pressable
-              onPress={() => setConfirmCancel(true)}
-              style={({ pressed }) => [styles.cancelLink, pressed && styles.pressed]}
-              accessibilityRole="button"
-            >
-              <Text style={styles.cancelLinkText}>Cancel claim</Text>
-            </Pressable>
-          ) : null}
-        </>
-      ) : (
-        <View style={styles.successCard}>
-          <Text style={styles.successIcon}>✓</Text>
-          <Text style={styles.successTitle}>Reward collected</Text>
-          <Text style={styles.successText}>
-            Claim {claim.claimId} has been saved to your Points History.
-          </Text>
-        </View>
-      )}
+            {/* Not wanting it after all: release the held points. */}
+            {onHold ? (
+              <Pressable
+                onPress={() => setConfirmCancel(true)}
+                style={({ pressed }) => [styles.cancelLink, pressed && styles.pressed]}
+                accessibilityRole="button"
+              >
+                <Text style={styles.cancelLinkText}>Cancel claim</Text>
+              </Pressable>
+            ) : null}
+          </>
+        ) : (
+          <View style={styles.successCard}>
+            <Text style={styles.successIcon}>✓</Text>
+            <Text style={styles.successTitle}>Reward collected</Text>
+            <Text style={styles.successText}>Claim {claim.claimId} has been saved to your Points History.</Text>
+          </View>
+        )}
 
-      <Pressable
-        style={({ pressed }) => [styles.historyButton, pressed && styles.historyButtonPressed]}
-        onPress={onOpenHistory}
-        accessibilityRole="button"
-      >
-        <Text style={styles.historyButtonText}>Back to History</Text>
-      </Pressable>
+        <Pressable
+          style={({ pressed }) => [styles.historyButton, pressed && styles.historyButtonPressed]}
+          onPress={onOpenHistory}
+          accessibilityRole="button"
+        >
+          <Text style={styles.historyButtonText}>Back to History</Text>
+        </Pressable>
 
-      <Pressable
-        style={styles.secondaryButton}
-        onPress={onClaimAnother}
-        accessibilityRole="button"
-      >
-        <Text style={styles.secondaryButtonText}>Claim another reward</Text>
-      </Pressable>
-    </ScrollView>
-    <Modal visible={confirmCancel} transparent animationType="fade" onRequestClose={() => setConfirmCancel(false)}>
-      <View style={styles.modalBackdrop}>
-        <View style={styles.modalCard} accessibilityRole="alert">
-          <Text style={styles.modalTitle}>Cancel this claim?</Text>
-          <Text style={styles.modalBody}>
-            {claim.rewardName} at {claim.cafeName}. The {claim.points} pts on hold go back to your balance, and the claim ID stops working.
-          </Text>
-          <View style={styles.modalActions}>
-            <Pressable onPress={() => setConfirmCancel(false)} style={({ pressed }) => [styles.modalButton, styles.modalKeep, pressed && styles.pressed]} accessibilityRole="button">
-              <Text style={styles.modalKeepText}>Keep it</Text>
-            </Pressable>
-            <Pressable onPress={cancel} style={({ pressed }) => [styles.modalButton, styles.modalCancel, pressed && styles.pressed]} accessibilityRole="button">
-              <Text style={styles.modalCancelText}>Cancel claim</Text>
-            </Pressable>
+        <Pressable style={styles.secondaryButton} onPress={onClaimAnother} accessibilityRole="button">
+          <Text style={styles.secondaryButtonText}>Claim another reward</Text>
+        </Pressable>
+      </ScrollView>
+      <Modal visible={confirmCancel} transparent animationType="fade" onRequestClose={() => setConfirmCancel(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard} accessibilityRole="alert">
+            <Text style={styles.modalTitle}>Cancel this claim?</Text>
+            <Text style={styles.modalBody}>
+              {claim.rewardName} at {claim.cafeName}. The {claim.points} pts on hold go back to your balance, and the
+              claim ID stops working.
+            </Text>
+            <View style={styles.modalActions}>
+              <Pressable
+                onPress={() => setConfirmCancel(false)}
+                style={({ pressed }) => [styles.modalButton, styles.modalKeep, pressed && styles.pressed]}
+                accessibilityRole="button"
+              >
+                <Text style={styles.modalKeepText}>Keep it</Text>
+              </Pressable>
+              <Pressable
+                onPress={cancel}
+                style={({ pressed }) => [styles.modalButton, styles.modalCancel, pressed && styles.pressed]}
+                accessibilityRole="button"
+              >
+                <Text style={styles.modalCancelText}>Cancel claim</Text>
+              </Pressable>
+            </View>
           </View>
         </View>
-      </View>
-    </Modal>
+      </Modal>
     </SafeAreaView>
   );
 }

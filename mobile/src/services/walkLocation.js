@@ -26,15 +26,32 @@ export async function watchWalkLocation(onPosition, onError) {
     const timer = setInterval(() => {
       if (stopped || pending) return;
       pending = true;
-      navigator.geolocation.getCurrentPosition((fix) => {
-        pending = false;
-        receive(fix);
-      }, (error) => { pending = false; fail(error); }, options);
+      navigator.geolocation.getCurrentPosition(
+        (fix) => {
+          pending = false;
+          receive(fix);
+        },
+        (error) => {
+          pending = false;
+          fail(error);
+        },
+        options,
+      );
     }, 1000);
-    return { remove: () => { stopped = true; clearInterval(timer); navigator.geolocation.clearWatch(id); } };
+    return {
+      remove: () => {
+        stopped = true;
+        clearInterval(timer);
+        navigator.geolocation.clearWatch(id);
+      },
+    };
   }
   const permission = await Location.requestForegroundPermissionsAsync();
   if (!permission.granted) throw new Error('Location permission denied. Enable location access in Settings.');
   if (!(await Location.hasServicesEnabledAsync())) throw new Error('Turn on device location services and try again.');
-  return Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 0, timeInterval: 1000 }, onPosition, onError);
+  return Location.watchPositionAsync(
+    { accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 0, timeInterval: 1000 },
+    onPosition,
+    onError,
+  );
 }

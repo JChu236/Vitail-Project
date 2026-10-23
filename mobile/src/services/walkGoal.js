@@ -75,12 +75,8 @@ export function deriveSizeClass({ breedId, weightKg }) {
 export function resolveBreedTraits({ breedId, weightKg, isBrachycephalic }) {
   const breed = getBreedById(breedId);
   const sizeClass = deriveSizeClass({ breedId, weightKg });
-  const energy =
-    breed && Number.isInteger(breed.energy) && breed.energy >= 1 && breed.energy <= 5
-      ? breed.energy
-      : 3;
-  const brachycephalic =
-    typeof isBrachycephalic === 'boolean' ? isBrachycephalic : !!breed?.brachycephalic;
+  const energy = breed && Number.isInteger(breed.energy) && breed.energy >= 1 && breed.energy <= 5 ? breed.energy : 3;
+  const brachycephalic = typeof isBrachycephalic === 'boolean' ? isBrachycephalic : !!breed?.brachycephalic;
   const isDefault = !breed;
   return { breed, sizeClass, energy, brachycephalic, isDefault };
 }
@@ -123,8 +119,7 @@ export function walkGoalFromTraits({
   const paceKmh = brachy ? Math.min(PACE_KMH_BY_SIZE[size], BRACHY_PACE_CAP) : PACE_KMH_BY_SIZE[size];
 
   // Step 1: time target.
-  const rawAdultMinutes =
-    BASE_MINUTES_BY_SIZE[size] * ENERGY_FACTOR[energyLevel] * EXERCISE_LEVEL_FACTOR[level];
+  const rawAdultMinutes = BASE_MINUTES_BY_SIZE[size] * ENERGY_FACTOR[energyLevel] * EXERCISE_LEVEL_FACTOR[level];
   const [floorMinutes, ceilingMinutes] = FLOOR_CEILING_BY_ENERGY[energyLevel];
   const adultMinutes = clamp(rawAdultMinutes, floorMinutes, ceilingMinutes);
   // What the adult formula would give this same dog — puppies are capped at this.

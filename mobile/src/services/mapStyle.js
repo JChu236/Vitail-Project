@@ -10,6 +10,7 @@ export const lngLat = (point) => [point.longitude, point.latitude];
 export function routeFeature(path, current = null) {
   const points = [...(path || [])];
   const last = points[points.length - 1];
-  if (current && (!last || last.latitude !== current.latitude || last.longitude !== current.longitude)) points.push(current);
+  if (current && (!last || last.latitude !== current.latitude || last.longitude !== current.longitude))
+    points.push(current);
   return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: points.map(lngLat) } };
 }

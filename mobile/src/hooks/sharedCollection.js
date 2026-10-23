@@ -10,7 +10,10 @@ import { db } from '../services/firebase';
 //
 // `normalize(id, data)` turns a document into what the app shows (or null to skip it).
 export default function createSharedCollection({ name, cacheKey, normalize, bundled }) {
-  const fromMap = (map) => Object.entries(map || {}).map(([id, data]) => normalize(id, data)).filter((item) => item?.active);
+  const fromMap = (map) =>
+    Object.entries(map || {})
+      .map(([id, data]) => normalize(id, data))
+      .filter((item) => item?.active);
   let state = { items: fromMap(bundled), ready: false, source: 'bundled' };
   const listeners = new Set();
   let started = false;
@@ -23,24 +26,32 @@ export default function createSharedCollection({ name, cacheKey, normalize, bund
   function start() {
     if (started) return;
     started = true;
-    AsyncStorage.getItem(cacheKey).then((raw) => {
-      if (!raw || state.source === 'cloud') return;
-      const cached = fromMap(JSON.parse(raw));
-      if (cached.length) set({ items: cached, source: 'cache' });
-    }).catch(() => {});
+    AsyncStorage.getItem(cacheKey)
+      .then((raw) => {
+        if (!raw || state.source === 'cloud') return;
+        const cached = fromMap(JSON.parse(raw));
+        if (cached.length) set({ items: cached, source: 'cache' });
+      })
+      .catch(() => {});
 
-    onSnapshot(collection(db, name), (snapshot) => {
-      const docs = {};
-      snapshot.docs.forEach((d) => { docs[d.id] = d.data(); });
-      const items = fromMap(docs);
-      // An empty collection (not set up yet) keeps the list already shown.
-      if (items.length) {
-        set({ items, ready: true, source: 'cloud' });
-        AsyncStorage.setItem(cacheKey, JSON.stringify(docs)).catch(() => {});
-      } else {
-        set({ ready: true });
-      }
-    }, () => set({ ready: true }));
+    onSnapshot(
+      collection(db, name),
+      (snapshot) => {
+        const docs = {};
+        snapshot.docs.forEach((d) => {
+          docs[d.id] = d.data();
+        });
+        const items = fromMap(docs);
+        // An empty collection (not set up yet) keeps the list already shown.
+        if (items.length) {
+          set({ items, ready: true, source: 'cloud' });
+          AsyncStorage.setItem(cacheKey, JSON.stringify(docs)).catch(() => {});
+        } else {
+          set({ ready: true });
+        }
+      },
+      () => set({ ready: true }),
+    );
   }
 
   return function useSharedCollection() {
@@ -49,7 +60,9 @@ export default function createSharedCollection({ name, cacheKey, normalize, bund
       start();
       listeners.add(setValue);
       setValue(state);
-      return () => { listeners.delete(setValue); };
+      return () => {
+        listeners.delete(setValue);
+      };
     }, []);
     return value;
   };

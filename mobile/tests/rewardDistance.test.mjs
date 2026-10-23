@@ -3,11 +3,16 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const toUrl = (code) => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
 const math = await readFile(new URL('../src/services/walkMath.js', import.meta.url), 'utf8');
-const source = (await readFile(new URL('../src/services/rewardDistance.js', import.meta.url), 'utf8')).replace("'./walkMath'", JSON.stringify(toUrl(math)));
+const source = (await readFile(new URL('../src/services/rewardDistance.js', import.meta.url), 'utf8')).replace(
+  "'./walkMath'",
+  JSON.stringify(toUrl(math)),
+);
 const { cafeProximity, formatDistance, CLAIM_RADIUS_M } = await import(toUrl(source));
 
-const cafe = { latitude: -37.7983, longitude: 144.9610 };
-const fix = (metersNorth, accuracy = 10) => ({ coords: { latitude: cafe.latitude + metersNorth / 111195, longitude: cafe.longitude, accuracy } });
+const cafe = { latitude: -37.7983, longitude: 144.961 };
+const fix = (metersNorth, accuracy = 10) => ({
+  coords: { latitude: cafe.latitude + metersNorth / 111195, longitude: cafe.longitude, accuracy },
+});
 
 test('a reward can only be claimed within 150 m of the cafe', () => {
   assert.equal(CLAIM_RADIUS_M, 150);

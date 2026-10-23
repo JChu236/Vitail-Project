@@ -4,11 +4,28 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
 const source = await readFile(new URL('../src/services/walkMath.js', import.meta.url), 'utf8');
-const { walkingPoints, distanceMeters, dayKey, validFix, measureSegment, walkStreak } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
-const fix = (meters, timestamp, accuracy = 3) => ({ timestamp, coords: { latitude: 0, longitude: meters / 111194.92664455874, accuracy } });
+const { walkingPoints, distanceMeters, dayKey, validFix, measureSegment, walkStreak } = await import(
+  `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
+);
+const fix = (meters, timestamp, accuracy = 3) => ({
+  timestamp,
+  coords: { latitude: 0, longitude: meters / 111194.92664455874, accuracy },
+});
 
 test('daily distance earns floored points at 8 per kilometer, capped at 40', () => {
-  for (const [meters, points] of [[0, 0], [500, 4], [999.99, 7], [1000, 8], [1800, 14], [1999, 15], [2000, 16], [4900, 39], [4999, 39], [5000, 40], [7000, 40]]) {
+  for (const [meters, points] of [
+    [0, 0],
+    [500, 4],
+    [999.99, 7],
+    [1000, 8],
+    [1800, 14],
+    [1999, 15],
+    [2000, 16],
+    [4900, 39],
+    [4999, 39],
+    [5000, 40],
+    [7000, 40],
+  ]) {
     assert.equal(walkingPoints(meters), points);
   }
   assert.equal(walkingPoints(600 + 400), 8, 'multiple walks share daily progress');
@@ -18,13 +35,20 @@ test('daily distance earns floored points at 8 per kilometer, capped at 40', () 
 test('streak counts consecutive days the daily goal was met, staying alive until today ends', () => {
   const goal = () => 2;
   const days = { '2026-02-26': 2500, '2026-02-27': 2000, '2026-02-28': 4000, '2026-03-01': 1999 };
-  assert.deepEqual(walkStreak(days, goal, '2026-03-01'), { streak: 3, todayActive: false }, 'unfinished today keeps the run, across a month boundary');
+  assert.deepEqual(
+    walkStreak(days, goal, '2026-03-01'),
+    { streak: 3, todayActive: false },
+    'unfinished today keeps the run, across a month boundary',
+  );
   assert.deepEqual(walkStreak({ ...days, '2026-03-01': 2000 }, goal, '2026-03-01'), { streak: 4, todayActive: true });
   assert.deepEqual(walkStreak(days, goal, '2026-03-02'), { streak: 0, todayActive: false }, 'a missed day breaks it');
   assert.deepEqual(walkStreak({}, goal, '2026-03-01'), { streak: 0, todayActive: false });
   const history = { '2026-02-26': 2.5, '2026-02-27': 3 };
-  assert.deepEqual(walkStreak(days, (date) => history[date] ?? 2, '2026-03-01'), { streak: 1, todayActive: false },
-    'each day is judged against its own goal: 2 km walked fell short of a 3 km goal on the 27th');
+  assert.deepEqual(
+    walkStreak(days, (date) => history[date] ?? 2, '2026-03-01'),
+    { streak: 1, todayActive: false },
+    'each day is judged against its own goal: 2 km walked fell short of a 3 km goal on the 27th',
+  );
 });
 
 test('distance is measured in meters and stationary GPS jitter earns nothing', () => {
@@ -54,23 +78,81 @@ test('invalid fixes, jumps, stale samples and midnight gaps are excluded', () =>
 });
 
 const locationSource = (await readFile(new URL('../src/services/walkLocation.js', import.meta.url), 'utf8'))
-  .replace(/^import .*;\r?\n/gm, '').replace('export async function', 'async function');
+  .replace(/^import\b[\s\S]*?;\r?\n/gm, '')
+  .replace('export async function', 'async function');
 function browserContext(secure = true) {
   let success, failure, options, removed;
-  let tick, interval, cleared, requests = [];
-  const sandbox = { setInterval(fn, ms) { tick = fn; interval = ms; return 7; }, clearInterval(id) { cleared = id; }, Platform: { OS: 'web' }, isSecureContext: secure, navigator: { geolocation: {
-    watchPosition(ok, fail, opts) { success = ok; failure = fail; options = opts; return 0; },
-    getCurrentPosition(ok, fail, opts) { requests.push({ ok, fail, opts }); },
-    clearWatch(id) { removed = id; },
-  } } };
+  let tick,
+    interval,
+    cleared,
+    requests = [];
+  const sandbox = {
+    setInterval(fn, ms) {
+      tick = fn;
+      interval = ms;
+      return 7;
+    },
+    clearInterval(id) {
+      cleared = id;
+    },
+    Platform: { OS: 'web' },
+    isSecureContext: secure,
+    navigator: {
+      geolocation: {
+        watchPosition(ok, fail, opts) {
+          success = ok;
+          failure = fail;
+          options = opts;
+          return 0;
+        },
+        getCurrentPosition(ok, fail, opts) {
+          requests.push({ ok, fail, opts });
+        },
+        clearWatch(id) {
+          removed = id;
+        },
+      },
+    },
+  };
   vm.createContext(sandbox);
   vm.runInContext(locationSource, sandbox);
-  return { sandbox, requests, get tick() { return tick; }, get interval() { return interval; }, get cleared() { return cleared; }, get success() { return success; }, get failure() { return failure; }, get options() { return options; }, get removed() { return removed; } };
+  return {
+    sandbox,
+    requests,
+    get tick() {
+      return tick;
+    },
+    get interval() {
+      return interval;
+    },
+    get cleared() {
+      return cleared;
+    },
+    get success() {
+      return success;
+    },
+    get failure() {
+      return failure;
+    },
+    get options() {
+      return options;
+    },
+    get removed() {
+      return removed;
+    },
+  };
 }
 test('web watch forwards real fixes, reports permission denial and removes watch ID zero', async () => {
   const browser = browserContext();
   let received, error;
-  const subscription = await browser.sandbox.watchWalkLocation(p => { received = p; }, message => { error = message; });
+  const subscription = await browser.sandbox.watchWalkLocation(
+    (p) => {
+      received = p;
+    },
+    (message) => {
+      error = message;
+    },
+  );
   const sample = fix(10, Date.now());
   browser.success(sample);
   assert.equal(received, sample);
@@ -82,7 +164,13 @@ test('web watch forwards real fixes, reports permission denial and removes watch
   assert.equal(browser.removed, 0);
 });
 test('web refuses an insecure origin with an actionable message', async () => {
-  await assert.rejects(browserContext(false).sandbox.watchWalkLocation(() => {}, () => {}), /HTTPS or localhost/);
+  await assert.rejects(
+    browserContext(false).sandbox.watchWalkLocation(
+      () => {},
+      () => {},
+    ),
+    /HTTPS or localhost/,
+  );
 });
 
 test('normal walking updates each second despite a 20 m accuracy radius', () => {
@@ -105,7 +193,10 @@ test('one-second requests are bounded, deduplicated, recover from timeout and st
   const browser = browserContext();
   const received = [];
   const errors = [];
-  const watcher = await browser.sandbox.watchWalkLocation(p => received.push(p), e => errors.push(e));
+  const watcher = await browser.sandbox.watchWalkLocation(
+    (p) => received.push(p),
+    (e) => errors.push(e),
+  );
   assert.equal(browser.interval, 1000);
   browser.tick();
   browser.tick();

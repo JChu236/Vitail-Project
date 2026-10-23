@@ -20,16 +20,26 @@ export default function VenueCard({ cafe, onPress }) {
       <PlacePhoto uri={cafe.imageUrl} icon={venueIcon(cafe)} style={styles.cafeThumb} iconSize={24} />
       <View style={styles.cafeCopy}>
         <View style={styles.cafeTitleRow}>
-          <Text style={styles.cafeName} numberOfLines={1}>{cafe.name}</Text>
+          <Text style={styles.cafeName} numberOfLines={1}>
+            {cafe.name}
+          </Text>
           {cafe.proximity?.near ? (
-            <View style={styles.herePill}><Text style={styles.herePillText}>You're here</Text></View>
+            <View style={styles.herePill}>
+              <Text style={styles.herePillText}>You're here</Text>
+            </View>
           ) : null}
         </View>
-        {cafe.address ? <Text style={styles.cafeAddress} numberOfLines={1}>{cafe.address}</Text> : null}
+        {cafe.address ? (
+          <Text style={styles.cafeAddress} numberOfLines={1}>
+            {cafe.address}
+          </Text>
+        ) : null}
         <Text style={styles.distance} numberOfLines={1}>
           {cafe.proximity ? `${formatDistance(cafe.proximity.meters)} away` : 'Distance unknown'}
           {' · '}
-          <Text style={status.open ? styles.openNow : null}>{status.open ? 'Open now' : status.open === false ? 'Closed' : 'Hours not listed'}</Text>
+          <Text style={status.open ? styles.openNow : null}>
+            {status.open ? 'Open now' : status.open === false ? 'Closed' : 'Hours not listed'}
+          </Text>
         </Text>
         {cheapest !== null ? (
           <Text style={styles.cafeRewards}>

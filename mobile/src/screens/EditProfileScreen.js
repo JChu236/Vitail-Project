@@ -19,7 +19,6 @@ import { formStyles, FormError } from '../components/FormField';
 import CloseButton from '../components/CloseButton';
 import PhotoButton from '../components/PhotoButton';
 
-
 export default function EditProfileScreen({ navigation }) {
   const { name, saveName, photoUri, setPhotoUri, email } = useUserProfile();
   const [draftName, setDraftName] = useState(name);
@@ -70,16 +69,18 @@ export default function EditProfileScreen({ navigation }) {
             <Text style={styles.title}>Edit Profile</Text>
             <Text style={styles.photoHint}>Tap the photo to change it (stays on this device)</Text>
             {photoUri ? (
-              <Pressable onPress={() => setPhotoUri(null)} accessibilityRole="button" accessibilityLabel="Remove profile photo">
+              <Pressable
+                onPress={() => setPhotoUri(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Remove profile photo"
+              >
                 <Text style={styles.removePhotoText}>Remove photo</Text>
               </Pressable>
             ) : null}
           </View>
 
           <View style={styles.card}>
-            {formError ? (
-              <FormError message={formError} />
-            ) : null}
+            {formError ? <FormError message={formError} /> : null}
 
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>NAME</Text>
@@ -114,11 +115,7 @@ export default function EditProfileScreen({ navigation }) {
               disabled={saving || !changed}
               accessibilityRole="button"
             >
-              {saving ? (
-                <ActivityIndicator color={COLORS.white} />
-              ) : (
-                <Text style={styles.saveButtonText}>Save</Text>
-              )}
+              {saving ? <ActivityIndicator color={COLORS.white} /> : <Text style={styles.saveButtonText}>Save</Text>}
             </Pressable>
           </View>
         </ScrollView>
@@ -131,7 +128,6 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: COLORS.parchment },
   content: { paddingHorizontal: 20, paddingTop: 32, paddingBottom: 32, gap: 16 },
 
-
   header: { alignItems: 'center', marginBottom: 2 },
   photoInitial: { color: COLORS.white, fontSize: 56, fontWeight: '800' },
   title: { color: COLORS.ink, fontSize: 26, fontWeight: '800' },
@@ -139,8 +135,15 @@ const styles = StyleSheet.create({
   removePhotoText: { color: COLORS.copper, fontSize: 12, fontWeight: '700', marginTop: 4 },
 
   card: {
-    backgroundColor: COLORS.card, borderRadius: 22, padding: 19, gap: 14,
-    shadowColor: COLORS.shadow, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2,
+    backgroundColor: COLORS.card,
+    borderRadius: 22,
+    padding: 19,
+    gap: 14,
+    shadowColor: COLORS.shadow,
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 2,
   },
   field: { gap: 6 },
   fieldLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.8 },
@@ -149,8 +152,12 @@ const styles = StyleSheet.create({
   helperText: { color: COLORS.muted, fontSize: 12 },
 
   saveButton: {
-    minHeight: 54, borderRadius: 18, backgroundColor: COLORS.primary,
-    alignItems: 'center', justifyContent: 'center', marginTop: 4,
+    minHeight: 54,
+    borderRadius: 18,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
   },
   saveButtonDisabled: { opacity: 0.5 },
   saveButtonText: { color: COLORS.white, fontSize: 16, fontWeight: '800' },

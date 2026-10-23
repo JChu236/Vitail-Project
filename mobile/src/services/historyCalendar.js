@@ -50,7 +50,14 @@ export function calendarMonth(value, today = new Date()) {
   if (match) {
     const [, year, month, day] = match.map(Number);
     const date = new Date(year, month - 1, day);
-    if (year >= 1000 && year <= 9999 && date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day) return { year, month: month - 1 };
+    if (
+      year >= 1000 &&
+      year <= 9999 &&
+      date.getFullYear() === year &&
+      date.getMonth() === month - 1 &&
+      date.getDate() === day
+    )
+      return { year, month: month - 1 };
   }
   return { year: today.getFullYear(), month: today.getMonth() };
 }
@@ -58,5 +65,5 @@ export function calendarMonth(value, today = new Date()) {
 export function monthCells(year, month) {
   const first = new Date(year, month, 1).getDay();
   const count = new Date(year, month + 1, 0).getDate();
-  return Array.from({ length: 42 }, (_, i) => i >= first && i < first + count ? i - first + 1 : null);
+  return Array.from({ length: 42 }, (_, i) => (i >= first && i < first + count ? i - first + 1 : null));
 }

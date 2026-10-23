@@ -18,7 +18,9 @@ export default function HelpScreen() {
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content}>
         <BackLink onPress={() => navigation.goBack()} />
-        <Text style={styles.title} accessibilityRole="header">Help & FAQ</Text>
+        <Text style={styles.title} accessibilityRole="header">
+          Help & FAQ
+        </Text>
 
         {topics.map((topic) => (
           <View key={topic.title} style={styles.topic}>
@@ -57,10 +59,18 @@ export default function HelpScreen() {
             <Pressable onPress={() => navigation.navigate('Walkthrough')} accessibilityRole="button" hitSlop={6}>
               <Text style={styles.link}>App tour</Text>
             </Pressable>
-            <Pressable onPress={() => navigation.navigate('Legal', { doc: 'terms' })} accessibilityRole="button" hitSlop={6}>
+            <Pressable
+              onPress={() => navigation.navigate('Legal', { doc: 'terms' })}
+              accessibilityRole="button"
+              hitSlop={6}
+            >
               <Text style={styles.link}>Terms</Text>
             </Pressable>
-            <Pressable onPress={() => navigation.navigate('Legal', { doc: 'privacy' })} accessibilityRole="button" hitSlop={6}>
+            <Pressable
+              onPress={() => navigation.navigate('Legal', { doc: 'privacy' })}
+              accessibilityRole="button"
+              hitSlop={6}
+            >
               <Text style={styles.link}>Privacy</Text>
             </Pressable>
           </View>

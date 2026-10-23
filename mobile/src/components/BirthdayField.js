@@ -33,11 +33,20 @@ export default function BirthdayField({ value, onChange, inputStyle, error }) {
           accessibilityRole="button"
           accessibilityLabel="Choose birthday in calendar"
           accessibilityState={{ expanded: calendarOpen }}
-          onPress={() => { Keyboard.dismiss(); setCalendarOpen((open) => !open); }}
+          onPress={() => {
+            Keyboard.dismiss();
+            setCalendarOpen((open) => !open);
+          }}
           style={styles.calendarIcon}
         >
           <Svg width={24} height={24} viewBox="0 0 24 24">
-            <Path d="M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2zM7 2v5M17 2v5M3 10h18" fill="none" stroke={COLORS.primary} strokeWidth={1.8} strokeLinejoin="round" />
+            <Path
+              d="M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2zM7 2v5M17 2v5M3 10h18"
+              fill="none"
+              stroke={COLORS.primary}
+              strokeWidth={1.8}
+              strokeLinejoin="round"
+            />
           </Svg>
         </Pressable>
       </View>
@@ -45,7 +54,10 @@ export default function BirthdayField({ value, onChange, inputStyle, error }) {
         <HistoryCalendar
           value={iso}
           max={todayIso()}
-          onSelect={(picked) => { onChange(fromIsoDate(picked)); setCalendarOpen(false); }}
+          onSelect={(picked) => {
+            onChange(fromIsoDate(picked));
+            setCalendarOpen(false);
+          }}
           onClose={() => setCalendarOpen(false)}
         />
       ) : null}
@@ -59,8 +71,14 @@ const styles = StyleSheet.create({
   input: { flex: 1 },
   inputError: { borderColor: COLORS.copper },
   calendarIcon: {
-    width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: COLORS.parchment, borderWidth: 1, borderColor: COLORS.track,
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.parchment,
+    borderWidth: 1,
+    borderColor: COLORS.track,
   },
   age: { color: COLORS.muted, fontSize: 13, fontWeight: '700', marginTop: 6 },
 });

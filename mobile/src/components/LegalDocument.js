@@ -18,12 +18,22 @@ export default function LegalDocument({ doc, scrollTo }) {
   const sectionY = useRef({});
 
   return (
-    <View onLayout={(e) => { rootY.current = e.nativeEvent.layout.y; }}>
+    <View
+      onLayout={(e) => {
+        rootY.current = e.nativeEvent.layout.y;
+      }}
+    >
       <View style={styles.header}>
-        <View style={styles.headerIcon}><Ionicons name={doc.icon} size={28} color={COLORS.primary} /></View>
+        <View style={styles.headerIcon}>
+          <Ionicons name={doc.icon} size={28} color={COLORS.primary} />
+        </View>
         <View style={styles.headerCopy}>
-          <Text style={styles.title} accessibilityRole="header">{doc.title}</Text>
-          <View style={styles.updatedPill}><Text style={styles.updated}>Last updated {LEGAL_UPDATED}</Text></View>
+          <Text style={styles.title} accessibilityRole="header">
+            {doc.title}
+          </Text>
+          <View style={styles.updatedPill}>
+            <Text style={styles.updated}>Last updated {LEGAL_UPDATED}</Text>
+          </View>
         </View>
       </View>
 
@@ -59,13 +69,23 @@ export default function LegalDocument({ doc, scrollTo }) {
         <View
           key={section.heading}
           style={styles.section}
-          onLayout={(e) => { sectionY.current[index] = e.nativeEvent.layout.y; }}
+          onLayout={(e) => {
+            sectionY.current[index] = e.nativeEvent.layout.y;
+          }}
         >
           <View style={styles.sectionHeader}>
-            <View style={styles.badge}><Text style={styles.badgeText}>{index + 1}</Text></View>
-            <Text style={styles.heading} accessibilityRole="header">{section.heading}</Text>
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{index + 1}</Text>
+            </View>
+            <Text style={styles.heading} accessibilityRole="header">
+              {section.heading}
+            </Text>
           </View>
-          {(section.paragraphs || []).map((text) => <Text key={text} style={styles.paragraph}>{text}</Text>)}
+          {(section.paragraphs || []).map((text) => (
+            <Text key={text} style={styles.paragraph}>
+              {text}
+            </Text>
+          ))}
           {(section.bullets || []).map((text) => {
             const [label, rest] = splitLabel(text);
             return (
@@ -78,7 +98,11 @@ export default function LegalDocument({ doc, scrollTo }) {
               </View>
             );
           })}
-          {(section.paragraphs2 || []).map((text) => <Text key={text} style={styles.paragraph}>{text}</Text>)}
+          {(section.paragraphs2 || []).map((text) => (
+            <Text key={text} style={styles.paragraph}>
+              {text}
+            </Text>
+          ))}
         </View>
       ))}
     </View>
@@ -87,10 +111,23 @@ export default function LegalDocument({ doc, scrollTo }) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 16 },
-  headerIcon: { width: 56, height: 56, borderRadius: 18, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  headerIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    backgroundColor: COLORS.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   headerCopy: { flex: 1, gap: 6 },
   title: { color: COLORS.ink, fontSize: 26, fontWeight: '800' },
-  updatedPill: { alignSelf: 'flex-start', backgroundColor: COLORS.sand, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 },
+  updatedPill: {
+    alignSelf: 'flex-start',
+    backgroundColor: COLORS.sand,
+    borderRadius: 10,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+  },
   updated: { color: COLORS.muted, fontSize: 12, fontWeight: '700' },
   summary: { backgroundColor: COLORS.primarySoft, borderRadius: 20, padding: 16, gap: 8 },
   summaryTitle: { color: COLORS.primary, fontSize: 15, fontWeight: '800', marginBottom: 2 },
@@ -98,14 +135,27 @@ const styles = StyleSheet.create({
   summaryIcon: { marginTop: 2 },
   summaryText: { flex: 1, color: COLORS.ink, fontSize: 14, lineHeight: 21 },
   intro: { color: COLORS.muted, fontSize: 14, lineHeight: 21, marginTop: 16 },
-  contents: { marginTop: 16, backgroundColor: COLORS.card, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10 },
+  contents: {
+    marginTop: 16,
+    backgroundColor: COLORS.card,
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
   contentsLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, marginBottom: 4 },
   contentsRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 },
   contentsNumber: { width: 18, color: COLORS.primary, fontSize: 14, fontWeight: '800', textAlign: 'right' },
   contentsText: { flex: 1, color: COLORS.ink, fontSize: 14, fontWeight: '600' },
   section: { marginTop: 14, backgroundColor: COLORS.card, borderRadius: 20, padding: 16 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 },
-  badge: { width: 26, height: 26, borderRadius: 13, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
+  badge: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   badgeText: { color: COLORS.white, fontSize: 13, fontWeight: '800' },
   heading: { flex: 1, color: COLORS.ink, fontSize: 17, fontWeight: '800' },
   paragraph: { color: COLORS.ink, fontSize: 14, lineHeight: 21, marginTop: 8 },

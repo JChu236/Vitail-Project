@@ -1,11 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRewards } from '../context/RewardContext';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -45,14 +39,19 @@ export default function RewardsScreen() {
   // The filters open from the funnel button beside the heading (like History).
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtering = venueFiltersActive(filters);
-  const changeFilters = (change) => { setFilters((previous) => ({ ...previous, ...change })); setPageStart(0); };
+  const changeFilters = (change) => {
+    setFilters((previous) => ({ ...previous, ...change }));
+    setPageStart(0);
+  };
   // Each visit starts with the closest 10 again; coming back from a venue's page
   // keeps the list as it was, so the venue just viewed is still there.
   const openedCafe = useRef(false);
-  useFocusEffect(useCallback(() => {
-    if (!openedCafe.current) setPageStart(0);
-    openedCafe.current = false;
-  }, []));
+  useFocusEffect(
+    useCallback(() => {
+      if (!openedCafe.current) setPageStart(0);
+      openedCafe.current = false;
+    }, []),
+  );
   // The last "open this claim" request handled, so tapping the same claim again
   // in History reopens it, but later claim updates don't pull it back open.
   const handledOpen = useRef(null);
@@ -67,21 +66,32 @@ export default function RewardsScreen() {
   // carries where the user started (`backTo`).
   const fromCafe = route.params?.from === 'cafe';
   const startedFrom = fromCafe ? route.params?.backTo : route.params?.from;
-  const origin = route.params?.claimId && !fromCafe ? 'History'
-    : { walk: 'Map', history: 'History', balance: 'Home' }[startedFrom] || 'Home';
+  const origin =
+    route.params?.claimId && !fromCafe
+      ? 'History'
+      : { walk: 'Map', history: 'History', balance: 'Home' }[startedFrom] || 'Home';
   function goBack() {
     setActiveClaim(null);
     navigation.navigate(origin);
   }
   const backButton = (
-    <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel={`Back to ${origin}`} hitSlop={8} style={styles.backButton}>
+    <Pressable
+      onPress={goBack}
+      accessibilityRole="button"
+      accessibilityLabel={`Back to ${origin}`}
+      hitSlop={8}
+      style={styles.backButton}
+    >
       <Text style={styles.backText}>‹ {origin}</Text>
     </Pressable>
   );
 
   const cafes = filterVenues(cafesByDistance(allCafes, location.fix), filters);
   const page = pageOf(cafes, pageStart);
-  const pageLabel = page.total > page.items.length ? `${page.start + 1}–${page.start + page.items.length} of ${page.total}` : `${page.total}`;
+  const pageLabel =
+    page.total > page.items.length
+      ? `${page.start + 1}–${page.start + page.items.length} of ${page.total}`
+      : `${page.total}`;
 
   // History (or a cafe's page, right after claiming) can open this screen with a
   // claimId. Rehydrate the exact claim so the user returns to the same
@@ -106,7 +116,9 @@ export default function RewardsScreen() {
   function cancelActiveClaim() {
     if (!activeClaim) return;
     cancelClaim(activeClaim.claimId);
-    setActiveClaim((previous) => (previous ? { ...previous, status: 'cancelled', cancelledAt: new Date().toISOString() } : previous));
+    setActiveClaim((previous) =>
+      previous ? { ...previous, status: 'cancelled', cancelledAt: new Date().toISOString() } : previous,
+    );
   }
 
   function collectReward() {
@@ -120,7 +132,7 @@ export default function RewardsScreen() {
             status: 'collected',
             collectedAt: new Date().toISOString(),
           }
-        : previous
+        : previous,
     );
   }
 
@@ -143,85 +155,109 @@ export default function RewardsScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-    >
-      {backButton}
-      <View style={styles.header}>
-        <View style={styles.headerCopy}>
-          {/* "Walk Complete" only straight after ending a walk; otherwise it's a normal visit. */}
-          <Text style={styles.title}>{route.params?.from === 'walk' ? 'Walk Complete' : 'Claim a Reward'}</Text>
-          <Text style={styles.subtitle}>Choose a venue to see its rewards</Text>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {backButton}
+        <View style={styles.header}>
+          <View style={styles.headerCopy}>
+            {/* "Walk Complete" only straight after ending a walk; otherwise it's a normal visit. */}
+            <Text style={styles.title}>{route.params?.from === 'walk' ? 'Walk Complete' : 'Claim a Reward'}</Text>
+            <Text style={styles.subtitle}>Choose a venue to see its rewards</Text>
+          </View>
+          <DogAvatarButton />
         </View>
-        <DogAvatarButton />
-      </View>
 
-      <View style={styles.balanceCard} accessibilityLiveRegion="polite">
-        <Text style={styles.balanceLabel}>YOUR BALANCE</Text>
-        <View style={styles.balanceRight}>
-          <Text style={styles.balanceValue}>{ready ? `${balance.toLocaleString()} pts` : '…'}</Text>
-          {ready && heldPoints ? <Text style={styles.heldText}>{heldPoints} on hold · {available.toLocaleString()} free</Text> : null}
+        <View style={styles.balanceCard} accessibilityLiveRegion="polite">
+          <Text style={styles.balanceLabel}>YOUR BALANCE</Text>
+          <View style={styles.balanceRight}>
+            <Text style={styles.balanceValue}>{ready ? `${balance.toLocaleString()} pts` : '…'}</Text>
+            {ready && heldPoints ? (
+              <Text style={styles.heldText}>
+                {heldPoints} on hold · {available.toLocaleString()} free
+              </Text>
+            ) : null}
+          </View>
         </View>
-      </View>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      {!unlocked ? (
-        <LockNote
-          microchip={microchip}
-          onAddMicrochip={() => navigation.navigate('DogProfile', { editMicrochip: true })}
-          onExplain={() => setLockPrompt(true)}
-        />
-      ) : null}
-
-      <View style={[styles.locationNote, location.status === 'ok' && styles.locationNoteOk]} accessibilityLiveRegion="polite">
-        <Text style={styles.locationNoteText}>
-          {location.status === 'ok' || location.fix
-            ? `Rewards are claimed at the venue. Once you're there (within ${CLAIM_RADIUS_M} m), you can claim.`
-            : location.status === 'locating' ? 'Finding your location…' : locationHelp(location.status)}
-        </Text>
-        {location.status !== 'ok' && location.status !== 'locating' ? (
-          <Pressable onPress={location.locate} accessibilityRole="button" hitSlop={8}>
-            <Text style={styles.locationRetry}>Try again</Text>
-          </Pressable>
+        {!unlocked ? (
+          <LockNote
+            microchip={microchip}
+            onAddMicrochip={() => navigation.navigate('DogProfile', { editMicrochip: true })}
+            onExplain={() => setLockPrompt(true)}
+          />
         ) : null}
-      </View>
 
-      <View style={styles.sectionRow}>
-        <Text style={styles.sectionTitle}>{location.fix ? 'Nearby Venues' : 'Partner Venues'}</Text>
-        <View style={styles.sectionActions}>
-          {cafes.length ? <Text style={styles.sectionCount}>{pageLabel}</Text> : null}
-          <Pressable onPress={() => setFiltersOpen((open) => !open)} accessibilityRole="button" accessibilityLabel="Filter venues"
-            accessibilityState={{ expanded: filtersOpen, selected: filtering }}
-            style={({ pressed }) => [styles.filterButton, filtering && styles.filterButtonOn, pressed && styles.pressed]}>
-            <Svg width={22} height={22} viewBox="0 0 24 24">
-              <Path d="M3 4h18l-7 8v7l-4 2v-9L3 4z" fill="none" stroke={filtering ? COLORS.white : COLORS.primary} strokeWidth={1.8} strokeLinejoin="round" />
-            </Svg>
-          </Pressable>
+        <View
+          style={[styles.locationNote, location.status === 'ok' && styles.locationNoteOk]}
+          accessibilityLiveRegion="polite"
+        >
+          <Text style={styles.locationNoteText}>
+            {location.status === 'ok' || location.fix
+              ? `Rewards are claimed at the venue. Once you're there (within ${CLAIM_RADIUS_M} m), you can claim.`
+              : location.status === 'locating'
+                ? 'Finding your location…'
+                : locationHelp(location.status)}
+          </Text>
+          {location.status !== 'ok' && location.status !== 'locating' ? (
+            <Pressable onPress={location.locate} accessibilityRole="button" hitSlop={8}>
+              <Text style={styles.locationRetry}>Try again</Text>
+            </Pressable>
+          ) : null}
         </View>
-      </View>
 
-      {filtersOpen ? <VenueFilters filters={filters} onChange={changeFilters} hasLocation={!!location.fix} /> : null}
-      {!cafes.length ? <Text style={styles.noMatch}>No venues match these filters.</Text> : null}
+        <View style={styles.sectionRow}>
+          <Text style={styles.sectionTitle}>{location.fix ? 'Nearby Venues' : 'Partner Venues'}</Text>
+          <View style={styles.sectionActions}>
+            {cafes.length ? <Text style={styles.sectionCount}>{pageLabel}</Text> : null}
+            <Pressable
+              onPress={() => setFiltersOpen((open) => !open)}
+              accessibilityRole="button"
+              accessibilityLabel="Filter venues"
+              accessibilityState={{ expanded: filtersOpen, selected: filtering }}
+              style={({ pressed }) => [
+                styles.filterButton,
+                filtering && styles.filterButtonOn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Svg width={22} height={22} viewBox="0 0 24 24">
+                <Path
+                  d="M3 4h18l-7 8v7l-4 2v-9L3 4z"
+                  fill="none"
+                  stroke={filtering ? COLORS.white : COLORS.primary}
+                  strokeWidth={1.8}
+                  strokeLinejoin="round"
+                />
+              </Svg>
+            </Pressable>
+          </View>
+        </View>
 
-      {page.prevStart !== null ? (
-        <ShowMoreButton label="Show closer" direction="up" onPress={() => setPageStart(page.prevStart)} />
-      ) : null}
-      {page.items.map((cafe) => <VenueCard key={cafe.id} cafe={cafe} onPress={() => openCafe(cafe)} />)}
+        {filtersOpen ? <VenueFilters filters={filters} onChange={changeFilters} hasLocation={!!location.fix} /> : null}
+        {!cafes.length ? <Text style={styles.noMatch}>No venues match these filters.</Text> : null}
 
-      {page.nextStart !== null ? (
-        <ShowMoreButton label="Show further" direction="down" onPress={() => setPageStart(page.nextStart)} />
-      ) : null}
+        {page.prevStart !== null ? (
+          <ShowMoreButton label="Show closer" direction="up" onPress={() => setPageStart(page.prevStart)} />
+        ) : null}
+        {page.items.map((cafe) => (
+          <VenueCard key={cafe.id} cafe={cafe} onPress={() => openCafe(cafe)} />
+        ))}
 
-      <VerificationPrompt
-        visible={lockPrompt}
-        microchip={microchip}
-        onClose={() => setLockPrompt(false)}
-        onAddMicrochip={() => { setLockPrompt(false); navigation.navigate('DogProfile', { editMicrochip: true }); }}
-      />
-    </ScrollView>
+        {page.nextStart !== null ? (
+          <ShowMoreButton label="Show further" direction="down" onPress={() => setPageStart(page.nextStart)} />
+        ) : null}
+
+        <VerificationPrompt
+          visible={lockPrompt}
+          microchip={microchip}
+          onClose={() => setLockPrompt(false)}
+          onAddMicrochip={() => {
+            setLockPrompt(false);
+            navigation.navigate('DogProfile', { editMicrochip: true });
+          }}
+        />
+      </ScrollView>
     </SafeAreaView>
   );
 }

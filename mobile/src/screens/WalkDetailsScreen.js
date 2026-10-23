@@ -2,7 +2,13 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useWalk } from '../context/WalkContext';
 import { DAILY_CAP_METERS, walkingPoints } from '../services/walkMath';
-import { bonusLabel, buildHistoryEntries, dayTimestamp, formatDuration, formatHistoryTime } from '../services/historyEntries';
+import {
+  bonusLabel,
+  buildHistoryEntries,
+  dayTimestamp,
+  formatDuration,
+  formatHistoryTime,
+} from '../services/historyEntries';
 import { historyDay } from '../services/historyGroups';
 import { COLORS } from '../theme/colors';
 import BackLink from '../components/BackLink';
@@ -24,9 +30,7 @@ export default function WalkDetailsScreen({ route, navigation }) {
   const bonuses = pointRecords.filter((record) => record.date === date && record.points > 0);
   const earlier = !walk ? entries.find((entry) => entry.earlier && entry.date === date) : null;
 
-  const back = (
-    <BackLink label="History" onPress={() => navigation.goBack()} />
-  );
+  const back = <BackLink label="History" onPress={() => navigation.goBack()} />;
 
   if (!walk && !earlier && !dayMeters) {
     return (
@@ -55,31 +59,49 @@ export default function WalkDetailsScreen({ route, navigation }) {
               <Text style={styles.detail}>Finished {formatHistoryTime(walk.endedAt)}</Text>
             </>
           ) : (
-            <Text style={styles.note}>Walking recorded before walks were saved one by one, added together for the day.</Text>
+            <Text style={styles.note}>
+              Walking recorded before walks were saved one by one, added together for the day.
+            </Text>
           )}
         </View>
 
         <View style={styles.card}>
           <Text style={styles.label}>{walk ? 'THIS WALK' : 'DISTANCE'}</Text>
-          <Text style={styles.distance}>{Math.floor((walk || earlier || { meters: dayMeters }).meters).toLocaleString()} m</Text>
+          <Text style={styles.distance}>
+            {Math.floor((walk || earlier || { meters: dayMeters }).meters).toLocaleString()} m
+          </Text>
           {walk ? (
             <>
-              <View style={styles.row}><Text style={[styles.detail, styles.rowLabel]}>Active time</Text><Text style={styles.detail}>{formatDuration(walk.seconds)}</Text></View>
-              <View style={styles.row}><Text style={[styles.detail, styles.rowLabel]}>Steps</Text><Text style={styles.detail}>{(walk.steps || 0).toLocaleString()}</Text></View>
+              <View style={styles.row}>
+                <Text style={[styles.detail, styles.rowLabel]}>Active time</Text>
+                <Text style={styles.detail}>{formatDuration(walk.seconds)}</Text>
+              </View>
+              <View style={styles.row}>
+                <Text style={[styles.detail, styles.rowLabel]}>Steps</Text>
+                <Text style={styles.detail}>{(walk.steps || 0).toLocaleString()}</Text>
+              </View>
             </>
           ) : null}
           <View style={styles.row}>
             <Text style={[styles.detail, styles.rowLabel]}>Points</Text>
-            <Text style={[styles.detail, styles.walkPoints]} numberOfLines={1}>{pts((walk || earlier || { points: walkingPoints(dayMeters) }).points)}</Text>
+            <Text style={[styles.detail, styles.walkPoints]} numberOfLines={1}>
+              {pts((walk || earlier || { points: walkingPoints(dayMeters) }).points)}
+            </Text>
           </View>
           <Text style={styles.note}>
-            {walk ? "Active time doesn't include pauses. " : ''}Walking earns 8 points per km, up to {DAILY_CAP_METERS.toLocaleString()} m ({walkingPoints(DAILY_CAP_METERS)} pts) a day.
+            {walk ? "Active time doesn't include pauses. " : ''}Walking earns 8 points per km, up to{' '}
+            {DAILY_CAP_METERS.toLocaleString()} m ({walkingPoints(DAILY_CAP_METERS)} pts) a day.
           </Text>
         </View>
 
         <View style={styles.card}>
           <Text style={styles.label}>DAY STATISTICS</Text>
-          <View style={styles.row}><Text style={[styles.detail, styles.rowLabel]}>All walking</Text><Text style={styles.detail}>{Math.floor(dayMeters).toLocaleString()} m · {pts(walkingPoints(dayMeters))}</Text></View>
+          <View style={styles.row}>
+            <Text style={[styles.detail, styles.rowLabel]}>All walking</Text>
+            <Text style={styles.detail}>
+              {Math.floor(dayMeters).toLocaleString()} m · {pts(walkingPoints(dayMeters))}
+            </Text>
+          </View>
           {bonuses.map((record) => (
             <View key={record.id} style={styles.row}>
               <Text style={[styles.detail, styles.rowLabel]}>{bonusLabel(record.type)}</Text>

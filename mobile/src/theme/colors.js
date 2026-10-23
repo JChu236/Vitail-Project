@@ -14,27 +14,27 @@ export const PALETTE = Object.freeze({
 export const COLORS = Object.freeze({
   ...PALETTE,
   primary: PALETTE.copper,
-  primarySoft: '#F7E4DE',   // light copper tint for chips, icon tiles, pills
+  primarySoft: '#F7E4DE', // light copper tint for chips, icon tiles, pills
   primaryBorder: '#EDC9BE',
   secondary: PALETTE.blue,
   secondarySoft: '#DDE6EE', // light blue tint
   success: PALETTE.green,
-  successSoft: '#E9EECF',   // light green tint
-  successText: '#617005',   // darker green for small text on the tint
+  successSoft: '#E9EECF', // light green tint
+  successText: '#617005', // darker green for small text on the tint
   ink: '#263238',
   muted: '#687078',
   card: '#FFFCF7',
   track: '#DDD9D0',
   border: '#E2DED5',
-  divider: '#EDE7DD',       // thin lines between rows, read-only fields
-  sand: '#EFE9DF',          // secondary buttons and neutral pills (Cancel, Back, Closed)
-  disabled: '#C9C4BA',      // buttons that can't be pressed yet
-  inactive: '#8B8A86',      // unselected tab icons
-  shadow: '#51483C',        // warm card shadows
-  danger: '#B3261E',        // error text
-  errorSoft: '#FBE7E2',     // background of form error boxes
-  tan: '#E6D6BE',           // frame behind the dog's photo
-  placeholder: '#E1E1E1',   // empty photo background
+  divider: '#EDE7DD', // thin lines between rows, read-only fields
+  sand: '#EFE9DF', // secondary buttons and neutral pills (Cancel, Back, Closed)
+  disabled: '#C9C4BA', // buttons that can't be pressed yet
+  inactive: '#8B8A86', // unselected tab icons
+  shadow: '#51483C', // warm card shadows
+  danger: '#B3261E', // error text
+  errorSoft: '#FBE7E2', // background of form error boxes
+  tan: '#E6D6BE', // frame behind the dog's photo
+  placeholder: '#E1E1E1', // empty photo background
   placeholderIcon: '#9AA0A6',
   white: '#FFFFFF',
 });

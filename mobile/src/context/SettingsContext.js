@@ -28,9 +28,7 @@ const DEFAULT_PREFS = {
 
 // Every notification type depends on notifications — with notifications off, they're all off too.
 function normalize(prefs) {
-  return prefs.notifications
-    ? prefs
-    : { ...prefs, walkReminders: false, streakAlerts: false, heatWarnings: false };
+  return prefs.notifications ? prefs : { ...prefs, walkReminders: false, streakAlerts: false, heatWarnings: false };
 }
 
 export function SettingsProvider({ children }) {
@@ -108,7 +106,15 @@ export function SettingsProvider({ children }) {
   }
 
   const value = useMemo(
-    () => ({ prefs, setNotifications, setWalkReminders, setStreakAlerts, setHeatWarnings, setReminderTime, setStreakTime }),
+    () => ({
+      prefs,
+      setNotifications,
+      setWalkReminders,
+      setStreakAlerts,
+      setHeatWarnings,
+      setReminderTime,
+      setStreakTime,
+    }),
     [prefs],
   );
 

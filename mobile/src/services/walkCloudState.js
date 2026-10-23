@@ -18,7 +18,8 @@ const meters = (value) => (Number.isFinite(value) && value >= 0 ? value : 0);
 // The phone's own running total stays exact, so the parts of a metre still add up.
 const wholeMeters = (value) => Math.floor(meters(value));
 const isObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
-export const validGoal = (goal) => isObject(goal) && Number.isFinite(goal.km) && goal.km > 0 && Number.isFinite(goal.at);
+export const validGoal = (goal) =>
+  isObject(goal) && Number.isFinite(goal.km) && goal.km > 0 && Number.isFinite(goal.at);
 const newer = (a, b) => (validGoal(b) && (!validGoal(a) || b.at > a.at) ? b : a);
 
 export function newDeviceId(now = Date.now(), random = Math.random) {
@@ -43,14 +44,18 @@ export function journalFromLegacy({ days, goalKm, goalHistory }, deviceId) {
 }
 
 export function validJournal(value) {
-  const days = (map, valid) => isObject(map)
-    && Object.entries(map).every(([date, item]) => DATE.test(date) && valid(item));
-  return isObject(value) && value.schemaVersion === 2
-    && typeof value.deviceId === 'string' && /^[a-zA-Z0-9_-]+$/.test(value.deviceId)
-    && validGoal(value.goal)
-    && days(value.legacyDays, (m) => Number.isFinite(m) && m >= 0)
-    && days(value.contributions, (m) => Number.isFinite(m) && m >= 0)
-    && days(value.goals, validGoal);
+  const days = (map, valid) =>
+    isObject(map) && Object.entries(map).every(([date, item]) => DATE.test(date) && valid(item));
+  return (
+    isObject(value) &&
+    value.schemaVersion === 2 &&
+    typeof value.deviceId === 'string' &&
+    /^[a-zA-Z0-9_-]+$/.test(value.deviceId) &&
+    validGoal(value.goal) &&
+    days(value.legacyDays, (m) => Number.isFinite(m) && m >= 0) &&
+    days(value.contributions, (m) => Number.isFinite(m) && m >= 0) &&
+    days(value.goals, validGoal)
+  );
 }
 
 // Add distance walked on this phone. The day keeps the goal it already had.
@@ -83,7 +88,8 @@ export function limitToRecentDays(remote, merged, recentDates) {
   for (const date of recentDates) {
     if (!isObject(merged.days[date])) continue;
     days[date] = merged.days[date];
-    totalWalkingPoints += merged.days[date].walkingPoints - (isObject(cloudDays[date]) ? cloudDays[date].walkingPoints || 0 : 0);
+    totalWalkingPoints +=
+      merged.days[date].walkingPoints - (isObject(cloudDays[date]) ? cloudDays[date].walkingPoints || 0 : 0);
   }
   return { ...merged, days, totalWalkingPoints };
 }
@@ -93,12 +99,15 @@ export function mergeWalkState(remote, journal) {
   const days = { ...(isObject(cloud.days) ? cloud.days : {}) };
   const goal = newer(validGoal(cloud.goal) ? cloud.goal : journal.goal, journal.goal);
   const dates = new Set([
-    ...Object.keys(journal.legacyDays), ...Object.keys(journal.contributions), ...Object.keys(journal.goals),
+    ...Object.keys(journal.legacyDays),
+    ...Object.keys(journal.contributions),
+    ...Object.keys(journal.goals),
   ]);
   for (const date of dates) {
     const old = isObject(days[date]) ? days[date] : {};
     const sources = {};
-    for (const [device, value] of Object.entries(isObject(old.sources) ? old.sources : {})) sources[device] = wholeMeters(value);
+    for (const [device, value] of Object.entries(isObject(old.sources) ? old.sources : {}))
+      sources[device] = wholeMeters(value);
     // Running totals: a retried upload sends the same number, so max() keeps it once.
     sources[journal.deviceId] = Math.max(sources[journal.deviceId] || 0, wholeMeters(journal.contributions[date]));
     // Pre-sync distance may exist on several phones; treat it as one shared baseline.
@@ -107,7 +116,9 @@ export function mergeWalkState(remote, journal) {
     const dayGoal = newer(validGoal(old.goal) ? old.goal : journal.goals[date], journal.goals[date]) || goal;
     days[date] = { legacyMeters, sources, meters: total, goal: dayGoal, walkingPoints: walkingPoints(total) };
   }
-  const totalWalkingPoints = Object.values(days)
-    .reduce((sum, day) => sum + (isObject(day) ? walkingPoints(meters(day.meters)) : 0), 0);
+  const totalWalkingPoints = Object.values(days).reduce(
+    (sum, day) => sum + (isObject(day) ? walkingPoints(meters(day.meters)) : 0),
+    0,
+  );
   return { schemaVersion: 2, goal, days, totalWalkingPoints };
 }

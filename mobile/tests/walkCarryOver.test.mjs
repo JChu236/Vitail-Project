@@ -11,7 +11,9 @@ const math = await read('../src/services/walkMath.js');
 const { walkingPoints } = await import(toUrl(math));
 const inline = (path) => read(path).then((code) => code.replace("import { walkingPoints } from './walkMath';", math));
 const { buildHistoryEntries } = await import(toUrl(await inline('../src/services/historyEntries.js')));
-const { addDistance, journalFromLegacy, mergeWalkState } = await import(toUrl(await inline('../src/services/walkCloudState.js')));
+const { addDistance, journalFromLegacy, mergeWalkState } = await import(
+  toUrl(await inline('../src/services/walkCloudState.js'))
+);
 
 const date = '2026-10-22';
 const at = (h, m = 0) => new Date(2026, 9, 22, h, m).getTime();
@@ -42,15 +44,35 @@ test('saved to the whole metre; the parts of a metre still add up: 4,102.4 m the
 });
 
 test('History: each walk keeps its exact distance and gets the points it tipped over', () => {
-  const walks = [[4102, 7], [23, 12], [100, 15], [25, 18]].map(([meters, h]) => ({
-    id: `walk:${at(h)}`, date, startedAt: at(h), endedAt: at(h, 30), seconds: 1800, meters, steps: 0,
+  const walks = [
+    [4102, 7],
+    [23, 12],
+    [100, 15],
+    [25, 18],
+  ].map(([meters, h]) => ({
+    id: `walk:${at(h)}`,
+    date,
+    startedAt: at(h),
+    endedAt: at(h, 30),
+    seconds: 1800,
+    meters,
+    steps: 0,
   }));
   const dayMeters = walks.reduce((sum, w) => sum + w.meters, 0);
   const rows = buildHistoryEntries({ walkDays: { [date]: dayMeters }, walks })
     .filter((row) => row.type === 'walk')
     .sort((a, b) => a.atMs - b.atMs);
-  assert.deepEqual(rows.map((row) => row.meters), [4102, 23, 100, 25]);
+  assert.deepEqual(
+    rows.map((row) => row.meters),
+    [4102, 23, 100, 25],
+  );
   // 4,102 → 32 · 4,125 → +1 · 4,225 → +0 · 4,250 → +1
-  assert.deepEqual(rows.map((row) => row.points), [32, 1, 0, 1]);
-  assert.equal(rows.reduce((sum, row) => sum + row.points, 0), walkingPoints(dayMeters));
+  assert.deepEqual(
+    rows.map((row) => row.points),
+    [32, 1, 0, 1],
+  );
+  assert.equal(
+    rows.reduce((sum, row) => sum + row.points, 0),
+    walkingPoints(dayMeters),
+  );
 });

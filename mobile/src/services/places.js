@@ -28,37 +28,64 @@ const httpsUrl = (value) => (typeof value === 'string' && /^https:\/\/\S+$/i.tes
 
 // A Firestore place document as the app uses it, or null if it can't be shown.
 export function normalizePlace(id, data) {
-  if (!data || typeof id !== 'string' || !text(data.name) || !PLACE_TYPES[data.type]
-    || !Number.isFinite(data.latitude) || !Number.isFinite(data.longitude)) return null;
-  const radius = SIZED_BY_PLACE.has(data.type) && Number.isFinite(data.radius) && data.radius >= 20 && data.radius <= 1000
-    ? data.radius : PLACE_TYPES[data.type].radius;
+  if (
+    !data ||
+    typeof id !== 'string' ||
+    !text(data.name) ||
+    !PLACE_TYPES[data.type] ||
+    !Number.isFinite(data.latitude) ||
+    !Number.isFinite(data.longitude)
+  )
+    return null;
+  const radius =
+    SIZED_BY_PLACE.has(data.type) && Number.isFinite(data.radius) && data.radius >= 20 && data.radius <= 1000
+      ? data.radius
+      : PLACE_TYPES[data.type].radius;
   return {
-    id, name: data.name, type: data.type, description: text(data.description), address: text(data.address),
+    id,
+    name: data.name,
+    type: data.type,
+    description: text(data.description),
+    address: text(data.address),
     imageUrl: httpsUrl(data.imageUrl),
     // Optional name for the kind of place shown in the app, e.g. "Dog beach" (still a dog park's stay).
     label: text(data.label),
     // The partner venue (cafes/) with this place's rewards, if it isn't the one with the same ID.
     venueId: text(data.venueId) || null,
-    latitude: data.latitude, longitude: data.longitude, radius,
+    latitude: data.latitude,
+    longitude: data.longitude,
+    radius,
     // Dog parks are public, so open all the time unless the team sets hours (e.g. a gated park).
     ...(data.alwaysOpen === true || (data.type === 'dog_park' && !data.hours)
-      ? { alwaysOpen: true, hours: null } : { alwaysOpen: false, hours: normalizeHours(data.hours) }),
+      ? { alwaysOpen: true, hours: null }
+      : { alwaysOpen: false, hours: normalizeHours(data.hours) }),
     active: data.active !== false,
   };
 }
 
 export function placesFromMap(map) {
-  return Object.entries(map || {}).map(([id, data]) => normalizePlace(id, data)).filter((place) => place?.active);
+  return Object.entries(map || {})
+    .map(([id, data]) => normalizePlace(id, data))
+    .filter((place) => place?.active);
 }
 
 // A partner venue (cafes/: cafes and restaurants with rewards) as a check-in
 // place, so every partner can be checked in at too.
 export function venueAsPlace(venue) {
   return {
-    id: venue.id, name: venue.name, type: venue.type === 'restaurant' ? 'restaurant' : 'cafe',
-    description: venue.description, address: venue.address, imageUrl: venue.imageUrl,
-    latitude: venue.latitude, longitude: venue.longitude, radius: PLACE_TYPES[venue.type === 'restaurant' ? 'restaurant' : 'cafe'].radius,
-    alwaysOpen: false, hours: venue.hours, venueId: venue.id, active: venue.active,
+    id: venue.id,
+    name: venue.name,
+    type: venue.type === 'restaurant' ? 'restaurant' : 'cafe',
+    description: venue.description,
+    address: venue.address,
+    imageUrl: venue.imageUrl,
+    latitude: venue.latitude,
+    longitude: venue.longitude,
+    radius: PLACE_TYPES[venue.type === 'restaurant' ? 'restaurant' : 'cafe'].radius,
+    alwaysOpen: false,
+    hours: venue.hours,
+    venueId: venue.id,
+    active: venue.active,
   };
 }
 
@@ -103,7 +130,10 @@ export function updateVisits(visits, places, fix, now = Date.now()) {
     const visit = next[place.id];
     if (fence.inside) {
       if (visit && now - visit.lastSeen <= VISIT_GAP_MS) next[place.id] = { ...visit, lastSeen: now };
-      else { next[place.id] = { arrivedAt: now, lastSeen: now }; arrived.push(place.id); }
+      else {
+        next[place.id] = { arrivedAt: now, lastSeen: now };
+        arrived.push(place.id);
+      }
     } else if (visit) {
       delete next[place.id];
     }

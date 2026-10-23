@@ -14,7 +14,13 @@ export function PlaceHero({ imageUrl, icon, photoLabel, backLabel, onBack }) {
   const { top } = useSafeAreaInsets();
   return (
     <View>
-      <PlacePhoto uri={imageUrl} icon={icon} style={[styles.hero, { height: 230 + top }]} iconSize={46} label={photoLabel} />
+      <PlacePhoto
+        uri={imageUrl}
+        icon={icon}
+        style={[styles.hero, { height: 230 + top }]}
+        iconSize={46}
+        label={photoLabel}
+      />
       <Pressable
         onPress={onBack}
         style={({ pressed }) => [styles.backButton, { top: top + 10 }, pressed && styles.pressed]}
@@ -36,7 +42,9 @@ export function StatusPills({ status, here }) {
         <Text style={[styles.pillText, status.open ? styles.openText : styles.closedText]}>{status.label}</Text>
       </View>
       {here ? (
-        <View style={[styles.pill, styles.herePill]}><Text style={[styles.pillText, styles.hereText]}>You're here</Text></View>
+        <View style={[styles.pill, styles.herePill]}>
+          <Text style={[styles.pillText, styles.hereText]}>You're here</Text>
+        </View>
       ) : null}
     </View>
   );
@@ -68,7 +76,11 @@ export function OpeningHours({ hours }) {
 
 export function DirectionsButton({ url }) {
   return (
-    <Pressable onPress={() => openLink(url)} style={({ pressed }) => [styles.directions, pressed && styles.pressed]} accessibilityRole="button">
+    <Pressable
+      onPress={() => openLink(url)}
+      style={({ pressed }) => [styles.directions, pressed && styles.pressed]}
+      accessibilityRole="button"
+    >
       <Ionicons name="navigate-outline" size={18} color={COLORS.white} />
       <Text style={styles.directionsText}>Get directions</Text>
     </Pressable>
@@ -82,7 +94,11 @@ export function PlaceNotFound({ title, text, backLabel, onBack }) {
     <View style={[placeStyles.screen, styles.missing, { paddingTop: top + 20 }]}>
       <Text style={styles.missingTitle}>{title}</Text>
       <Text style={styles.missingText}>{text}</Text>
-      <Pressable onPress={onBack} style={({ pressed }) => [styles.directions, pressed && styles.pressed]} accessibilityRole="button">
+      <Pressable
+        onPress={onBack}
+        style={({ pressed }) => [styles.directions, pressed && styles.pressed]}
+        accessibilityRole="button"
+      >
         <Text style={styles.directionsText}>{backLabel}</Text>
       </Pressable>
     </View>
@@ -104,9 +120,19 @@ export const placeStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   hero: { width: '100%' },
   backButton: {
-    position: 'absolute', left: 16, width: 42, height: 42, borderRadius: 21,
-    backgroundColor: 'rgba(255, 252, 247, 0.92)', alignItems: 'center', justifyContent: 'center',
-    shadowColor: COLORS.ink, shadowOpacity: 0.15, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4,
+    position: 'absolute',
+    left: 16,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: 'rgba(255, 252, 247, 0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: COLORS.ink,
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 4,
   },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
   pill: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 },
@@ -124,8 +150,15 @@ const styles = StyleSheet.create({
   hoursText: { color: COLORS.muted, fontSize: 13 },
   hoursToday: { color: COLORS.ink, fontWeight: '800' },
   directions: {
-    marginTop: 16, minHeight: 46, borderRadius: 16, backgroundColor: COLORS.secondary,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 18,
+    marginTop: 16,
+    minHeight: 46,
+    borderRadius: 16,
+    backgroundColor: COLORS.secondary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 18,
   },
   directionsText: { color: COLORS.white, fontSize: 15, fontWeight: '800' },
   missing: { paddingHorizontal: 24, gap: 8 },

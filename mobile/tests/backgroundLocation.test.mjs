@@ -6,22 +6,36 @@ import vm from 'node:vm';
 // Runs src/services/backgroundLocation.js with a stand-in for Android's
 // permissions, storage and the explanation pop-up.
 const source = (await readFile(new URL('../src/services/backgroundLocation.js', import.meta.url), 'utf8'))
-  .replace(/^import .*;\r?\n/gm, '').replace(/export (const|async function|function)/g, '$1');
+  .replace(/^import\b[\s\S]*?;\r?\n/gm, '')
+  .replace(/export (const|async function|function)/g, '$1');
 
 function phone({ granted = false, tapsContinue = true, allowsAllTheTime = true } = {}) {
   const shown = [];
   const asked = [];
   const stored = new Map();
   const context = {
-    Alert: { alert: (title, message, buttons) => { shown.push({ title, message }); buttons[tapsContinue ? 1 : 0].onPress(); } },
+    Alert: {
+      alert: (title, message, buttons) => {
+        shown.push({ title, message });
+        buttons[tapsContinue ? 1 : 0].onPress();
+      },
+    },
     Location: {
       getBackgroundPermissionsAsync: async () => ({ granted }),
-      requestBackgroundPermissionsAsync: async () => { asked.push(true); granted = allowsAllTheTime; return { granted }; },
+      requestBackgroundPermissionsAsync: async () => {
+        asked.push(true);
+        granted = allowsAllTheTime;
+        return { granted };
+      },
     },
     AsyncStorage: {
       getItem: async (key) => stored.get(key) ?? null,
-      setItem: async (key, value) => { stored.set(key, value); },
-      removeItem: async (key) => { stored.delete(key); },
+      setItem: async (key, value) => {
+        stored.set(key, value);
+      },
+      removeItem: async (key) => {
+        stored.delete(key);
+      },
     },
   };
   vm.createContext(context);

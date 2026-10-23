@@ -41,6 +41,10 @@ test('bottom navigation is Home, Map, History and Settings; dog profile opens fr
   // Dog Profile is a pop-up screen, not a tab, opened by the photo button on every tab screen.
   assert.match(navigator, /<RootStack\.Screen\s+name=["']DogProfile["']/);
   for (const screen of ['HomeScreen', 'MapScreen', 'HistoryScreen', 'SettingsScreen']) {
-    assert.match(await source(`src/screens/${screen}.js`), /<DogAvatarButton/, `${screen} is missing the dog profile button`);
+    assert.match(
+      await source(`src/screens/${screen}.js`),
+      /<DogAvatarButton/,
+      `${screen} is missing the dog profile button`,
+    );
   }
 });

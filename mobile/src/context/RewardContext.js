@@ -47,7 +47,9 @@ export function RewardProvider({ children, storageId }) {
     const current = list.itemsRef.current;
     const free = earnedPoints - spentPoints(current) - heldPoints(current);
     if (reward.points > free) {
-      throw new Error(`Not enough points: ${reward.name} needs ${reward.points} pts and you have ${Math.max(0, free)} pts free.`);
+      throw new Error(
+        `Not enough points: ${reward.name} needs ${reward.points} pts and you have ${Math.max(0, free)} pts free.`,
+      );
     }
 
     claiming.current = true;
@@ -101,7 +103,16 @@ export function RewardProvider({ children, storageId }) {
   const actions = useStableActions({ createClaim, markCollected, cancelClaim });
 
   const value = useStableValue({
-    ...actions, ready, error: list.error, claims, getClaim, balance, spentPoints: spent, heldPoints: held, available, canAfford,
+    ...actions,
+    ready,
+    error: list.error,
+    claims,
+    getClaim,
+    balance,
+    spentPoints: spent,
+    heldPoints: held,
+    available,
+    canAfford,
   });
   return <RewardContext.Provider value={value}>{children}</RewardContext.Provider>;
 }

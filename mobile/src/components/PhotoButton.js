@@ -6,7 +6,15 @@ import { COLORS } from '../theme/colors';
 // own (Edit profile). Shows `placeholder` until there's a photo, with a small
 // badge: a camera ('camera') or a plus ('add').
 //  size  'large' (140, profile pages) or 'small' (100, dog setup)
-export default function PhotoButton({ uri, placeholder, placeholderColor, badge = 'add', size = 'large', onPress, accessibilityLabel }) {
+export default function PhotoButton({
+  uri,
+  placeholder,
+  placeholderColor,
+  badge = 'add',
+  size = 'large',
+  onPress,
+  accessibilityLabel,
+}) {
   const s = size === 'small' ? small : large;
   return (
     <Pressable style={s.wrap} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
@@ -16,9 +24,11 @@ export default function PhotoButton({ uri, placeholder, placeholderColor, badge 
         <View style={[s.photo, styles.placeholder, { backgroundColor: placeholderColor }]}>{placeholder}</View>
       )}
       <View style={[styles.badge, s.badge]}>
-        {badge === 'camera'
-          ? <Ionicons name="camera" size={20} color={COLORS.white} />
-          : <Text style={[styles.plus, s.plus]}>＋</Text>}
+        {badge === 'camera' ? (
+          <Ionicons name="camera" size={20} color={COLORS.white} />
+        ) : (
+          <Text style={[styles.plus, s.plus]}>＋</Text>
+        )}
       </View>
     </Pressable>
   );
@@ -26,7 +36,13 @@ export default function PhotoButton({ uri, placeholder, placeholderColor, badge 
 
 const styles = StyleSheet.create({
   placeholder: { alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', backgroundColor: COLORS.primary, borderColor: COLORS.parchment, alignItems: 'center', justifyContent: 'center' },
+  badge: {
+    position: 'absolute',
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.parchment,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   plus: { color: COLORS.white, fontWeight: '800' },
 });
 

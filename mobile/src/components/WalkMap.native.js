@@ -40,13 +40,19 @@ function MapLibreWalkMap({ position, path = [], active = false, height = 300 }) 
   }, [position?.latitude, position?.longitude, following]);
 
   // Each new walk starts following again.
-  useEffect(() => { if (active) setFollowing(true); }, [active]);
+  useEffect(() => {
+    if (active) setFollowing(true);
+  }, [active]);
 
-  const route = useMemo(() => routeFeature(path, active ? position : null), [path, active, position?.latitude, position?.longitude]);
+  const route = useMemo(
+    () => routeFeature(path, active ? position : null),
+    [path, active, position?.latitude, position?.longitude],
+  );
 
   function recenter() {
     setFollowing(true);
-    if (position && camera.current) camera.current.easeTo({ center: lngLat(position), zoom: FOLLOW_ZOOM, duration: 500 });
+    if (position && camera.current)
+      camera.current.easeTo({ center: lngLat(position), zoom: FOLLOW_ZOOM, duration: 500 });
   }
 
   return (
@@ -90,9 +96,13 @@ function ExpoGoMapNote({ position, height = 300 }) {
     <View style={[styles.container, styles.note, { height }]} accessibilityLabel="Map available in the full app build">
       <Ionicons name="map-outline" size={40} color={COLORS.primary} />
       <Text style={styles.noteTitle}>The map shows in the full app build</Text>
-      <Text style={styles.noteText}>Expo Go can't show this map. Walk tracking, distance and points still work here.</Text>
+      <Text style={styles.noteText}>
+        Expo Go can't show this map. Walk tracking, distance and points still work here.
+      </Text>
       {position ? (
-        <Text style={styles.coords}>You're at {position.latitude.toFixed(5)}, {position.longitude.toFixed(5)}</Text>
+        <Text style={styles.coords}>
+          You're at {position.latitude.toFixed(5)}, {position.longitude.toFixed(5)}
+        </Text>
       ) : null}
     </View>
   );
@@ -103,11 +113,20 @@ export function RecenterButton({ following, disabled, onPress }) {
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [styles.recenter, following && styles.recenterOn, disabled && styles.disabled, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.recenter,
+        following && styles.recenterOn,
+        disabled && styles.disabled,
+        pressed && styles.pressed,
+      ]}
       accessibilityRole="button"
       accessibilityLabel={following ? 'Following your location' : 'Recenter map on your location'}
     >
-      <Ionicons name={following ? 'navigate' : 'navigate-outline'} size={22} color={following ? COLORS.white : COLORS.primary} />
+      <Ionicons
+        name={following ? 'navigate' : 'navigate-outline'}
+        size={22}
+        color={following ? COLORS.white : COLORS.primary}
+      />
     </Pressable>
   );
 }
@@ -117,9 +136,20 @@ export default MapLibre ? MapLibreWalkMap : ExpoGoMapNote;
 const styles = StyleSheet.create({
   container: { overflow: 'hidden', borderRadius: 22, backgroundColor: COLORS.track },
   recenter: {
-    position: 'absolute', right: 12, bottom: 12, width: 46, height: 46, borderRadius: 15,
-    alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white,
-    shadowColor: COLORS.ink, shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 5,
+    position: 'absolute',
+    right: 12,
+    bottom: 12,
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.white,
+    shadowColor: COLORS.ink,
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 5,
   },
   recenterOn: { backgroundColor: COLORS.primary },
   disabled: { opacity: 0.45 },

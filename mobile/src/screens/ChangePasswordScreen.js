@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -33,7 +40,9 @@ export default function ChangePasswordScreen({ navigation }) {
     try {
       await changePassword(current, next);
       setDone(true);
-      setCurrent(''); setNext(''); setConfirm('');
+      setCurrent('');
+      setNext('');
+      setConfirm('');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -55,9 +64,7 @@ export default function ChangePasswordScreen({ navigation }) {
                 <Text style={styles.successText}>Your password has been changed.</Text>
               </View>
             ) : null}
-            {error ? (
-              <FormError message={error} />
-            ) : null}
+            {error ? <FormError message={error} /> : null}
 
             {[
               ['CURRENT PASSWORD', current, setCurrent],
@@ -70,7 +77,10 @@ export default function ChangePasswordScreen({ navigation }) {
                   <TextInput
                     style={[formStyles.input, styles.passwordInput]}
                     value={value}
-                    onChangeText={(text) => { setValue(text); setDone(false); }}
+                    onChangeText={(text) => {
+                      setValue(text);
+                      setDone(false);
+                    }}
                     secureTextEntry={!shown[label]}
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -95,7 +105,11 @@ export default function ChangePasswordScreen({ navigation }) {
               disabled={saving}
               accessibilityRole="button"
             >
-              {saving ? <ActivityIndicator color={COLORS.white} /> : <Text style={styles.buttonText}>Change password</Text>}
+              {saving ? (
+                <ActivityIndicator color={COLORS.white} />
+              ) : (
+                <Text style={styles.buttonText}>Change password</Text>
+              )}
             </Pressable>
           </View>
         </ScrollView>

@@ -27,20 +27,29 @@ export default function usePlaceCheckIn(location) {
   const [checking, setChecking] = useState(null);
 
   // The screen's own readings count towards the timers too.
-  useEffect(() => { if (location.fix) report(location.fix); }, [location.fix, report]);
-  useFocusEffect(useCallback(() => {
-    setNow(Date.now());
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []));
+  useEffect(() => {
+    if (location.fix) report(location.fix);
+  }, [location.fix, report]);
+  useFocusEffect(
+    useCallback(() => {
+      setNow(Date.now());
+      const timer = setInterval(() => setNow(Date.now()), 1000);
+      return () => clearInterval(timer);
+    }, []),
+  );
 
   // One check-in a day: the place checked in at today, if any.
   const today = dayKey(now);
   const checkedInToday = pointRecords.find((r) => r.type === 'venue_checkin' && r.date === today)?.venueId || null;
 
-  const stateFor = (place) => checkInState(place, {
-    fix: location.fix, visit: visits[place.id], open: placeOpenStatus(place, new Date(now)).open, checkedInToday, now,
-  });
+  const stateFor = (place) =>
+    checkInState(place, {
+      fix: location.fix,
+      visit: visits[place.id],
+      open: placeOpenStatus(place, new Date(now)).open,
+      checkedInToday,
+      now,
+    });
 
   async function checkIn(place) {
     if (checking) return;
@@ -48,20 +57,28 @@ export default function usePlaceCheckIn(location) {
     setMessage(null);
     // The screen's reading if it's recent (it refreshes every few seconds), otherwise a new one.
     const recent = location.fix && Math.abs(Date.now() - location.fix.timestamp) <= 15000 ? location.fix : null;
-    const fix = recent || await location.locate();
+    const fix = recent || (await location.locate());
     // If the server doesn't accept it (e.g. it never got the arrival time), the
     // points are taken back off, so say so rather than leave "+12" showing.
-    const rejected = () => setMessage({
-      placeId: place.id, ok: false,
-      text: 'This check-in couldn’t be confirmed, so no points were added. Stay connected to the internet while you’re at the place, then try again.',
-    });
+    const rejected = () =>
+      setMessage({
+        placeId: place.id,
+        ok: false,
+        text: 'This check-in couldn’t be confirmed, so no points were added. Stay connected to the internet while you’re at the place, then try again.',
+      });
     const result = fix
       ? claimVenueCheckIn(place, fix, visits[place.id], placeOpenStatus(place).open, rejected)
       : { awarded: 0, reason: checkInLocationHelp(location.status) };
     setChecking(null);
-    setMessage(result.awarded
-      ? { placeId: place.id, ok: true, text: `Checked in at ${place.name}. +${result.awarded} pts` }
-      : { placeId: place.id, ok: false, text: result.reason === 'Daily check-in cap reached' ? "You've already checked in today." : result.reason });
+    setMessage(
+      result.awarded
+        ? { placeId: place.id, ok: true, text: `Checked in at ${place.name}. +${result.awarded} pts` }
+        : {
+            placeId: place.id,
+            ok: false,
+            text: result.reason === 'Daily check-in cap reached' ? "You've already checked in today." : result.reason,
+          },
+    );
   }
 
   return { now, stateFor, checkIn, checking, message, checkedInToday };
