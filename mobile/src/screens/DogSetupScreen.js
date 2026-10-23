@@ -1,21 +1,10 @@
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useDogProfile } from '../context/DogProfileContext';
 import { useAuth } from '../context/AuthContext';
 import BreedPicker from '../components/BreedPicker';
-import DailyGoalSlider from '../components/DailyGoalSlider';
 import BirthdayField from '../components/BirthdayField';
 import { DEFAULT_AVATAR_BG, DefaultAvatarIcon } from '../components/DogAvatarButton';
 import { suggestWalkGoal, suggestWalkGoalRange } from '../services/walkGoal';
@@ -28,6 +17,7 @@ import { pickSquarePhoto } from '../services/photoPicker';
 import { COLORS } from '../theme/colors';
 import FormField, { formStyles, FormError } from '../components/FormField';
 import PhotoButton from '../components/PhotoButton';
+import GoalStep from '../components/dog/GoalStep';
 
 const EMPTY_FORM = {
   name: '',
@@ -263,76 +253,16 @@ export default function DogSetupScreen() {
               </View>
             </>
           ) : (
-            <>
-              <View style={styles.header}>
-                <Text style={styles.eyebrow}>LAST STEP</Text>
-                <Text style={styles.title}>Here's a suggested daily goal</Text>
-                <Text style={styles.subtitle}>
-                  Based on your dog's breed, age and weight.{' '}
-                  {goalSuggestion?.isUpperLimit
-                    ? 'This is a daily maximum — walk up to this much.'
-                    : 'Aim for about this much each day.'}{' '}
-                  You can adjust it with the slider below.
-                </Text>
-              </View>
-
-              <View style={styles.card}>
-                {formError ? <FormError message={formError} /> : null}
-
-                {goalRange && goalSuggestion ? (
-                  <DailyGoalSlider
-                    minKm={goalRange.min}
-                    maxKm={goalRange.max}
-                    suggestedKm={goalSuggestion.km}
-                    valueKm={goalKm}
-                    onChange={setGoalKm}
-                    step={0.125}
-                  />
-                ) : null}
-
-                {goalSuggestion?.notes?.length ? (
-                  <View style={styles.notesBlock}>
-                    {goalSuggestion.notes.map((note) => (
-                      <Text key={note} style={styles.noteText}>
-                        • {note}
-                      </Text>
-                    ))}
-                  </View>
-                ) : null}
-
-                <Text style={styles.helperText}>
-                  This is a guideline, not veterinary advice. Check with a vet for puppies, seniors, or dogs with health
-                  conditions.
-                </Text>
-
-                <View style={styles.editActions}>
-                  <Pressable
-                    onPress={backToDetails}
-                    style={({ pressed }) => [styles.ghostBtn, pressed && styles.pressed]}
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.ghostBtnText}>Back</Text>
-                  </Pressable>
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.submitButton,
-                      styles.submitButtonFlex,
-                      pressed && styles.submitButtonPressed,
-                      saving && styles.submitButtonDisabled,
-                    ]}
-                    onPress={handleFinish}
-                    disabled={saving}
-                    accessibilityRole="button"
-                  >
-                    {saving ? (
-                      <ActivityIndicator color={COLORS.white} />
-                    ) : (
-                      <Text style={styles.submitButtonText}>Save &amp; Continue</Text>
-                    )}
-                  </Pressable>
-                </View>
-              </View>
-            </>
+            <GoalStep
+              suggestion={goalSuggestion}
+              range={goalRange}
+              goalKm={goalKm}
+              onGoalChange={setGoalKm}
+              formError={formError}
+              saving={saving}
+              onBack={backToDetails}
+              onFinish={handleFinish}
+            />
           )}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -384,21 +314,6 @@ const styles = StyleSheet.create({
   inputError: { borderColor: COLORS.copper },
   fieldHint: { color: COLORS.muted, fontSize: 12, lineHeight: 17 },
 
-  notesBlock: { gap: 4 },
-  noteText: { color: COLORS.muted, fontSize: 12, lineHeight: 17 },
-  helperText: { color: COLORS.muted, fontSize: 11, lineHeight: 16 },
-
-  editActions: { flexDirection: 'row', gap: 8, alignItems: 'stretch' },
-  ghostBtn: {
-    borderRadius: 16,
-    paddingHorizontal: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.sand,
-  },
-  ghostBtnText: { color: COLORS.muted, fontWeight: '800' },
-  pressed: { opacity: 0.75 },
-
   submitButton: {
     minHeight: 58,
     borderRadius: 20,
@@ -412,8 +327,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 5 },
     elevation: 4,
   },
-  submitButtonFlex: { flex: 1, marginTop: 0 },
   submitButtonPressed: { opacity: 0.86, transform: [{ scale: 0.99 }] },
-  submitButtonDisabled: { opacity: 0.7 },
   submitButtonText: { color: COLORS.white, fontSize: 16, fontWeight: '800' },
 });
