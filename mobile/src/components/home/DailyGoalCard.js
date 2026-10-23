@@ -137,6 +137,16 @@ export default function DailyGoalCard() {
             onChange={setGoalDraft}
             step={0.125}
           />
+          {/* The suggestion's advice (puppy, senior, flat-faced, summer...), as in dog setup. */}
+          {suggestion.notes.length ? (
+            <View style={styles.notesBlock}>
+              {suggestion.notes.map((note) => (
+                <Text key={note} style={styles.noteText}>
+                  • {note}
+                </Text>
+              ))}
+            </View>
+          ) : null}
         </View>
       ) : (
         <>
@@ -178,7 +188,9 @@ const styles = StyleSheet.create({
   goalBadgeComplete: { backgroundColor: COLORS.successSoft },
   goalBadgeText: { color: COLORS.primary, fontSize: 12, fontWeight: '800' },
   goalBadgeTextComplete: { color: COLORS.successText },
-  goalSliderWrap: { marginTop: 4, marginBottom: 2 },
+  goalSliderWrap: { marginTop: 4, marginBottom: 2, gap: 10 },
+  notesBlock: { gap: 4 },
+  noteText: { color: COLORS.muted, fontSize: 12, lineHeight: 17 },
   editPill: {
     backgroundColor: COLORS.primarySoft,
     borderRadius: 16,

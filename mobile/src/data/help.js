@@ -57,7 +57,7 @@ export function helpTopics() {
       questions: [
         {
           q: 'How does the daily goal work?',
-          a: `Set a goal on Home with the pencil button. Reaching it earns +${POINT_AMOUNTS.daily_goal} pts once a day. Once you've hit it, the goal is locked until tomorrow, so it can't be changed after it's been met.`,
+          a: `Vitail suggests a goal from your dog's breed, age and weight (with extra advice for puppies, older dogs, flat-faced breeds and the summer heat), and you can change it on Home with the pencil button. Reaching it earns +${POINT_AMOUNTS.daily_goal} pts once a day. Once you've hit it, the goal is locked until tomorrow, so it can't be changed after it's been met.`,
         },
         {
           q: 'How do streaks work?',

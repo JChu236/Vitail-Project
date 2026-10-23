@@ -24,6 +24,7 @@ const {
   suggestWalkGoal,
   goalRangeFromTraits,
   suggestWalkGoalRange,
+  isSummer,
 } = await import(`data:text/javascript;base64,${Buffer.from(goalSource).toString('base64')}`);
 
 function byName(name) {
@@ -300,4 +301,17 @@ test('resolveBreedTraits uses the breed, or falls back to weight and defaults', 
   assert.equal(other.sizeClass, deriveSizeClass({ breedId: 'other', weightKg: 35 }));
   assert.equal(other.energy, 3);
   assert.equal(other.brachycephalic, true);
+});
+
+test('in the Australian summer (December to February) the suggestion adds heat advice, same distance', () => {
+  const dog = { sizeClass: 'small', energy: 4, ageMonths: 60, exerciseLevel: 'moderate' };
+  const january = walkGoalFromTraits({ ...dog, date: new Date(2027, 0, 15) });
+  const december = walkGoalFromTraits({ ...dog, date: new Date(2026, 11, 1) });
+  const june = walkGoalFromTraits({ ...dog, date: new Date(2026, 5, 15) });
+  const summerNote = (r) => r.notes.some((n) => /summer/.test(n));
+  assert.ok(summerNote(january) && summerNote(december));
+  assert.ok(!summerNote(june));
+  assert.equal(january.km, june.km, 'the suggested distance does not change');
+  assert.equal(isSummer(new Date(2026, 1, 28)), true);
+  assert.equal(isSummer(new Date(2026, 2, 1)), false);
 });

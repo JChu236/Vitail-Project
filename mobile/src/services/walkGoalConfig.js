@@ -46,3 +46,7 @@ export const BREED_SIZE_TO_CLASS = {
 export const SIZE_WEIGHT_CUTOFFS_KG = { SMALL_MAX_KG: 10, MEDIUM_MAX_KG: 25 };
 
 export const GOAL_STEP_KM = 0.5;
+
+// Australian summer (December to February), by the phone's month (1-12). In these
+// months the suggestion adds advice about heat; the suggested distance stays the same.
+export const SUMMER_MONTHS = [12, 1, 2];
