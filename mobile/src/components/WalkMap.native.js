@@ -28,16 +28,20 @@ function MapLibreWalkMap({ position, path = [], active = false, height = 300 }) 
   const [following, setFollowing] = useState(true);
   const zoomedIn = useRef(false);
 
+  // Re-run on new coordinates, not on every new position object.
+  const latitude = position?.latitude;
+  const longitude = position?.longitude;
+
   // Follow the user until they drag the map.
   useEffect(() => {
-    if (!position || !camera.current || !following) return;
+    if (latitude == null || !camera.current || !following) return;
     camera.current.easeTo({
-      center: lngLat(position),
+      center: lngLat({ latitude, longitude }),
       ...(zoomedIn.current ? {} : { zoom: FOLLOW_ZOOM }),
       duration: zoomedIn.current ? 600 : 0,
     });
     zoomedIn.current = true;
-  }, [position?.latitude, position?.longitude, following]);
+  }, [latitude, longitude, following]);
 
   // Each new walk starts following again.
   useEffect(() => {
@@ -45,8 +49,8 @@ function MapLibreWalkMap({ position, path = [], active = false, height = 300 }) 
   }, [active]);
 
   const route = useMemo(
-    () => routeFeature(path, active ? position : null),
-    [path, active, position?.latitude, position?.longitude],
+    () => routeFeature(path, active && latitude != null ? { latitude, longitude } : null),
+    [path, active, latitude, longitude],
   );
 
   function recenter() {

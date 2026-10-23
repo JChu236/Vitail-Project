@@ -101,7 +101,7 @@ export default function HistoryScreen({ navigation, route }) {
       setPageStart(0);
       navigation.setParams({ tab: undefined });
     }
-  }, [route?.params?.tab]);
+  }, [route?.params?.tab, navigation]);
   const openRange = () => {
     setDraftRange({ ...rangeInput, max: rangeInput.max ?? pointsTop, min: Math.min(rangeInput.min, pointsTop) });
     setRangeError('');
@@ -683,7 +683,7 @@ const styles = StyleSheet.create({
   link: { color: COLORS.primary, fontWeight: '700', fontSize: 14, marginTop: 4 },
   note: { color: COLORS.muted, fontSize: 12, lineHeight: 17, marginVertical: 6 },
   error: { color: COLORS.primary },
-  rangeOverlay: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.4)' },
+  rangeOverlay: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: COLORS.backdrop },
   rangeDialog: {
     width: '100%',
     maxWidth: 520,

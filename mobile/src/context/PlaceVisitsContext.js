@@ -165,9 +165,13 @@ export function PlaceVisitsProvider({ children }) {
   );
 
   // During a walk: the walk's readings (these keep coming in the background).
+  // Re-run on new coordinates, not on every new position object.
+  const latitude = position?.latitude;
+  const longitude = position?.longitude;
+  const accuracy = position?.accuracy;
   useEffect(() => {
-    if (position) report({ coords: position, timestamp: Date.now() });
-  }, [position?.latitude, position?.longitude, report]);
+    if (latitude != null) report({ coords: { latitude, longitude, accuracy }, timestamp: Date.now() });
+  }, [latitude, longitude, accuracy, report]);
 
   const value = useMemo(() => ({ visits, report }), [visits, report]);
   return <PlaceVisitsContext.Provider value={value}>{children}</PlaceVisitsContext.Provider>;

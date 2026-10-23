@@ -174,7 +174,7 @@ export default function SettingsScreen({ navigation }) {
   const doLogout = async () => {
     try {
       await signOut();
-    } catch (err) {
+    } catch {
       // signOut surfaces its own errors through the auth context.
     }
   };

@@ -152,7 +152,7 @@ export default function BreedPicker({ visible, initialValue, onSelect, onClose }
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(38,48,56,0.4)', justifyContent: 'flex-end' },
+  backdrop: { flex: 1, backgroundColor: COLORS.backdrop, justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: COLORS.card,
     borderTopLeftRadius: 24,

@@ -178,11 +178,14 @@ export function WalkProvider({ children, storageId }) {
   // Once the team approves a check-in, add its points (once; the rules check the
   // check-in really is approved). Yearly limits still apply via awardPoints.
   const checkins = checkinList.items;
+  // The same functions every render (each runs the latest version), for the
+  // effects below that should re-run on data changes, not on every render.
+  const internal = useStableActions({ commitReward, haltTracking, beginTracking });
   useEffect(() => {
     if (!ready || !checkinList.ready) return;
     for (const checkin of checkins) {
       if (checkin.status !== 'approved' || !CHECKIN_TYPES[checkin.type]) continue;
-      commitReward({
+      internal.commitReward({
         type: checkin.type,
         id: checkinAwardId(checkin.id),
         checkinId: checkin.id,
@@ -190,7 +193,7 @@ export function WalkProvider({ children, storageId }) {
         ...(checkin.type === 'council_registration' ? { cycleId: checkin.reference } : {}),
       });
     }
-  }, [ready, checkinList.ready, checkins]);
+  }, [ready, checkinList.ready, checkins, internal]);
 
   // Sends a vet check-up or council registration reference number for review.
   async function submitCheckin(type, reference) {
@@ -236,16 +239,16 @@ export function WalkProvider({ children, storageId }) {
   // Award the +20 goal bonus once per day, as soon as today's goal is met.
   useEffect(() => {
     if (!ready || dailyMeters < todayGoalKm * 1000) return;
-    commitReward({ type: 'daily_goal', id: `goal:${today}`, verified: true });
-  }, [ready, dailyMeters, todayGoalKm, today]);
+    internal.commitReward({ type: 'daily_goal', id: `goal:${today}`, verified: true });
+  }, [ready, dailyMeters, todayGoalKm, today, internal]);
 
   // Award each streak milestone the first time the streak reaches it (once per account).
   useEffect(() => {
     if (!ready) return;
     for (const bonus of STREAK_BONUSES) {
-      if (streak >= bonus.days) commitReward({ type: bonus.type, id: `streak:${bonus.days}`, verified: true });
+      if (streak >= bonus.days) internal.commitReward({ type: bonus.type, id: `streak:${bonus.days}`, verified: true });
     }
-  }, [ready, streak]);
+  }, [ready, streak, internal]);
 
   useEffect(() => {
     let ticks = 0;
@@ -263,7 +266,7 @@ export function WalkProvider({ children, storageId }) {
         if (ticks % 10 === 0) {
           locationProblem().then((problem) => {
             if (!problem || !active.current) return;
-            haltTracking(true);
+            internal.haltTracking(true);
             setLocationIssue(problem);
             setError(
               problem === 'denied'
@@ -275,7 +278,7 @@ export function WalkProvider({ children, storageId }) {
       }
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [internal]);
 
   function elapsedSeconds() {
     return Math.floor(
@@ -410,7 +413,8 @@ export function WalkProvider({ children, storageId }) {
       elapsedMs:
         elapsedMs.current + (runningSince.current === null ? 0 : Math.max(0, Date.now() - runningSince.current)),
     });
-  }, [status, session.meters, session.path.length, session.steps, trackingMode]);
+    // Not on every timer tick (session.seconds): only when the walk itself changes.
+  }, [storageId, status, session.startedAt, session.meters, session.path, session.steps, trackingMode]);
 
   // A walk that was in progress when the app closed: restore it and carry on.
   const restoreChecked = useRef(false);
@@ -469,10 +473,10 @@ export function WalkProvider({ children, storageId }) {
           if (!sessionOpen.current) return;
           active.current = false;
         }
-        beginTracking(true);
+        internal.beginTracking(true);
       }
     })();
-  }, [ready]);
+  }, [ready, storageId, internal]);
 
   async function startPedometer(token) {
     if (Platform.OS === 'web') {

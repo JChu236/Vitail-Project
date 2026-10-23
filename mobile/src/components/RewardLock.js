@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   },
   promptBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(38, 50, 56, 0.45)',
+    backgroundColor: COLORS.backdrop,
     justifyContent: 'center',
     padding: 24,
   },

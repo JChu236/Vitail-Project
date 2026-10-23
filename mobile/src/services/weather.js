@@ -64,7 +64,7 @@ export async function getForecast() {
       () => {},
     );
     return forecast;
-  } catch (err) {
+  } catch {
     return null;
   }
 }

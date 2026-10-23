@@ -150,7 +150,7 @@ export default function DogSetupScreen() {
       );
       // No manual navigation: AuthContext's live profile listener sees
       // dogProfileComplete flip to true and App.js's Gate swaps to the main app.
-    } catch (err) {
+    } catch {
       setFormError("Could not save your dog's profile. Check your connection and try again.");
     } finally {
       setSaving(false);

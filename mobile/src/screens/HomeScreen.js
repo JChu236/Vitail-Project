@@ -41,7 +41,6 @@ export default function HomeScreen({ navigation }) {
   const {
     dailyMeters,
     dailyPoints,
-    startWalk,
     isWalking,
     ready,
     error,
@@ -67,23 +66,20 @@ export default function HomeScreen({ navigation }) {
   const [editingGoal, setEditingGoal] = useState(false);
   const [goalDraft, setGoalDraft] = useState(dailyGoal);
 
-  const goalTraits = {
-    breedId: dog.breedId,
-    isBrachycephalic: dog.breedId === 'other' ? dog.isBrachycephalic : undefined,
-    ageMonths: dog.ageMonths,
-    weightKg: dog.weightKg,
-    exerciseLevel: dog.exerciseLevel,
-  };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const suggestion = useMemo(
-    () => suggestWalkGoal(goalTraits),
-    [dog.breedId, dog.isBrachycephalic, dog.ageMonths, dog.weightKg, dog.exerciseLevel],
+  // The dog's traits for the goal suggestion, worked out again only when one changes.
+  const { breedId, isBrachycephalic, ageMonths, weightKg, exerciseLevel } = dog;
+  const goalTraits = useMemo(
+    () => ({
+      breedId,
+      isBrachycephalic: breedId === 'other' ? isBrachycephalic : undefined,
+      ageMonths,
+      weightKg,
+      exerciseLevel,
+    }),
+    [breedId, isBrachycephalic, ageMonths, weightKg, exerciseLevel],
   );
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const goalRange = useMemo(
-    () => suggestWalkGoalRange(goalTraits),
-    [dog.breedId, dog.isBrachycephalic, dog.ageMonths, dog.weightKg, dog.exerciseLevel],
-  );
+  const suggestion = useMemo(() => suggestWalkGoal(goalTraits), [goalTraits]);
+  const goalRange = useMemo(() => suggestWalkGoalRange(goalTraits), [goalTraits]);
 
   // Tapping the lock (or edit, if it just got locked) explains why it can't change.
   const [goalLockedNote, setGoalLockedNote] = useState(false);

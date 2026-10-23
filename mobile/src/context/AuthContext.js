@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -16,6 +16,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth, db } from '../services/firebase';
 import { LEGAL_VERSION } from '../data/legal';
 import { capitalizeFirst } from '../services/names';
+import { useStableActions, useStableValue } from './stableValue';
 
 const AuthContext = createContext(undefined);
 
@@ -196,24 +197,18 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const value = useMemo(
-    () => ({
-      user,
-      initializing,
-      error,
-      signIn,
-      signUp,
-      signOut,
-      resetPassword,
-      changePassword,
-      deleteAccount,
-      verifyPassword: confirmPassword,
-      profile,
-      profileLoading,
-      needsDogSetup,
-    }),
-    [user, initializing, error, profile, profileLoading, needsDogSetup],
-  );
+  // Same functions every render, and a new value only when something in it changes
+  // (see stableValue.js), so screens using the auth state don't redraw needlessly.
+  const actions = useStableActions({
+    signIn,
+    signUp,
+    signOut,
+    resetPassword,
+    changePassword,
+    deleteAccount,
+    verifyPassword: confirmPassword,
+  });
+  const value = useStableValue({ ...actions, user, initializing, error, profile, profileLoading, needsDogSetup });
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

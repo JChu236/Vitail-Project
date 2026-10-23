@@ -41,8 +41,8 @@ export default function WalkMap({ position, path = [], active = false, height = 
         height: '18px',
         borderRadius: '50%',
         background: COLORS.secondary,
-        border: '3px solid #FFFFFF',
-        boxShadow: '0 1px 6px rgba(15, 76, 129, 0.5)',
+        border: `3px solid ${COLORS.white}`,
+        boxShadow: `0 1px 6px ${COLORS.dotShadow}`,
         display: 'none',
       });
       el.setAttribute('data-testid', 'walk-map-dot');
@@ -72,27 +72,32 @@ export default function WalkMap({ position, path = [], active = false, height = 
     };
   }, []);
 
+  // Re-run on new coordinates, not on every new position object.
+  const latitude = position?.latitude;
+  const longitude = position?.longitude;
+
   // Move the dot, and follow it unless the user has dragged the map away.
   const zoomedIn = useRef(false);
   useEffect(() => {
-    if (!position || !map.current || !dot.current) return;
-    dot.current.setLngLat(lngLat(position));
+    if (latitude == null || !map.current || !dot.current) return;
+    dot.current.setLngLat(lngLat({ latitude, longitude }));
     dot.current.getElement().style.display = 'block';
     if (followingRef.current) {
       map.current.easeTo({
-        center: lngLat(position),
+        center: lngLat({ latitude, longitude }),
         ...(zoomedIn.current ? {} : { zoom: FOLLOW_ZOOM }),
         duration: zoomedIn.current ? 600 : 0,
       });
       zoomedIn.current = true;
     }
-  }, [position?.latitude, position?.longitude, following]);
+  }, [latitude, longitude, following]);
 
   // Update the route line (it ends at the dot during a walk; the dot is an
   // element above the map, so it's always drawn over the line).
   useEffect(() => {
-    if (loaded.current) map.current?.getSource('walk-route')?.setData(routeFeature(path, active ? position : null));
-  }, [path, active, position?.latitude, position?.longitude]);
+    const end = active && latitude != null ? { latitude, longitude } : null;
+    if (loaded.current) map.current?.getSource('walk-route')?.setData(routeFeature(path, end));
+  }, [path, active, latitude, longitude]);
 
   // Each new walk starts following again.
   useEffect(() => {
@@ -143,7 +148,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: COLORS.white,
-    boxShadow: '0 2px 6px rgba(38, 50, 56, 0.18)',
+    boxShadow: `0 2px 6px ${COLORS.softShadow}`,
   },
   recenterOn: { backgroundColor: COLORS.primary },
   disabled: { opacity: 0.45 },

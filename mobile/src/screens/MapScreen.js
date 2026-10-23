@@ -96,7 +96,7 @@ export default function MapScreen() {
     if (!requested) return;
     navigation.setParams({ startWalk: undefined });
     startRequest.current = Date.now();
-  }, [route.params?.startWalk]);
+  }, [route.params?.startWalk, navigation]);
   useEffect(() => {
     if (!startRequest.current || isWalking || !ready) return;
     if (Date.now() - startRequest.current > 8000) {
@@ -107,7 +107,7 @@ export default function MapScreen() {
     } else if (live.status !== 'locating') {
       startRequest.current = null; // location is there but not accurate (or not allowed): wait
     }
-  }, [live.fix, live.status, gpsReady, isWalking, ready]);
+  }, [live.fix, live.status, gpsReady, isWalking, ready, startWalk]);
 
   function claimReward() {
     dismissEndedWalk();

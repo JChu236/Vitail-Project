@@ -38,7 +38,8 @@ module.exports = defineConfig([
     },
   },
   // The colour palette and the map's style are where colours are defined.
-  { files: ['src/theme/**', 'src/services/mapStyle.js'], rules: { 'no-restricted-syntax': 'off' } },
+  // (and this file, whose colour patterns would otherwise match themselves).
+  { files: ['src/theme/**', 'src/services/mapStyle.js', 'eslint.config.js'], rules: { 'no-restricted-syntax': 'off' } },
   // Tests and scripts run in Node; scripts print what they did.
   { files: ['tests/**', 'scripts/**', '*.config.js'], languageOptions: { globals: globals.node } },
   { files: ['scripts/**'], rules: { 'no-console': 'off' } },

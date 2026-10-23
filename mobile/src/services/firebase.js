@@ -24,7 +24,7 @@ try {
   // `auth/already-initialized` on the second call. Fall back to getAuth(),
   // which just returns the existing instance.
   auth = initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) });
-} catch (e) {
+} catch {
   auth = getAuth(app);
 }
 

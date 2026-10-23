@@ -32,7 +32,7 @@ export default function useWalkthroughDue() {
     return () => {
       cancelled = true;
     };
-  }, [user?.uid]);
+  }, [user]);
   if (seenHere === null) return null;
   const seenOnAccount = Number(profile?.walkthroughSeen) >= WALKTHROUGH_VERSION;
   return !seenHere && !seenOnAccount;

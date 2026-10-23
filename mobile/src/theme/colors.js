@@ -37,4 +37,8 @@ export const COLORS = Object.freeze({
   placeholder: '#E1E1E1', // empty photo background
   placeholderIcon: '#9AA0A6',
   white: '#FFFFFF',
+  backdrop: 'rgba(38, 50, 56, 0.45)', // dims the screen behind a pop-up
+  cardTranslucent: 'rgba(255, 252, 247, 0.92)', // card colour over a photo (the back button)
+  dotShadow: 'rgba(15, 76, 129, 0.5)', // glow under the blue location dot (web map)
+  softShadow: 'rgba(38, 50, 56, 0.18)', // light shadow under floating buttons (web map)
 });

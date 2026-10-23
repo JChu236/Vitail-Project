@@ -321,7 +321,7 @@ const styles = StyleSheet.create({
   claimText: { color: COLORS.white, fontSize: 14, fontWeight: '800' },
   notice: { color: COLORS.primary, fontSize: 13, lineHeight: 18, fontWeight: '600', marginTop: 10 },
   pressed: { opacity: 0.8 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(38, 50, 56, 0.45)', justifyContent: 'center', padding: 24 },
+  backdrop: { flex: 1, backgroundColor: COLORS.backdrop, justifyContent: 'center', padding: 24 },
   confirmCard: { backgroundColor: COLORS.card, borderRadius: 22, padding: 20, gap: 10 },
   confirmTitle: { color: COLORS.ink, fontSize: 19, fontWeight: '800' },
   confirmBody: { color: COLORS.ink, fontSize: 14, lineHeight: 20 },

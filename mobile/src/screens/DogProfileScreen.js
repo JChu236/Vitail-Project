@@ -56,6 +56,9 @@ export default function DogProfileScreen({ navigation, route }) {
     if (!route?.params?.editMicrochip || loadingProfile) return;
     startEditing();
     navigation.setParams({ editMicrochip: undefined });
+    // Only when the request arrives (or the profile finishes loading); startEditing is a new
+    // function every render and would otherwise re-run this each time.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
   }, [route?.params?.editMicrochip, loadingProfile]);
 
   const traits = useMemo(
@@ -137,7 +140,7 @@ export default function DogProfileScreen({ navigation, route }) {
     setSaving(true);
     try {
       await saveDog(next);
-    } catch (err) {
+    } catch {
       Alert.alert(
         'Could not save',
         'Your changes are shown here but were not saved to your account. Check your connection and try again.',
@@ -525,7 +528,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   chipHint: { color: COLORS.muted, fontSize: 12, paddingBottom: 6 },
-  confirmBackdrop: { flex: 1, backgroundColor: 'rgba(38, 50, 56, 0.45)', justifyContent: 'center', padding: 24 },
+  confirmBackdrop: { flex: 1, backgroundColor: COLORS.backdrop, justifyContent: 'center', padding: 24 },
   confirmCard: { backgroundColor: COLORS.card, borderRadius: 22, padding: 20, gap: 10 },
   confirmTitle: { color: COLORS.ink, fontSize: 19, fontWeight: '800' },
   confirmBody: { color: COLORS.ink, fontSize: 14, lineHeight: 20 },

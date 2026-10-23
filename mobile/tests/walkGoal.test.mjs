@@ -279,3 +279,25 @@ test("goalRangeFromTraits derives the minimum from ~10 minutes at the dog's own 
   // 10 min at 5.0 km/h = 0.833km, floored to the nearest 0.5 -> 0.5km.
   assert.equal(r.min, 0.5);
 });
+
+test('getBreedById finds a breed by id; "other" and unknown ids give null', () => {
+  assert.equal(getBreedById('cavoodle').name, 'Cavoodle');
+  assert.equal(getBreedById('other'), null);
+  assert.equal(getBreedById('not-a-breed'), null);
+  assert.equal(getBreedById(null), null);
+});
+
+test('resolveBreedTraits uses the breed, or falls back to weight and defaults', () => {
+  const known = resolveBreedTraits({ breedId: 'cavoodle', weightKg: 9 });
+  assert.equal(known.breed.id, 'cavoodle');
+  assert.equal(known.isDefault, false);
+  assert.ok(known.energy >= 1 && known.energy <= 5);
+
+  // "Other": no breed, size from weight, middle energy, flat-faced only if the owner says so.
+  const other = resolveBreedTraits({ breedId: 'other', weightKg: 35, isBrachycephalic: true });
+  assert.equal(other.breed, null);
+  assert.equal(other.isDefault, true);
+  assert.equal(other.sizeClass, deriveSizeClass({ breedId: 'other', weightKg: 35 }));
+  assert.equal(other.energy, 3);
+  assert.equal(other.brachycephalic, true);
+});

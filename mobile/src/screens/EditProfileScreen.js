@@ -44,7 +44,7 @@ export default function EditProfileScreen({ navigation }) {
     try {
       await saveName(trimmed);
       navigation.goBack();
-    } catch (err) {
+    } catch {
       Alert.alert('Could not save', 'Your name was not saved. Check your connection and try again.');
     } finally {
       setSaving(false);

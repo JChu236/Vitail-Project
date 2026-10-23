@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: 'rgba(255, 252, 247, 0.92)',
+    backgroundColor: COLORS.cardTranslucent,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: COLORS.ink,
