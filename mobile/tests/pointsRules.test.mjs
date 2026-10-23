@@ -7,7 +7,7 @@ const rules = (await readFile(new URL('../src/services/pointsRules.js', import.m
   "'./walkMath'",
   JSON.stringify(mathUrl),
 );
-const { awardPoints, dailyActivityPoints, validPointsLedger } = await import(
+const { awardPoints, dailyActivityPoints, dailyPointTotals, validPointsLedger } = await import(
   `data:text/javascript;base64,${Buffer.from(rules).toString('base64')}`
 );
 const at = (month, day, year = 2026) => new Date(year, month - 1, day, 12).getTime();
@@ -125,4 +125,40 @@ test('streak card nudges at halfway and in the last two days, until the bonus is
     'reaching 30 again: a cheer, no points',
   );
   assert.equal(msg(0, both, '2026-05-01'), "Hit today's goal to start a streak!");
+});
+
+test("dailyPointTotals splits today's points by kind and adds up everything earned", () => {
+  const today = '2026-10-22';
+  const pointRecords = [
+    { type: 'daily_goal', date: today, points: 20 },
+    { type: 'venue_checkin', date: today, points: 12 },
+    { type: 'council_registration', date: today, points: 300 },
+    { type: 'streak_7', date: today, points: 20 },
+    { type: 'daily_goal', date: '2026-10-21', points: 20 },
+  ];
+  const totals = dailyPointTotals({
+    pointRecords,
+    metersByDay: { [today]: 2500, '2026-10-21': 5000 },
+    dailyMeters: 2500,
+    streak: 7,
+    today,
+  });
+  assert.equal(totals.dailyGoalPoints, 20);
+  assert.equal(totals.dailyCheckInPoints, 12);
+  assert.equal(totals.dailyVerificationPoints, 300, 'vet and council points are counted separately');
+  assert.equal(totals.dailyStreakBonusPoints, 20);
+  // Walking 20 (2.5 km) + 40 (5 km, the cap), plus every award.
+  assert.equal(totals.totalPoints, 20 + 40 + 20 + 12 + 300 + 20 + 20);
+});
+
+test('dailyPointTotals with nothing yet is all zero', () => {
+  const totals = dailyPointTotals({
+    pointRecords: [],
+    metersByDay: {},
+    dailyMeters: 0,
+    streak: 0,
+    today: '2026-10-22',
+  });
+  assert.equal(totals.totalPoints, 0);
+  assert.equal(totals.dailyGoalPoints + totals.dailyCheckInPoints + totals.dailyVerificationPoints, 0);
 });

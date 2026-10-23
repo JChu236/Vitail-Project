@@ -120,3 +120,21 @@ export function awardPoints(records, event, now = Date.now()) {
   };
   return { records: [...records, record], awarded: record.points, reason: null };
 }
+
+// Today's points by kind (for Home), and the total ever earned from walking and awards.
+//  pointRecords  every award; metersByDay  { date: meters walked }
+//  dailyMeters   metres walked today; streak  days in a row; today  'YYYY-MM-DD'
+export function dailyPointTotals({ pointRecords, metersByDay, dailyMeters, streak, today }) {
+  const todayRecords = pointRecords.filter((r) => r.date === today);
+  const sum = (records) => records.reduce((total, r) => total + r.points, 0);
+  return {
+    dailyActivityPoints: dailyActivityPoints(dailyMeters, pointRecords, today),
+    dailyGoalPoints: todayRecords.some((r) => r.type === 'daily_goal') ? 20 : 0,
+    dailyCheckInPoints: todayRecords.some((r) => r.type === 'venue_checkin') ? 12 : 0,
+    dailyVerificationPoints: sum(todayRecords.filter((r) => ['vet_check', 'council_registration'].includes(r.type))),
+    dailyStreakBonusPoints: sum(todayRecords.filter((r) => STREAK_BONUS_TYPES.includes(r.type))),
+    streakMessage: streakBonusMessage(streak, pointRecords, today),
+    totalPoints:
+      Object.values(metersByDay).reduce((total, meters) => total + walkingPoints(meters), 0) + sum(pointRecords),
+  };
+}

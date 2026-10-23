@@ -1,23 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { pickSquarePhoto } from '../services/photoPicker';
 import { useDogProfile } from '../context/DogProfileContext';
-import BreedPicker from '../components/BreedPicker';
-import BirthdayField from '../components/BirthdayField';
 import { DEFAULT_AVATAR_BG, DefaultAvatarIcon } from '../components/DogAvatarButton';
 import { Ionicons } from '@expo/vector-icons';
-import { resolveBreedTraits } from '../services/walkGoal';
-import { ageInMonths, birthdayError, formatDogAge } from '../services/dogAge';
+import { ageInMonths, birthdayError } from '../services/dogAge';
 import { fromIsoDate, toIsoDate } from '../services/historyCalendar';
-import { formatMicrochip, microchipStatusLabel, normalizeMicrochip, validMicrochip } from '../services/microchip';
-import { MAX_DOG_NAME, nameFontSize } from '../services/names';
-import { cleanNameInput, cleanDecimalInput } from '../services/dogForm';
+import { formatMicrochip, normalizeMicrochip, validMicrochip } from '../services/microchip';
+import { nameFontSize } from '../services/names';
 import { COLORS } from '../theme/colors';
-import FormField, { formStyles } from '../components/FormField';
 import CloseButton from '../components/CloseButton';
 import PhotoButton from '../components/PhotoButton';
 import ConfirmDialog from '../components/ConfirmDialog';
+import DogDetailsForm from '../components/dog/DogDetailsForm';
+import DogDetailsView from '../components/dog/DogDetailsView';
+import DogCalculatedCard from '../components/dog/DogCalculatedCard';
 
 // --- Screen ---
 
@@ -35,7 +33,6 @@ export default function DogProfileScreen({ navigation, route }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(dog);
   const [saving, setSaving] = useState(false);
-  const [pickerVisible, setPickerVisible] = useState(false);
   const [birthdayProblem, setBirthdayProblem] = useState('');
   const [chipProblem, setChipProblem] = useState('');
   const chipLocked = microchip.status === 'verified';
@@ -51,25 +48,6 @@ export default function DogProfileScreen({ navigation, route }) {
     // function every render and would otherwise re-run this each time.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
   }, [route?.params?.editMicrochip, loadingProfile]);
-
-  const traits = useMemo(
-    () =>
-      resolveBreedTraits({
-        breedId: dog.breedId,
-        weightKg: dog.weightKg,
-        isBrachycephalic: dog.breedId === 'other' ? dog.isBrachycephalic : undefined,
-      }),
-    [dog.breedId, dog.weightKg, dog.isBrachycephalic],
-  );
-  const energy = useMemo(() => {
-    // Linear map of breeds.json's 1-5 rating onto the existing 0-1 score
-    // scale (1->0, 3->0.5, 5->1), keeping the current label thresholds intact.
-    const score = Math.min(Math.max((traits.energy - 1) / 4, 0.05), 1);
-    const label = score >= 0.75 ? 'High' : score >= 0.45 ? 'Moderate' : 'Low';
-    return { score, label };
-  }, [traits.energy]);
-  const brachycephalic = traits.brachycephalic;
-  const sizeClass = traits.sizeClass;
 
   function startEditing() {
     // The birthday is edited as DD/MM/YYYY; the age is always worked out from it.
@@ -227,176 +205,24 @@ export default function DogProfileScreen({ navigation, route }) {
           </View>
 
           {editing ? (
-            <View style={styles.form}>
-              <FormField label="Name">
-                <TextInput
-                  style={formStyles.input}
-                  value={draft.name}
-                  onChangeText={(v) => setDraft((d) => ({ ...d, name: cleanNameInput(v) }))}
-                  placeholder="Dog's name"
-                  maxLength={MAX_DOG_NAME}
-                  placeholderTextColor={COLORS.muted}
-                  autoCapitalize="words"
-                />
-              </FormField>
-              <FormField label="Breed">
-                <Pressable style={formStyles.input} onPress={() => setPickerVisible(true)} accessibilityRole="button">
-                  <Text style={{ color: draft.breedId ? COLORS.ink : COLORS.muted, fontSize: 15 }}>
-                    {draft.breedId === 'other'
-                      ? draft.customBreedName || 'Other / not listed'
-                      : draft.breedName || 'Select a breed'}
-                  </Text>
-                </Pressable>
-              </FormField>
-              <FormField label="Birthday">
-                <BirthdayField
-                  value={draft.birthday}
-                  onChange={(v) => {
-                    setDraft((d) => ({ ...d, birthday: v }));
-                    setBirthdayProblem('');
-                  }}
-                  inputStyle={formStyles.input}
-                  error={!!birthdayProblem}
-                />
-                {birthdayProblem ? <Text style={styles.errorText}>{birthdayProblem}</Text> : null}
-              </FormField>
-              <FormField label="Microchip ID">
-                {chipLocked ? (
-                  <View style={styles.lockedChip}>
-                    <Text style={styles.lockedChipNumber}>{formatMicrochip(microchip.number)}</Text>
-                    <Text style={styles.helperText}>Confirmed, so it can't be changed.</Text>
-                  </View>
-                ) : (
-                  <>
-                    <TextInput
-                      style={[formStyles.input, chipProblem && styles.inputError]}
-                      value={formatMicrochip(draft.microchip)}
-                      onChangeText={(v) => {
-                        setDraft((d) => ({ ...d, microchip: normalizeMicrochip(v) }));
-                        setChipProblem('');
-                      }}
-                      keyboardType="number-pad"
-                      placeholder="15 digits, e.g. 985 141 000 123 456"
-                      placeholderTextColor={COLORS.muted}
-                      accessibilityLabel="Microchip ID"
-                    />
-                    <Text style={styles.helperText}>
-                      Needed to claim rewards. It stays pending until we confirm it; until then you can replace it, or
-                      clear it to remove it.
-                    </Text>
-                  </>
-                )}
-                {chipProblem ? <Text style={styles.errorText}>{chipProblem}</Text> : null}
-              </FormField>
-              <FormField label="Weight (kg)">
-                <TextInput
-                  style={formStyles.input}
-                  value={String(draft.weightKg)}
-                  onChangeText={(v) => setDraft((d) => ({ ...d, weightKg: cleanDecimalInput(v) }))}
-                  keyboardType="decimal-pad"
-                  placeholder="0"
-                  placeholderTextColor={COLORS.muted}
-                />
-              </FormField>
-              <BreedPicker
-                visible={pickerVisible}
-                initialValue={draft}
-                onClose={() => setPickerVisible(false)}
-                onSelect={(result) => {
-                  setDraft((d) => ({ ...d, ...result }));
-                  setPickerVisible(false);
-                }}
-              />
-            </View>
+            <DogDetailsForm
+              draft={draft}
+              onChange={setDraft}
+              microchip={microchip}
+              birthdayProblem={birthdayProblem}
+              chipProblem={chipProblem}
+              onClearProblems={() => {
+                setBirthdayProblem('');
+                setChipProblem('');
+              }}
+            />
           ) : (
-            <View style={styles.rows}>
-              <Row label="Name" value={dog.name} />
-              <Row
-                label="Breed"
-                value={dog.breedId === 'other' ? dog.customBreedName || 'Other / not listed' : dog.breedName}
-              />
-              <Row label="Birthday" value={dog.birthday ? fromIsoDate(dog.birthday) : 'Not set'} />
-              <Row label="Age" value={formatDogAge(dog.ageMonths)} />
-              <Row label="Weight" value={`${dog.weightKg} kg`} />
-              <View style={styles.row}>
-                <Text style={styles.rowLabel}>Microchip</Text>
-                <View style={styles.chipValue}>
-                  <Text style={styles.rowValue}>
-                    {microchip.number ? formatMicrochip(microchip.number) : 'Not added'}
-                  </Text>
-                  {microchip.status !== 'none' && microchip.status !== 'loading' ? (
-                    <Text style={[styles.chipStatus, chipStatusStyle(microchip.status)]}>
-                      {microchipStatusLabel(microchip.status)}
-                    </Text>
-                  ) : null}
-                </View>
-              </View>
-              {microchip.status === 'rejected' && microchip.reviewNote ? (
-                <Text style={styles.errorText}>Note: {microchip.reviewNote}</Text>
-              ) : null}
-              {microchip.status === 'none' || microchip.status === 'rejected' ? (
-                <Text style={styles.chipHint}>Add or update your dog's microchip ID to unlock rewards.</Text>
-              ) : null}
-            </View>
+            <DogDetailsView dog={dog} microchip={microchip} />
           )}
         </View>
 
         {/* Calculated card -------------------------------------------------- */}
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <Text style={styles.cardTitle}>Calculated</Text>
-            <View style={styles.lockPill}>
-              <Ionicons name="lock-closed" size={12} color={COLORS.muted} />
-              <Text style={styles.lockPillText}>Auto</Text>
-            </View>
-          </View>
-
-          <View style={styles.energyBlock}>
-            <View style={styles.energyTop}>
-              <Text style={styles.energyLabel}>Energy level</Text>
-              <View style={[styles.energyBadge, energyBadgeStyle(energy.label)]}>
-                <Text style={[styles.energyBadgeText, energyBadgeTextStyle(energy.label)]}>{energy.label}</Text>
-              </View>
-            </View>
-            <View style={styles.energyTrack}>
-              <View
-                style={[
-                  styles.energyFill,
-                  { width: `${Math.round(energy.score * 100)}%`, backgroundColor: energyColor(energy.label) },
-                ]}
-              />
-            </View>
-            <Text style={styles.helperText}>Derived from breed.</Text>
-          </View>
-
-          <View style={styles.divider} />
-
-          <View style={styles.flagRow}>
-            <View style={styles.flagCopy}>
-              <Text style={styles.flagTitle}>Brachycephalic breed</Text>
-              <Text style={styles.helperText}>Flat-faced breeds that overheat faster and need gentler walks.</Text>
-            </View>
-            <View style={[styles.flagChip, brachycephalic ? styles.flagChipYes : styles.flagChipNo]}>
-              <Text style={[styles.flagChipText, brachycephalic ? styles.flagChipTextYes : styles.flagChipTextNo]}>
-                {brachycephalic ? 'Yes' : 'No'}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.divider} />
-
-          <View style={styles.flagRow}>
-            <View style={styles.flagCopy}>
-              <Text style={styles.flagTitle}>Size class</Text>
-              <Text style={styles.helperText}>Derived from breed (or weight, for Other).</Text>
-            </View>
-            <View style={[styles.flagChip, styles.flagChipNo]}>
-              <Text style={[styles.flagChipText, styles.flagChipTextNo]}>
-                {sizeClass.charAt(0).toUpperCase() + sizeClass.slice(1)}
-              </Text>
-            </View>
-          </View>
-        </View>
+        <DogCalculatedCard dog={dog} />
       </ScrollView>
 
       <ConfirmDialog
@@ -417,37 +243,6 @@ export default function DogProfileScreen({ navigation, route }) {
       />
     </SafeAreaView>
   );
-}
-
-function Row({ label, value, last }) {
-  return (
-    <View style={[styles.row, !last && styles.rowBorder]}>
-      <Text style={styles.rowLabel}>{label}</Text>
-      <Text style={styles.rowValue}>{value}</Text>
-    </View>
-  );
-}
-
-function chipStatusStyle(status) {
-  if (status === 'verified') return { color: COLORS.successText, backgroundColor: COLORS.successSoft };
-  if (status === 'rejected') return { color: COLORS.copper, backgroundColor: COLORS.primarySoft };
-  return { color: COLORS.secondary, backgroundColor: COLORS.secondarySoft };
-}
-
-function energyColor(label) {
-  if (label === 'High') return COLORS.success;
-  if (label === 'Moderate') return COLORS.secondary;
-  return COLORS.copper;
-}
-function energyBadgeStyle(label) {
-  if (label === 'High') return { backgroundColor: COLORS.successSoft };
-  if (label === 'Moderate') return { backgroundColor: COLORS.secondarySoft };
-  return { backgroundColor: COLORS.primarySoft };
-}
-function energyBadgeTextStyle(label) {
-  if (label === 'High') return { color: COLORS.successText };
-  if (label === 'Moderate') return { color: COLORS.secondary };
-  return { color: COLORS.copper };
 }
 
 const styles = StyleSheet.create({
@@ -482,26 +277,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  errorText: { color: COLORS.copper, fontSize: 12, fontWeight: '700' },
-  inputError: { borderColor: COLORS.copper },
-  lockedChip: {
-    backgroundColor: COLORS.successSoft,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    gap: 3,
-  },
-  lockedChipNumber: { color: COLORS.ink, fontSize: 15, fontWeight: '800', letterSpacing: 0.5 },
-  chipValue: { alignItems: 'flex-end', gap: 4, flexShrink: 1, marginLeft: 12 },
-  chipStatus: {
-    fontSize: 11,
-    fontWeight: '800',
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    overflow: 'hidden',
-  },
-  chipHint: { color: COLORS.muted, fontSize: 12, paddingBottom: 6 },
   editActions: { flexDirection: 'row', gap: 8 },
   ghostBtn: { borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7, backgroundColor: COLORS.sand },
   ghostBtnText: { color: COLORS.muted, fontSize: 13, fontWeight: '800' },
@@ -514,43 +289,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   primaryBtnText: { color: COLORS.white, fontSize: 13, fontWeight: '800' },
-  lockPill: {
-    backgroundColor: COLORS.sand,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  lockPillText: { color: COLORS.muted, fontSize: 12, fontWeight: '800' },
   pressed: { opacity: 0.75 },
-
-  rows: {},
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 },
-  rowBorder: { borderBottomWidth: 1, borderBottomColor: COLORS.divider },
-  rowLabel: { color: COLORS.muted, fontSize: 14 },
-  rowValue: { color: COLORS.ink, fontSize: 15, fontWeight: '700', flexShrink: 1, textAlign: 'right', marginLeft: 12 },
-
-  form: { gap: 14 },
-  energyBlock: { gap: 9 },
-  energyTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  energyLabel: { color: COLORS.ink, fontSize: 15, fontWeight: '700' },
-  energyBadge: { borderRadius: 14, paddingHorizontal: 11, paddingVertical: 5 },
-  energyBadgeText: { fontSize: 12, fontWeight: '800' },
-  energyTrack: { height: 10, borderRadius: 10, backgroundColor: COLORS.track, overflow: 'hidden' },
-  energyFill: { height: '100%', borderRadius: 10 },
-  helperText: { color: COLORS.muted, fontSize: 12 },
-
-  divider: { height: 1, backgroundColor: COLORS.divider, marginVertical: 16 },
-
-  flagRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  flagCopy: { flex: 1, gap: 3 },
-  flagTitle: { color: COLORS.ink, fontSize: 15, fontWeight: '700' },
-  flagChip: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 7 },
-  flagChipYes: { backgroundColor: COLORS.primarySoft },
-  flagChipNo: { backgroundColor: COLORS.successSoft },
-  flagChipText: { fontSize: 13, fontWeight: '800' },
-  flagChipTextYes: { color: COLORS.copper },
-  flagChipTextNo: { color: COLORS.successText },
 });

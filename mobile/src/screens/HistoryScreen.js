@@ -1,28 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  Animated,
-  FlatList,
-  Keyboard,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Animated, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { useWalk } from '../context/WalkContext';
 import { useRewards } from '../context/RewardContext';
 import usePlaces from '../hooks/usePlaces';
-import { placeLabel } from '../services/places';
 import DogAvatarButton from '../components/DogAvatarButton';
-import HistoryCalendar from '../components/HistoryCalendar';
-import RangeSlider from '../components/RangeSlider';
-import { formatDateTyping, fromIsoDate, normalizeDateInput, toIsoDate } from '../services/historyCalendar';
+import HistoryRow from '../components/history/HistoryRow';
+import HistoryFilterSheet from '../components/history/HistoryFilterSheet';
 import {
   EMPTY_HISTORY_RANGE,
   compileHistoryRange,
@@ -32,14 +17,7 @@ import {
 } from '../services/historyFilters';
 import { groupHistoryRows, historyPage } from '../services/historyGroups';
 import { PAGE_SIZE } from '../services/paging';
-import { CHECKIN_LABELS, checkinStatusLabel } from '../services/vetCouncilCheckins';
-import {
-  bonusLabel,
-  buildHistoryEntries,
-  formatDuration,
-  formatHistoryTime,
-  matchesHistoryTab,
-} from '../services/historyEntries';
+import { buildHistoryEntries, matchesHistoryTab } from '../services/historyEntries';
 import { COLORS } from '../theme/colors';
 
 const TABS = [
@@ -48,15 +26,6 @@ const TABS = [
   ['checkin', 'Check-ins'],
   ['claim', 'Claims'],
 ];
-const DATE_FIELDS = [
-  ['from', 'From date'],
-  ['to', 'To date (inclusive)'],
-];
-const POINT_KINDS = [
-  ['earned', 'Points earned'],
-  ['spent', 'Points spent'],
-];
-const SLIDER_STEP = 10;
 
 export default function HistoryScreen({ navigation, route }) {
   const { walkDays, walks, pointRecords, checkins, ready: walkReady, error } = useWalk();
@@ -67,10 +36,9 @@ export default function HistoryScreen({ navigation, route }) {
   const [filter, setFilter] = useState('all');
   const [rangeInput, setRangeInput] = useState({ ...EMPTY_HISTORY_RANGE });
   const [range, setRange] = useState(() => compileHistoryRange(EMPTY_HISTORY_RANGE));
-  const [draftRange, setDraftRange] = useState({ ...EMPTY_HISTORY_RANGE });
   const [rangeOpen, setRangeOpen] = useState(false);
-  const [rangeError, setRangeError] = useState('');
-  const [calendarField, setCalendarField] = useState(null);
+  // A new key each time the filter opens, so it starts from the current filter.
+  const [sheetKey, setSheetKey] = useState(0);
   const scrollY = useRef(new Animated.Value(0)).current;
   const listRef = useRef(null);
   // Which 10 records are showing (0 = the newest; see historyPage).
@@ -103,37 +71,15 @@ export default function HistoryScreen({ navigation, route }) {
     }
   }, [route?.params?.tab, navigation]);
   const openRange = () => {
-    setDraftRange({ ...rangeInput, max: rangeInput.max ?? pointsTop, min: Math.min(rangeInput.min, pointsTop) });
-    setRangeError('');
-    setCalendarField(null);
+    setSheetKey((k) => k + 1);
     setRangeOpen(true);
   };
-  // Ticking one box unticks the other; ticking the ticked one clears the points filter.
-  const toggleKind = (kind) =>
-    setDraftRange((previous) => ({
-      ...previous,
-      kind: previous.kind === kind ? null : kind,
-      min: 0,
-      max: pointsTop,
-    }));
-  const applyRange = () => {
-    try {
-      const normalized = {
-        ...draftRange,
-        from: normalizeDateInput(draftRange.from),
-        to: normalizeDateInput(draftRange.to),
-        // Without a points box ticked there's no points limit.
-        ...(draftRange.kind ? {} : { min: 0, max: null }),
-      };
-      setRange(compileHistoryRange(normalized));
-      setPageStart(0);
-      setRangeInput(normalized);
-      setRangeError('');
-      setRangeOpen(false);
-      scrollToTop();
-    } catch (failure) {
-      setRangeError(failure.message);
-    }
+  const applyRange = (normalized) => {
+    setRange(compileHistoryRange(normalized));
+    setPageStart(0);
+    setRangeInput(normalized);
+    setRangeOpen(false);
+    scrollToTop();
   };
 
   const records = buildHistoryEntries({ walkDays, walks, awards: pointRecords, claims, checkins })
@@ -268,161 +214,7 @@ export default function HistoryScreen({ navigation, route }) {
         </Pressable>
       );
     }
-    if (item.type === 'date-heading') {
-      return (
-        <View style={styles.dateSection}>
-          <Text accessibilityRole="header" style={styles.dateTitle}>
-            {item.label}
-          </Text>
-          <View style={styles.dateLine} />
-        </View>
-      );
-    }
-    if (item.type === 'walk') {
-      return (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Open walk details, ${formatHistoryTime(item.atMs)}, ${item.points} points`}
-          onPress={() =>
-            navigation.navigate('WalkDetails', item.earlier ? { date: item.date } : { walkId: item.walkId })
-          }
-          style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-        >
-          <View style={styles.row}>
-            <Text style={styles.cardTitle}>{item.earlier ? 'Earlier walking' : 'Walk'}</Text>
-            <Text style={styles.earned}>+{item.points} pts</Text>
-          </View>
-          {item.earlier ? (
-            <Text style={styles.detail}>Walking recorded before walks were saved one by one</Text>
-          ) : (
-            <Text style={styles.detail}>
-              Started: {formatHistoryTime(item.atMs)} · {formatDuration(item.seconds)}
-            </Text>
-          )}
-          <Text style={styles.detail}>Distance: {Math.floor(item.meters).toLocaleString()} m</Text>
-          <Text style={styles.link}>View details ›</Text>
-        </Pressable>
-      );
-    }
-    if (item.type === 'bonus') {
-      return (
-        <View style={styles.card}>
-          <View style={styles.row}>
-            <Text style={styles.cardTitle}>{bonusLabel(item.bonusType)}</Text>
-            <Text style={styles.earned}>+{item.points} pts</Text>
-          </View>
-          <Text style={styles.detail}>Date earned: {formatHistoryTime(item.atMs)}</Text>
-        </View>
-      );
-    }
-    if (item.type === 'checkin' && item.checkinType === 'venue_checkin') {
-      // Where and when: opens the place's page.
-      const place = places.find((pl) => pl.id === item.venueId);
-      const kind = place ? placeLabel(place) : 'Place';
-      return (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${kind} check-in at ${place ? place.name : 'a place no longer listed'}, ${item.points} points`}
-          disabled={!place}
-          onPress={() => navigation.navigate('Place', { placeId: item.venueId })}
-          style={({ pressed }) => pressed && styles.pressed}
-        >
-          <View style={styles.card}>
-            <View style={styles.row}>
-              <Text style={styles.cardTitle}>{kind} check-in</Text>
-              <Text style={styles.earned}>+{item.points} pts</Text>
-            </View>
-            <Text style={styles.detail}>Place: {place ? place.name : 'No longer listed'}</Text>
-            {place?.address ? <Text style={styles.detail}>Address: {place.address}</Text> : null}
-            <Text style={styles.detail}>Checked in: {formatHistoryTime(item.atMs)}</Text>
-            {place ? <Text style={styles.link}>See place ›</Text> : null}
-          </View>
-        </Pressable>
-      );
-    }
-    if (item.type === 'checkin') {
-      const statusStyle =
-        { approved: styles.statusApproved, rejected: styles.statusRejected }[item.status] || styles.statusPending;
-      return (
-        <View style={styles.card}>
-          <View style={styles.row}>
-            <Text style={styles.cardTitle}>{CHECKIN_LABELS[item.checkinType] || 'Check-in'}</Text>
-            {Number.isFinite(item.points) ? (
-              <Text style={styles.earned}>+{item.points} pts</Text>
-            ) : (
-              <Text style={[styles.statusPill, statusStyle]}>{checkinStatusLabel(item.status)}</Text>
-            )}
-          </View>
-          <Text style={styles.detail}>Sent: {formatHistoryTime(item.atMs)}</Text>
-          <Text style={styles.detail}>Check-in code: {item.code}</Text>
-          <Text style={styles.detail}>Your reference: {item.reference}</Text>
-          <Text style={styles.detail}>
-            Status: {checkinStatusLabel(item.status)}
-            {item.status === 'approved' && !Number.isFinite(item.points) ? ' · adding points…' : ''}
-          </Text>
-          {/* When the team approved (or turned down) it: their reviewedAt, or else when the points were added. */}
-          {item.status === 'approved' && Number.isFinite(item.reviewedAt ?? item.awardedAt) ? (
-            <Text style={styles.detail}>Approved: {formatHistoryTime(item.reviewedAt ?? item.awardedAt)}</Text>
-          ) : null}
-          {item.status === 'rejected' && Number.isFinite(item.reviewedAt) ? (
-            <Text style={styles.detail}>Reviewed: {formatHistoryTime(item.reviewedAt)}</Text>
-          ) : null}
-          {item.reviewNote ? <Text style={styles.detail}>Note: {item.reviewNote}</Text> : null}
-        </View>
-      );
-    }
-    const { claim } = item;
-    const onHold = claim.status === 'ready' && claim.held === true;
-    const cancelled = claim.status === 'cancelled';
-    const card = (
-      <View style={[styles.card, claim.status === 'ready' && styles.readyCard]}>
-        <View style={styles.row}>
-          <Text style={styles.cardTitle}>Reward claim</Text>
-          {/* Points come off only once it's swiped as collected; until then they're on hold. */}
-          {cancelled ? (
-            <Text style={[styles.statusPill, styles.statusRejected]}>Cancelled</Text>
-          ) : onHold ? (
-            <Text style={styles.heldPoints}>{item.cost} pts on hold</Text>
-          ) : (
-            <Text style={styles.spent}>−{item.cost} pts</Text>
-          )}
-        </View>
-        <Text style={styles.detail}>Date: {formatHistoryTime(item.atMs)}</Text>
-        <Text style={styles.detail}>Merchant: {item.merchant}</Text>
-        <Text style={styles.detail}>Reward: {item.item}</Text>
-        <Text style={styles.detail}>Claim ID: {claim.claimId}</Text>
-        <Text style={styles.detail}>
-          Status:{' '}
-          {claim.status === 'collected'
-            ? 'Collected'
-            : cancelled
-              ? `Cancelled · ${claim.points} pts released`
-              : 'Ready to collect'}
-        </Text>
-        {claim.status === 'collected' ? (
-          claim.collectedAt ? (
-            <Text style={styles.detail}>Collected: {formatHistoryTime(Date.parse(claim.collectedAt))}</Text>
-          ) : null
-        ) : cancelled ? (
-          claim.cancelledAt ? (
-            <Text style={styles.detail}>Cancelled: {formatHistoryTime(Date.parse(claim.cancelledAt))}</Text>
-          ) : null
-        ) : (
-          <Text style={styles.link}>Tap to open · swipe to collect{onHold ? ' or cancel' : ''} ›</Text>
-        )}
-      </View>
-    );
-    if (claim.status !== 'ready') return card;
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Collect ${item.item} from ${item.merchant}`}
-        onPress={() => navigation.navigate('Rewards', { claimId: claim.claimId, openedAt: Date.now() })}
-        style={({ pressed }) => pressed && styles.pressed}
-      >
-        {card}
-      </Pressable>
-    );
+    return <HistoryRow item={item} places={places} navigation={navigation} />;
   }
 
   return (
@@ -459,138 +251,14 @@ export default function HistoryScreen({ navigation, route }) {
         renderItem={renderItem}
       />
 
-      <Modal visible={rangeOpen} transparent animationType="slide" onRequestClose={() => setRangeOpen(false)}>
-        <KeyboardAvoidingView style={styles.rangeOverlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <SafeAreaView style={styles.rangeDialog} edges={['bottom']}>
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.rangeForm}>
-              <Text accessibilityRole="header" style={styles.rangeTitle}>
-                Date & points
-              </Text>
-              <Text style={styles.note}>Dates are DD/MM/YYYY in your device timezone. Leave a date blank for any.</Text>
-              {DATE_FIELDS.map(([key, label]) => (
-                <View key={key} style={styles.rangeField}>
-                  <Text style={styles.detail}>{label}</Text>
-                  <View style={styles.dateInputRow}>
-                    <TextInput
-                      accessibilityLabel={label}
-                      value={draftRange[key]}
-                      placeholder="DD/MM/YYYY"
-                      placeholderTextColor={COLORS.muted}
-                      keyboardType="number-pad"
-                      autoCorrect={false}
-                      style={[styles.rangeInput, styles.dateInput]}
-                      maxLength={10}
-                      onFocus={() => setCalendarField(null)}
-                      onChangeText={(value) => {
-                        setDraftRange((previous) => ({ ...previous, [key]: formatDateTyping(value) }));
-                        setRangeError('');
-                      }}
-                      onBlur={() =>
-                        setDraftRange((previous) => ({ ...previous, [key]: normalizeDateInput(previous[key]) }))
-                      }
-                    />
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Choose ${label.toLowerCase()} in calendar`}
-                      accessibilityState={{ expanded: calendarField === key }}
-                      onPress={() => {
-                        Keyboard.dismiss();
-                        setCalendarField((previous) => (previous === key ? null : key));
-                      }}
-                      style={styles.calendarIcon}
-                    >
-                      <Svg width={24} height={24} viewBox="0 0 24 24">
-                        <Path
-                          d="M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2zM7 2v5M17 2v5M3 10h18"
-                          fill="none"
-                          stroke={COLORS.primary}
-                          strokeWidth={1.8}
-                          strokeLinejoin="round"
-                        />
-                      </Svg>
-                    </Pressable>
-                  </View>
-                  {calendarField === key ? (
-                    <HistoryCalendar
-                      key={key}
-                      value={toIsoDate(draftRange[key])}
-                      onSelect={(iso) => {
-                        setDraftRange((previous) => ({ ...previous, [key]: fromIsoDate(iso) }));
-                        setRangeError('');
-                        setCalendarField(null);
-                      }}
-                      onClose={() => setCalendarField(null)}
-                    />
-                  ) : null}
-                </View>
-              ))}
-
-              <Text style={[styles.detail, styles.pointsHeading]}>Points</Text>
-              <Text style={styles.note}>Tick one to filter by how many points were earned or spent.</Text>
-              <View style={styles.kindRow}>
-                {POINT_KINDS.map(([kind, label]) => {
-                  const checked = draftRange.kind === kind;
-                  return (
-                    <Pressable
-                      key={kind}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked }}
-                      aria-checked={checked}
-                      accessibilityLabel={label}
-                      onPress={() => toggleKind(kind)}
-                      style={[styles.kindOption, checked && styles.kindOptionChecked]}
-                    >
-                      <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-                        {checked ? <Text style={styles.checkmark}>✓</Text> : null}
-                      </View>
-                      <Text style={styles.kindLabel}>{label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              {draftRange.kind ? (
-                <RangeSlider
-                  min={0}
-                  max={pointsTop}
-                  step={SLIDER_STEP}
-                  low={draftRange.min}
-                  high={draftRange.max ?? pointsTop}
-                  label={draftRange.kind === 'earned' ? 'Points earned' : 'Points spent'}
-                  onChange={(low, high) => setDraftRange((previous) => ({ ...previous, min: low, max: high }))}
-                />
-              ) : null}
-              {rangeError ? (
-                <Text accessibilityRole="alert" style={styles.error}>
-                  {rangeError}
-                </Text>
-              ) : null}
-              <View style={styles.rangeActions}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    setDraftRange({ ...EMPTY_HISTORY_RANGE, max: pointsTop });
-                    setRangeError('');
-                    setCalendarField(null);
-                  }}
-                  style={styles.actionButton}
-                >
-                  <Text style={styles.link}>Reset</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={() => setRangeOpen(false)} style={styles.actionButton}>
-                  <Text style={styles.link}>Cancel</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={applyRange}
-                  style={[styles.actionButton, styles.selected]}
-                >
-                  <Text style={styles.selectedText}>Apply</Text>
-                </Pressable>
-              </View>
-            </ScrollView>
-          </SafeAreaView>
-        </KeyboardAvoidingView>
-      </Modal>
+      <HistoryFilterSheet
+        key={sheetKey}
+        visible={rangeOpen}
+        current={rangeInput}
+        pointsTop={pointsTop}
+        onApply={applyRange}
+        onClose={() => setRangeOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -644,13 +312,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: COLORS.primarySoft,
   },
-  dateSection: { marginTop: 12, marginBottom: 12 },
-  dateTitle: { color: COLORS.ink, fontSize: 16, fontWeight: '800', marginBottom: 8 },
-  dateLine: { height: 1, backgroundColor: COLORS.border },
-  card: { backgroundColor: COLORS.card, borderRadius: 18, padding: 16, marginBottom: 12 },
-  readyCard: { borderWidth: 1, borderColor: COLORS.primaryBorder },
   pressed: { opacity: 0.78 },
-  heldPoints: { color: COLORS.secondary, fontSize: 15, fontWeight: '800' },
   pageButton: {
     minHeight: 52,
     borderRadius: 16,
@@ -664,87 +326,6 @@ const styles = StyleSheet.create({
   pageButtonText: { color: COLORS.primary, fontSize: 15, fontWeight: '800' },
   pageLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '700', marginTop: 2 },
   pageEnd: { textAlign: 'center', marginVertical: 10 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 10, marginBottom: 8 },
-  cardTitle: { flex: 1, fontSize: 17, fontWeight: '800', color: COLORS.ink },
-  earned: { fontSize: 17, fontWeight: '800', color: COLORS.successText },
-  spent: { fontSize: 17, fontWeight: '800', color: COLORS.primary },
-  statusPill: {
-    fontSize: 12,
-    fontWeight: '800',
-    borderRadius: 10,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    overflow: 'hidden',
-  },
-  statusPending: { color: COLORS.secondary, backgroundColor: COLORS.secondarySoft },
-  statusApproved: { color: COLORS.successText, backgroundColor: COLORS.successSoft },
-  statusRejected: { color: COLORS.primary, backgroundColor: COLORS.primarySoft },
-  detail: { fontSize: 14, color: COLORS.ink, lineHeight: 22, flexShrink: 1 },
-  link: { color: COLORS.primary, fontWeight: '700', fontSize: 14, marginTop: 4 },
   note: { color: COLORS.muted, fontSize: 12, lineHeight: 17, marginVertical: 6 },
   error: { color: COLORS.primary },
-  rangeOverlay: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: COLORS.backdrop },
-  rangeDialog: {
-    width: '100%',
-    maxWidth: 520,
-    maxHeight: '90%',
-    backgroundColor: COLORS.card,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-  },
-  rangeForm: { padding: 20 },
-  rangeTitle: { fontSize: 22, fontWeight: '800', color: COLORS.ink },
-  rangeField: { marginTop: 12 },
-  pointsHeading: { marginTop: 16, fontWeight: '800' },
-  kindRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
-  kindOption: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minHeight: 48,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.white,
-  },
-  kindOptionChecked: { borderColor: COLORS.primary, backgroundColor: COLORS.primarySoft },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: COLORS.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkboxChecked: { borderColor: COLORS.primary, backgroundColor: COLORS.primary },
-  checkmark: { color: COLORS.white, fontSize: 14, fontWeight: '900', lineHeight: 16 },
-  kindLabel: { color: COLORS.ink, fontSize: 14, fontWeight: '700', flexShrink: 1 },
-  dateInputRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  dateInput: { flex: 1 },
-  rangeInput: {
-    minHeight: 46,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginTop: 4,
-    fontSize: 16,
-    color: COLORS.ink,
-    backgroundColor: COLORS.white,
-  },
-  calendarIcon: {
-    width: 46,
-    height: 46,
-    marginTop: 4,
-    borderRadius: 10,
-    backgroundColor: COLORS.primarySoft,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  rangeActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, marginTop: 16 },
-  actionButton: { borderRadius: 14, paddingVertical: 10, paddingHorizontal: 16, backgroundColor: COLORS.white },
 });
