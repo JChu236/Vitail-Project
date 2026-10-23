@@ -2,7 +2,7 @@
 
 _Last updated 23 October 2026_
 
-**In short**
+**Summary**
 
 - You need to be 16 or older, with one account per person.
 - Points are for genuine walks and visits, and have no cash value.

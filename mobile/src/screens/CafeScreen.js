@@ -33,7 +33,9 @@ export default function CafeScreen() {
   const { top } = useSafeAreaInsets();
   const { cafes } = useCafes();
   const cafe = cafes.find((c) => c.id === route.params?.cafeId) || null;
-  const { ready, balance, canAfford, createClaim } = useRewards();
+  // Points on hold (claimed, not yet collected) can't be spent again, so what can
+  // be claimed comes out of the free points.
+  const { ready, balance, heldPoints, available, canAfford, createClaim } = useRewards();
   const { microchip } = useDogProfile();
   const unlocked = rewardsUnlocked(microchip);
   const location = useCurrentFix();
@@ -159,7 +161,10 @@ export default function CafeScreen() {
 
           <View style={styles.balanceCard} accessibilityLiveRegion="polite">
             <Text style={styles.balanceLabel}>YOUR BALANCE</Text>
-            <Text style={styles.balanceValue}>{ready ? `${balance.toLocaleString()} pts` : '…'}</Text>
+            <View style={styles.balanceRight}>
+              <Text style={styles.balanceValue}>{ready ? `${balance.toLocaleString()} pts` : '…'}</Text>
+              {ready && heldPoints ? <Text style={styles.heldText}>{heldPoints} on hold · {available.toLocaleString()} free</Text> : null}
+            </View>
           </View>
 
           {!unlocked ? (
@@ -185,7 +190,7 @@ export default function CafeScreen() {
                     <Text style={styles.rewardName}>{reward.name}</Text>
                     {reward.description ? <Text style={styles.rewardDescription} numberOfLines={2}>{reward.description}</Text> : null}
                     <Text style={styles.rewardPoints}>{reward.points} pts</Text>
-                    {ready && !affordable ? <Text style={styles.needMore}>Need {reward.points - balance} more pts</Text> : null}
+                    {ready && !affordable ? <Text style={styles.needMore}>Need {reward.points - available} more pts</Text> : null}
                   </View>
                   <Pressable
                     onPress={() => claim(reward)}
@@ -219,7 +224,8 @@ export default function CafeScreen() {
             <View style={styles.confirmCard} accessibilityRole="alert">
               <Text style={styles.confirmTitle}>Claim {confirming.name}?</Text>
               <Text style={styles.confirmBody}>
-                {confirming.points} pts will be taken from your balance ({balance.toLocaleString()} pts). You'll get a claim code to show the staff at {cafe.name}.
+                You'll get a claim code to show the staff at {cafe.name}. The {confirming.points} pts are held until you swipe to collect it, and come back if you cancel.
+                You have {available.toLocaleString()} pts free.
               </Text>
               {confirmError ? <Text style={styles.confirmError}>{confirmError}</Text> : null}
               <View style={styles.confirmActions}>
@@ -297,6 +303,8 @@ const styles = StyleSheet.create({
   },
   balanceLabel: { color: COLORS.primarySoft, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 },
   balanceValue: { color: COLORS.white, fontSize: 22, fontWeight: '800' },
+  balanceRight: { alignItems: 'flex-end' },
+  heldText: { color: COLORS.primarySoft, fontSize: 12, fontWeight: '700', marginTop: 2 },
   sectionTitle: { marginTop: 26, fontSize: 20, fontWeight: '800', color: COLORS.ink },
   sectionHint: { marginTop: 4, marginBottom: 12, color: COLORS.muted, fontSize: 13, lineHeight: 18 },
   rewardCard: { backgroundColor: COLORS.card, borderRadius: 18, padding: 12, marginBottom: 12 },

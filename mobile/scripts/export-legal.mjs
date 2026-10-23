@@ -12,7 +12,7 @@ const { LEGAL_DOCS, LEGAL_UPDATED } = await import(toUrl(source));
 const boldLabel = (text) => text.replace(/^([^:.]{2,40}):\s/, '**$1:** ');
 
 function toMarkdown(doc) {
-  const lines = [`# ${doc.title}`, '', `_Last updated ${LEGAL_UPDATED}_`, '', '**In short**', '',
+  const lines = [`# ${doc.title}`, '', `_Last updated ${LEGAL_UPDATED}_`, '', '**Summary**', '',
     ...doc.summary.map((text) => `- ${text}`), '', doc.intro, ''];
   doc.sections.forEach((section, index) => {
     lines.push(`## ${index + 1}. ${section.heading}`, '');
