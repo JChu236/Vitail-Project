@@ -11,13 +11,7 @@ import {
   walkingPoints,
   walkStreak,
 } from '../services/walkMath';
-import {
-  awardPoints,
-  dailyActivityPoints,
-  STREAK_BONUSES,
-  STREAK_BONUS_TYPES,
-  streakBonusMessage,
-} from '../services/pointsRules';
+import { awardPoints, dailyPointTotals, STREAK_BONUSES, STREAK_BONUS_TYPES } from '../services/pointsRules';
 import { mergeWalks } from '../services/pointsCloudState';
 import {
   backgroundUpdatesRunning,
@@ -30,24 +24,14 @@ import {
   saveActiveWalk,
   startWalkTracking,
 } from '../services/walkTracker';
-import {
-  CHECKIN_TYPES,
-  checkinAwardId,
-  checkinBlockReason,
-  makeCheckinId,
-  nextCheckinDate,
-  normalizeReference,
-  validReference,
-} from '../services/vetCouncilCheckins';
-import { CODE_TAKEN } from '../services/referenceCodes';
 import { PLACE_TYPES, checkInState } from '../services/places';
 import { notifyWalkAutoEnded } from '../services/notifications';
 import useWalkStorage from '../hooks/useWalkStorage';
 import useCloudLedger from '../hooks/useCloudLedger';
+import useVetCouncilCheckins from '../hooks/useVetCouncilCheckins';
 import { useStableActions, useStableValue } from '../hooks/useStableValue';
 
 const sortAwards = (list) => [...list].sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1));
-const sortCheckins = (list) => [...list].sort((x, y) => y.submittedAt - x.submittedAt);
 
 const WalkContext = createContext(null);
 // The walk in progress (distance, time, route) and the latest GPS position. Kept
@@ -63,8 +47,6 @@ export function WalkProvider({ children, storageId }) {
   const points = useCloudLedger({ storageId, kind: 'awards', enabled: true, sort: sortAwards });
   // One record per finished walk (time, duration, distance, steps), for History.
   const walkRecords = useCloudLedger({ storageId, kind: 'walks', enabled: true, sort: (list) => mergeWalks([], list) });
-  // Vet check / council registration check-ins, reviewed by the team.
-  const checkinList = useCloudLedger({ storageId, kind: 'checkins', enabled: true, sort: sortCheckins });
   const pointRecords = points.items;
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
@@ -175,46 +157,12 @@ export function WalkProvider({ children, storageId }) {
     );
   }
 
-  // Once the team approves a check-in, add its points (once; the rules check the
-  // check-in really is approved). Yearly limits still apply via awardPoints.
-  const checkins = checkinList.items;
   // The same functions every render (each runs the latest version), for the
   // effects below that should re-run on data changes, not on every render.
   const internal = useStableActions({ commitReward, haltTracking, beginTracking });
-  useEffect(() => {
-    if (!ready || !checkinList.ready) return;
-    for (const checkin of checkins) {
-      if (checkin.status !== 'approved' || !CHECKIN_TYPES[checkin.type]) continue;
-      internal.commitReward({
-        type: checkin.type,
-        id: checkinAwardId(checkin.id),
-        checkinId: checkin.id,
-        verified: true,
-        ...(checkin.type === 'council_registration' ? { cycleId: checkin.reference } : {}),
-      });
-    }
-  }, [ready, checkinList.ready, checkins, internal]);
 
-  // Sends a vet check-up or council registration reference number for review.
-  async function submitCheckin(type, reference) {
-    if (!ready || !checkinList.ready) throw new Error('Still loading. Try again in a moment.');
-    const blocked = checkinBlockReason(type, checkins, pointRecords);
-    if (blocked) throw new Error(blocked);
-    if (!validReference(reference))
-      throw new Error('Enter the reference number: 3 to 40 letters, numbers, spaces, / or -.');
-    // Each check-in gets its own code (VC… / CR…); if it's somehow taken, make another.
-    const used = checkins.map((c) => c.id);
-    for (let attempt = 0; ; attempt += 1) {
-      const checkin = { id: makeCheckinId(type, used), type, reference: normalizeReference(reference) };
-      try {
-        await checkinList.submit(checkin);
-        return { ...checkin, code: checkin.id };
-      } catch (err) {
-        if (err?.code !== CODE_TAKEN || attempt >= 4) throw err;
-        used.push(checkin.id);
-      }
-    }
-  }
+  // Vet check-ups and council registrations, reviewed by the team.
+  const vetCouncil = useVetCouncilCheckins({ storageId, ready, pointRecords, commitReward: internal.commitReward });
 
   // date -> meters across every phone; days from other phones come from the cloud copy.
   // Worked out again only when the walk days change, not on every timer tick.
@@ -557,26 +505,10 @@ export function WalkProvider({ children, storageId }) {
   )[0];
 
   // Today's points by kind, and the total ever earned.
-  const totals = useMemo(() => {
-    const todayRecords = pointRecords.filter((r) => r.date === today);
-    const sum = (records) => records.reduce((total, r) => total + r.points, 0);
-    return {
-      dailyActivityPoints: dailyActivityPoints(dailyMeters, pointRecords, today),
-      dailyGoalPoints: todayRecords.some((r) => r.type === 'daily_goal') ? 20 : 0,
-      dailyCheckInPoints: todayRecords.some((r) => r.type === 'venue_checkin') ? 12 : 0,
-      dailyVerificationPoints: sum(todayRecords.filter((r) => ['vet_check', 'council_registration'].includes(r.type))),
-      dailyStreakBonusPoints: sum(todayRecords.filter((r) => STREAK_BONUS_TYPES.includes(r.type))),
-      streakMessage: streakBonusMessage(streak, pointRecords, today),
-      totalPoints:
-        Object.values(metersByDay).reduce((total, meters) => total + walkingPoints(meters), 0) + sum(pointRecords),
-    };
-  }, [pointRecords, metersByDay, dailyMeters, streak, today]);
-
-  const blockReasonFor = useCallback(
-    (type) => checkinBlockReason(type, checkins, pointRecords),
-    [checkins, pointRecords],
+  const totals = useMemo(
+    () => dailyPointTotals({ pointRecords, metersByDay, dailyMeters, streak, today }),
+    [pointRecords, metersByDay, dailyMeters, streak, today],
   );
-  const nextDateFor = useCallback((type) => nextCheckinDate(type, checkins, pointRecords), [checkins, pointRecords]);
 
   // Same functions every render (each runs the latest version), so they don't
   // make the screens using them redraw.
@@ -591,7 +523,6 @@ export function WalkProvider({ children, storageId }) {
     syncNow,
     claimVerifiedReward,
     claimVenueCheckIn,
-    submitCheckin,
   });
 
   const value = useStableValue({
@@ -617,11 +548,7 @@ export function WalkProvider({ children, storageId }) {
     goalLocked,
     syncStatus,
     pointRecords,
-    checkins,
-    checkinsReady: checkinList.ready,
-    checkinsError: checkinList.error,
-    checkinBlockReason: blockReasonFor,
-    nextCheckinDate: nextDateFor,
+    ...vetCouncil,
     walkDays: metersByDay,
     goalKmFor,
     walks: walkRecords.items,

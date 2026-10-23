@@ -16,7 +16,7 @@ The [glossary](#glossary) is specific to Vitail.
 
 - **Write for the next developer.** Prefer clear names and small functions to clever code.
 - **Comments explain *why*,** in plain English, especially for business rules ("one check-in a day, checked by the server's clock"). Don't repeat what the code already says.
-- **One job per file.** If a file grows past about 400 lines, split it by the sections you can see on screen.
+- **One job per file.** If a file grows past about 400 lines, look for separate sections to move into their own components (as History, Home and Dog profile were split). A long file doing one tightly connected job is fine; for example, walk tracking in `WalkContext.js`.
 - **Keep the app, the security rules and the docs in step.** A change to points, check-ins or claims usually touches all three.
 
 ## Folders (`mobile/src`)
@@ -24,7 +24,7 @@ The [glossary](#glossary) is specific to Vitail.
 | Folder | What goes in it | Example |
 |---|---|---|
 | `screens/` | One screen per file, named `SomethingScreen` | `HistoryScreen.js` |
-| `components/` | Reusable pieces of UI. Group pieces for one feature in a subfolder | `PhotoButton.js`, `rewards/VenueCard.js` |
+| `components/` | Reusable pieces of UI. Group pieces for one feature in a subfolder (`dog/`, `home/`, `history/`, `rewards/`) | `PhotoButton.js`, `history/HistoryRow.js` |
 | `context/` | Shared app state: a `SomethingProvider` and its `useSomething` hook | `WalkContext.js` |
 | `hooks/` | Other `useSomething` hooks | `usePlaces.js`, `useStoredPhoto.js` |
 | `services/` | Plain logic and Firebase/device calls, with no React and no JSX. Everything here has unit tests | `pointsRules.js`, `walkMath.js` |
@@ -91,7 +91,7 @@ how they were first built.
 |---|---|
 | A place or venue page (photo header, pills, info rows, hours, directions) | `components/PlaceDetails.js` |
 | A tappable round photo | `components/PhotoButton.js` |
-| ✕ close, "‹ Back", "Show closer / further" | `CloseButton`, `BackLink`, `ShowMoreButton` |
+| ✕ close, "‹ Back", "Show closer / further", a progress bar | `CloseButton`, `BackLink`, `ShowMoreButton`, `ProgressBar` |
 | Form fields, the input box, the red error box | `FormField`, `formStyles.input`, `FormError` |
 | A pop-up asking to confirm (or explaining why not) | `components/ConfirmDialog.js` |
 | Saving something on the phone | `services/deviceStorage.js`, or `hooks/useStoredPhoto.js` for a photo |

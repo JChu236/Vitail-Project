@@ -152,6 +152,15 @@ async function setup(meters = 0) {
   context.mergeWalks = (a, b) => [...a, ...b];
   // Signed-in accounts use the Firestore ledger; here it's the same in-memory list.
   context.useCloudLedger = (...args) => context.useSyncedList(...args);
+  // Vet/council check-ins have their own hook (and tests); here there are none.
+  context.useVetCouncilCheckins = () => ({
+    checkins: [],
+    checkinsReady: true,
+    checkinsError: '',
+    submitCheckin: async () => {},
+    checkinBlockReason: () => null,
+    nextCheckinDate: () => null,
+  });
   context.useSyncedList = () => {
     const [, rerender] = context.useState(0);
     const list = context.useRef([]);
