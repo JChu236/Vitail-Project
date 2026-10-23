@@ -5,7 +5,7 @@ import { COLORS } from '../theme/colors';
 
 // A cafe's or reward's photo (its `imageUrl` in Firestore), or a placeholder
 // tile with an icon until one is set, or if it fails to load.
-export default function CafeImage({ uri, icon = 'cafe-outline', label, style, iconSize = 28 }) {
+export default function PlacePhoto({ uri, icon = 'cafe-outline', label, style, iconSize = 28 }) {
   const [failed, setFailed] = useState(false);
   if (uri && !failed) {
     return (

@@ -1,11 +1,11 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, useContext } from 'react';
 import { updateProfile } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { useAuth } from './AuthContext';
 import { capitalizeFirst } from '../services/names';
 import { useStableActions, useStableValue } from './stableValue';
+import useStoredPhoto from './useStoredPhoto';
 
 const UserProfileContext = createContext(null);
 
@@ -16,18 +16,7 @@ export const MAX_NAME_LENGTH = 40;
 // on-device, like the dog's (no Firebase Storage yet).
 export function UserProfileProvider({ children, user }) {
   const { profile } = useAuth();
-  const [photoUri, setPhotoUriState] = useState(null);
-  const photoKey = `vitail:userPhoto:v1:${user.uid}`;
-
-  useEffect(() => {
-    let cancelled = false;
-    AsyncStorage.getItem(photoKey).then((value) => {
-      if (!cancelled) setPhotoUriState(value || null);
-    }).catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [photoKey]);
+  const [photoUri, setPhotoUri] = useStoredPhoto(`vitail:userPhoto:v1:${user.uid}`);
 
   // The Firestore profile doc is tracked live by AuthContext, so a saved name
   // shows up everywhere as soon as the write lands.
@@ -37,15 +26,6 @@ export function UserProfileProvider({ children, user }) {
     const trimmed = capitalizeFirst(next).slice(0, MAX_NAME_LENGTH);
     await updateProfile(user, { displayName: trimmed });
     await setDoc(doc(db, 'users', user.uid), { name: trimmed }, { merge: true });
-  }
-
-  function setPhotoUri(uri) {
-    setPhotoUriState(uri);
-    if (uri) {
-      AsyncStorage.setItem(photoKey, uri).catch(() => {});
-    } else {
-      AsyncStorage.removeItem(photoKey).catch(() => {});
-    }
   }
 
   const actions = useStableActions({ saveName, setPhotoUri });

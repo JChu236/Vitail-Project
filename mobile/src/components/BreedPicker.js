@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import breedsData from '../data/breeds.json';
 import { COLORS } from '../theme/colors';
+import { formStyles } from './FormField';
 
 
 const OTHER_ROW = { id: 'other', name: 'Other / not listed' };
@@ -75,7 +76,7 @@ export default function BreedPicker({ visible, initialValue, onSelect, onClose }
               <Text style={styles.title}>Tell us about your dog</Text>
               <Text style={styles.fieldLabel}>Breed name (optional)</Text>
               <TextInput
-                style={styles.input}
+                style={formStyles.input}
                 value={customBreedName}
                 onChangeText={setCustomBreedName}
                 placeholder="e.g. mixed breed"
@@ -183,16 +184,6 @@ const styles = StyleSheet.create({
   otherRowText: { color: COLORS.primary, fontWeight: '800' },
   otherForm: { gap: 12 },
   fieldLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.8 },
-  input: {
-    backgroundColor: COLORS.parchment,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.track,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    fontSize: 15,
-    color: COLORS.ink,
-  },
   chipRow: { flexDirection: 'row', gap: 8 },
   chip: {
     flex: 1,

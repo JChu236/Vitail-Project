@@ -27,7 +27,7 @@ test('unknown dates appear last and filtered days do not create empty headings',
 });
 
 test('pending claim has one whole-card button and preserves stored identity and guards', async () => {
-  const screen = await readFile(new URL('../src/screens/PointsHistoryScreen.js', import.meta.url), 'utf8');
+  const screen = await readFile(new URL('../src/screens/HistoryScreen.js', import.meta.url), 'utf8');
   assert.match(screen, /if \(claim.status !== 'ready'\) return card;/);
   assert.match(screen, /navigation.navigate\('Rewards', \{ claimId: claim.claimId, openedAt: Date.now\(\) \}\)/);
   assert.match(screen, /data=\{groupedRows\}/);

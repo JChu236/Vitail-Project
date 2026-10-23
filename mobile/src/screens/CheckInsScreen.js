@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import CafeImage from '../components/CafeImage';
+import PlacePhoto from '../components/PlacePhoto';
 import { useWalk } from '../context/WalkContext';
 import usePlaces from '../hooks/usePlaces';
 import useCurrentFix from '../hooks/useCurrentFix';
@@ -16,6 +16,8 @@ import { formatDistance } from '../services/rewardDistance';
 import { backgroundCheckinsAllowed, requestBackgroundCheckins } from '../services/placeCheckinTracker';
 import { backgroundSupported } from '../services/walkTracker';
 import { COLORS } from '../theme/colors';
+import ShowMoreButton from '../components/ShowMoreButton';
+import BackLink from '../components/BackLink';
 
 // Places to check in at, in two groups: vet & council (reference number,
 // reviewed by the team) and dog parks, restaurants and cafes (on location:
@@ -79,9 +81,7 @@ export default function CheckInsScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Text style={styles.link}>‹ Back</Text>
-        </Pressable>
+        <BackLink onPress={() => navigation.goBack()} />
         <Text accessibilityRole="header" style={styles.title}>Check in</Text>
         <Text style={styles.subtitle}>Earn bonus points for looking after your dog and getting out together.</Text>
 
@@ -187,10 +187,7 @@ export default function CheckInsScreen({ navigation }) {
         </View>
 
         {page.prevStart !== null ? (
-          <Pressable onPress={() => setPageStart(page.prevStart)} style={({ pressed }) => [styles.showMore, pressed && styles.pressed]} accessibilityRole="button">
-            <Text style={styles.showMoreText}>Show closer</Text>
-            <Ionicons name="chevron-up" size={18} color={COLORS.primary} />
-          </Pressable>
+          <ShowMoreButton label="Show closer" direction="up" onPress={() => setPageStart(page.prevStart)} />
         ) : null}
         {page.items.map((place) => (
           <PlaceCard key={place.id} place={place} state={stateFor(place)} onPress={() => openPlace(place)} />
@@ -198,13 +195,10 @@ export default function CheckInsScreen({ navigation }) {
         {!sorted.length ? <Text style={styles.note}>{openOnly ? 'Nothing open here right now.' : 'No places listed here yet.'}</Text> : null}
 
         {page.nextStart !== null ? (
-          <Pressable onPress={() => setPageStart(page.nextStart)} style={({ pressed }) => [styles.showMore, pressed && styles.pressed]} accessibilityRole="button">
-            <Text style={styles.showMoreText}>Show further</Text>
-            <Ionicons name="chevron-down" size={18} color={COLORS.primary} />
-          </Pressable>
+          <ShowMoreButton label="Show further" direction="down" onPress={() => setPageStart(page.nextStart)} />
         ) : null}
 
-        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Main', { screen: 'Points History', params: { tab: 'checkin' } })}
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Main', { screen: 'History', params: { tab: 'checkin' } })}
           style={({ pressed }) => [styles.historyLink, pressed && styles.pressed]}>
           <Text style={styles.link}>See your check-ins in History ›</Text>
         </Pressable>
@@ -230,7 +224,7 @@ function PlaceCard({ place, state, onPress }) {
       accessibilityRole="button"
       accessibilityLabel={`${place.name}${distance ? `, ${distance}` : ''}${pill ? `, ${pill.text}` : ''}, see details`}
     >
-      <CafeImage uri={place.imageUrl} icon={type.icon} style={styles.placeThumb} iconSize={24} />
+      <PlacePhoto uri={place.imageUrl} icon={type.icon} style={styles.placeThumb} iconSize={24} />
       <View style={styles.rowCopy}>
         <Text style={styles.rowTitle} numberOfLines={2}>{place.name}</Text>
         <Text style={styles.rowCaption} numberOfLines={1}>
@@ -257,7 +251,6 @@ function PlaceCard({ place, state, onPress }) {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: COLORS.parchment },
   content: { padding: 20, paddingBottom: 40 },
-  backButton: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   link: { color: COLORS.primary, fontSize: 16, fontWeight: '700' },
   title: { fontSize: 28, fontWeight: '800', color: COLORS.ink },
   subtitle: { color: COLORS.muted, fontSize: 15, marginTop: 4, marginBottom: 8, lineHeight: 21 },
@@ -311,9 +304,4 @@ const styles = StyleSheet.create({
   pillReadyText: { color: COLORS.white },
   pillWaiting: { backgroundColor: COLORS.secondarySoft },
   pillWaitingText: { color: COLORS.secondary },
-  showMore: {
-    minHeight: 48, borderRadius: 16, borderWidth: 2, borderColor: COLORS.primary,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 2, marginBottom: 10,
-  },
-  showMoreText: { color: COLORS.primary, fontSize: 15, fontWeight: '800' },
 });

@@ -25,7 +25,7 @@ const DATE_FIELDS = [
 const POINT_KINDS = [['earned', 'Points earned'], ['spent', 'Points spent']];
 const SLIDER_STEP = 10;
 
-export default function PointsHistoryScreen({ navigation, route }) {
+export default function HistoryScreen({ navigation, route }) {
   const { walkDays, walks, pointRecords, checkins, ready: walkReady, error } = useWalk();
   const { claims, balance, ready: rewardsReady } = useRewards();
   // Names for place check-ins (dog parks, restaurants, cafes).

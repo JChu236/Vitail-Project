@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import CafeImage from '../CafeImage';
+import PlacePhoto from '../PlacePhoto';
 import { formatDistance } from '../../services/rewardDistance';
 import { venueIcon } from '../../services/cafes';
 import { COLORS } from '../../theme/colors';
@@ -17,7 +17,7 @@ export default function VenueCard({ cafe, onPress }) {
       accessibilityRole="button"
       accessibilityLabel={`${cafe.name}${cafe.proximity ? `, ${formatDistance(cafe.proximity.meters)} away` : ''}, see rewards`}
     >
-      <CafeImage uri={cafe.imageUrl} icon={venueIcon(cafe)} style={styles.cafeThumb} iconSize={24} />
+      <PlacePhoto uri={cafe.imageUrl} icon={venueIcon(cafe)} style={styles.cafeThumb} iconSize={24} />
       <View style={styles.cafeCopy}>
         <View style={styles.cafeTitleRow}>
           <Text style={styles.cafeName} numberOfLines={1}>{cafe.name}</Text>

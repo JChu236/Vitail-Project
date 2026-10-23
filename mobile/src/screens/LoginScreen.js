@@ -19,6 +19,7 @@ import { LEGAL_DOCS } from '../data/legal';
 import { isValidEmail } from '../services/emailCheck';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../theme/colors';
+import { formStyles, FormError } from '../components/FormField';
 
 
 export default function LoginScreen() {
@@ -123,9 +124,7 @@ export default function LoginScreen() {
             ) : null}
 
             {formError ? (
-              <View style={styles.errorBanner}>
-                <Text style={styles.errorBannerText}>{formError}</Text>
-              </View>
+              <FormError message={formError} />
             ) : null}
 
             {isReset ? (
@@ -138,7 +137,7 @@ export default function LoginScreen() {
               <View style={styles.field}>
                 <Text style={styles.fieldLabel}>NAME</Text>
                 <TextInput
-                  style={styles.input}
+                  style={formStyles.input}
                   placeholder="Your name"
                   placeholderTextColor={COLORS.muted}
                   value={name}
@@ -152,7 +151,7 @@ export default function LoginScreen() {
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>EMAIL</Text>
               <TextInput
-                style={styles.input}
+                style={formStyles.input}
                 placeholder="you@example.com"
                 placeholderTextColor={COLORS.muted}
                 value={email}
@@ -192,7 +191,7 @@ export default function LoginScreen() {
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>PASSWORD</Text>
               <TextInput
-                style={styles.input}
+                style={formStyles.input}
                 placeholder="••••••••"
                 placeholderTextColor={COLORS.muted}
                 value={password}
@@ -304,15 +303,6 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
 
-  errorBanner: {
-    backgroundColor: COLORS.errorSoft,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.copper,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-  },
-  errorBannerText: { color: COLORS.copper, fontSize: 13, fontWeight: '700' },
   noticeBanner: {
     backgroundColor: COLORS.successSoft,
     borderRadius: 14,
@@ -328,17 +318,6 @@ const styles = StyleSheet.create({
 
   field: { gap: 6 },
   fieldLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.8 },
-  input: {
-    backgroundColor: COLORS.parchment,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.track,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    fontSize: 15,
-    color: COLORS.ink,
-  },
-
   submitButton: {
     minHeight: 58,
     borderRadius: 20,

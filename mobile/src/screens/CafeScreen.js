@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import CafeImage from '../components/CafeImage';
+import { DirectionsButton, InfoRow, OpeningHours, PlaceHero, PlaceNotFound, StatusPills, placeStyles } from '../components/PlaceDetails';
+import PlacePhoto from '../components/PlacePhoto';
 import { LockNote, VerificationPrompt } from '../components/RewardLock';
 import { useRewards } from '../context/RewardContext';
 import { useDogProfile } from '../context/DogProfileContext';
@@ -13,7 +13,6 @@ import { rewardsUnlocked } from '../services/microchip';
 import { directionsUrl, openStatus, venueIcon, walkingTime, weekHours } from '../services/cafes';
 import { CLAIM_RADIUS_M, cafeProximity, formatDistance } from '../services/rewardDistance';
 import { COLORS } from '../theme/colors';
-import { openLink } from '../services/links';
 
 // One partner cafe: photo, details (address, distance, hours, directions) and
 // its rewards. Claiming needs a confirmed microchip and being at the cafe; the
@@ -30,7 +29,6 @@ function rewardIcon(name) {
 export default function CafeScreen() {
   const navigation = useNavigation();
   const route = useRoute();
-  const { top } = useSafeAreaInsets();
   const { cafes } = useCafes();
   const cafe = cafes.find((c) => c.id === route.params?.cafeId) || null;
   // Points on hold (claimed, not yet collected) can't be spent again, so what can
@@ -51,13 +49,7 @@ export default function CafeScreen() {
 
   if (!cafe) {
     return (
-      <View style={[styles.screen, styles.missing, { paddingTop: top + 20 }]}>
-        <Text style={styles.missingTitle}>Venue not found</Text>
-        <Text style={styles.missingText}>This venue may no longer be a Vitail partner.</Text>
-        <Pressable onPress={back} style={({ pressed }) => [styles.directions, pressed && styles.pressed]} accessibilityRole="button">
-          <Text style={styles.directionsText}>Back to venues</Text>
-        </Pressable>
-      </View>
+      <PlaceNotFound title="Venue not found" text="This venue may no longer be a Vitail partner." backLabel="Back to venues" onBack={back} />
     );
   }
 
@@ -102,33 +94,15 @@ export default function CafeScreen() {
   }
 
   return (
-    <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <View>
-          <CafeImage uri={cafe.imageUrl} icon={venueIcon(cafe)} style={[styles.hero, { height: 230 + top }]} iconSize={46} label="Venue photo" />
-          <Pressable
-            onPress={back}
-            style={({ pressed }) => [styles.backButton, { top: top + 10 }, pressed && styles.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel="Back to venues"
-            hitSlop={8}
-          >
-            <Ionicons name="chevron-back" size={24} color={COLORS.ink} />
-          </Pressable>
-        </View>
+    <View style={placeStyles.screen}>
+      <ScrollView contentContainerStyle={placeStyles.scroll} showsVerticalScrollIndicator={false}>
+        <PlaceHero imageUrl={cafe.imageUrl} icon={venueIcon(cafe)} photoLabel="Venue photo" backLabel="Back to venues" onBack={back} />
 
-        <View style={styles.body}>
-          <View style={styles.infoCard}>
-            <Text style={styles.name} accessibilityRole="header">{cafe.name}</Text>
-            <View style={styles.pills}>
-              <View style={[styles.pill, status.open ? styles.openPill : styles.closedPill]}>
-                <Text style={[styles.pillText, status.open ? styles.openText : styles.closedText]}>{status.label}</Text>
-              </View>
-              {proximity?.near ? (
-                <View style={[styles.pill, styles.herePill]}><Text style={[styles.pillText, styles.hereText]}>You're here</Text></View>
-              ) : null}
-            </View>
-            {cafe.description ? <Text style={styles.description}>{cafe.description}</Text> : null}
+        <View style={placeStyles.body}>
+          <View style={placeStyles.infoCard}>
+            <Text style={placeStyles.name} accessibilityRole="header">{cafe.name}</Text>
+            <StatusPills status={status} here={proximity?.near} />
+            {cafe.description ? <Text style={placeStyles.description}>{cafe.description}</Text> : null}
 
             {cafe.address ? <InfoRow icon="location-outline" text={cafe.address} /> : null}
             <InfoRow
@@ -138,25 +112,9 @@ export default function CafeScreen() {
             />
             {cafe.phone ? <InfoRow icon="call-outline" text={cafe.phone} /> : null}
             <InfoRow icon="time-outline" text="Opening hours" />
-            {hours.length ? (
-              <View style={styles.hours}>
-                {hours.map((h) => (
-                  <View key={h.day} style={styles.hoursRow}>
-                    <Text style={[styles.hoursDay, h.today && styles.hoursToday]}>{h.day}</Text>
-                    <Text style={[styles.hoursText, h.today && styles.hoursToday]}>{h.text}</Text>
-                  </View>
-                ))}
-              </View>
-            ) : <Text style={[styles.hoursText, styles.hours]}>Not listed yet</Text>}
+            <OpeningHours hours={hours} />
 
-            <Pressable
-              onPress={() => openLink(directionsUrl(cafe))}
-              style={({ pressed }) => [styles.directions, pressed && styles.pressed]}
-              accessibilityRole="button"
-            >
-              <Ionicons name="navigate-outline" size={18} color={COLORS.white} />
-              <Text style={styles.directionsText}>Get directions</Text>
-            </Pressable>
+            <DirectionsButton url={directionsUrl(cafe)} />
           </View>
 
           <View style={styles.balanceCard} accessibilityLiveRegion="polite">
@@ -175,8 +133,8 @@ export default function CafeScreen() {
             />
           ) : null}
 
-          <Text style={styles.sectionTitle}>Rewards</Text>
-          <Text style={styles.sectionHint}>Claim at the venue (within {CLAIM_RADIUS_M} m), then show the claim code to staff.</Text>
+          <Text style={placeStyles.sectionTitle}>Rewards</Text>
+          <Text style={placeStyles.sectionHint}>Claim at the venue (within {CLAIM_RADIUS_M} m), then show the claim code to staff.</Text>
 
           {cafe.rewards.length ? cafe.rewards.map((reward) => {
             const affordable = canAfford(reward.points);
@@ -185,7 +143,7 @@ export default function CafeScreen() {
             return (
               <View key={reward.id} style={styles.rewardCard}>
                 <View style={styles.rewardRow}>
-                  <CafeImage uri={reward.imageUrl} icon={rewardIcon(reward.name)} style={styles.rewardImage} iconSize={26} />
+                  <PlacePhoto uri={reward.imageUrl} icon={rewardIcon(reward.name)} style={styles.rewardImage} iconSize={26} />
                   <View style={styles.rewardCopy}>
                     <Text style={styles.rewardName}>{reward.name}</Text>
                     {reward.description ? <Text style={styles.rewardDescription} numberOfLines={2}>{reward.description}</Text> : null}
@@ -207,7 +165,7 @@ export default function CafeScreen() {
                 {notice?.rewardId === reward.id ? <Text style={styles.notice} accessibilityLiveRegion="polite">{notice.text}</Text> : null}
               </View>
             );
-          }) : <Text style={styles.sectionHint}>No rewards listed at this venue yet.</Text>}
+          }) : <Text style={placeStyles.sectionHint}>No rewards listed at this venue yet.</Text>}
         </View>
       </ScrollView>
 
@@ -254,49 +212,7 @@ export default function CafeScreen() {
   );
 }
 
-function InfoRow({ icon, text }) {
-  return (
-    <View style={styles.infoRow}>
-      <Ionicons name={icon} size={18} color={COLORS.primary} />
-      <Text style={styles.infoText}>{text}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: COLORS.parchment },
-  scroll: { paddingBottom: 36 },
-  hero: { width: '100%' },
-  backButton: {
-    position: 'absolute', left: 16, width: 42, height: 42, borderRadius: 21,
-    backgroundColor: 'rgba(255, 252, 247, 0.92)', alignItems: 'center', justifyContent: 'center',
-    shadowColor: COLORS.ink, shadowOpacity: 0.15, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4,
-  },
-  body: { paddingHorizontal: 20, marginTop: -26 },
-  infoCard: { backgroundColor: COLORS.card, borderRadius: 22, padding: 20, gap: 4 },
-  name: { color: COLORS.ink, fontSize: 26, fontWeight: '800' },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
-  pill: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 },
-  pillText: { fontSize: 12, fontWeight: '800' },
-  openPill: { backgroundColor: COLORS.successSoft },
-  openText: { color: COLORS.successText },
-  closedPill: { backgroundColor: COLORS.sand },
-  closedText: { color: COLORS.muted },
-  herePill: { backgroundColor: COLORS.secondarySoft },
-  hereText: { color: COLORS.secondary },
-  description: { color: COLORS.muted, fontSize: 14, lineHeight: 20, marginTop: 10 },
-  infoRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 },
-  infoText: { flex: 1, color: COLORS.ink, fontSize: 14, lineHeight: 19 },
-  hours: { marginTop: 6, marginLeft: 28, gap: 3 },
-  hoursRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  hoursDay: { color: COLORS.muted, fontSize: 13 },
-  hoursText: { color: COLORS.muted, fontSize: 13 },
-  hoursToday: { color: COLORS.ink, fontWeight: '800' },
-  directions: {
-    marginTop: 16, minHeight: 46, borderRadius: 16, backgroundColor: COLORS.secondary,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 18,
-  },
-  directionsText: { color: COLORS.white, fontSize: 15, fontWeight: '800' },
   balanceCard: {
     marginTop: 14, backgroundColor: COLORS.primary, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 14,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -305,8 +221,6 @@ const styles = StyleSheet.create({
   balanceValue: { color: COLORS.white, fontSize: 22, fontWeight: '800' },
   balanceRight: { alignItems: 'flex-end' },
   heldText: { color: COLORS.primarySoft, fontSize: 12, fontWeight: '700', marginTop: 2 },
-  sectionTitle: { marginTop: 26, fontSize: 20, fontWeight: '800', color: COLORS.ink },
-  sectionHint: { marginTop: 4, marginBottom: 12, color: COLORS.muted, fontSize: 13, lineHeight: 18 },
   rewardCard: { backgroundColor: COLORS.card, borderRadius: 18, padding: 12, marginBottom: 12 },
   rewardRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rewardImage: { width: 72, height: 72, borderRadius: 14 },
@@ -323,9 +237,6 @@ const styles = StyleSheet.create({
   claimText: { color: COLORS.white, fontSize: 14, fontWeight: '800' },
   notice: { color: COLORS.primary, fontSize: 13, lineHeight: 18, fontWeight: '600', marginTop: 10 },
   pressed: { opacity: 0.8 },
-  missing: { paddingHorizontal: 24, gap: 8 },
-  missingTitle: { color: COLORS.ink, fontSize: 24, fontWeight: '800' },
-  missingText: { color: COLORS.muted, fontSize: 15 },
   backdrop: { flex: 1, backgroundColor: 'rgba(38, 50, 56, 0.45)', justifyContent: 'center', padding: 24 },
   confirmCard: { backgroundColor: COLORS.card, borderRadius: 22, padding: 20, gap: 10 },
   confirmTitle: { color: COLORS.ink, fontSize: 19, fontWeight: '800' },

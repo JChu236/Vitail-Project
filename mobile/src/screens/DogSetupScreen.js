@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -26,8 +25,9 @@ import { toIsoDate } from '../services/historyCalendar';
 import { MAX_DOG_NAME } from '../services/names';
 import { cleanNameInput, cleanDecimalInput } from '../services/dogForm';
 import { pickSquarePhoto } from '../services/photoPicker';
-import FormField from '../components/FormField';
 import { COLORS } from '../theme/colors';
+import FormField, { formStyles, FormError } from '../components/FormField';
+import PhotoButton from '../components/PhotoButton';
 
 
 const EMPTY_FORM = {
@@ -164,23 +164,14 @@ export default function DogSetupScreen() {
           {step === 1 ? (
             <>
               <View style={styles.header}>
-                <Pressable
-                  style={styles.photoWrap}
+                <PhotoButton
+                  uri={photoUri}
+                  placeholder={<DefaultAvatarIcon size={54} />}
+                  placeholderColor={DEFAULT_AVATAR_BG}
+                  badge="add" size="small"
                   onPress={changePhoto}
-                  accessibilityRole="button"
                   accessibilityLabel="Add a dog photo"
-                >
-                  {photoUri ? (
-                    <Image source={{ uri: photoUri }} style={styles.photo} />
-                  ) : (
-                    <View style={[styles.photo, styles.photoPlaceholder]}>
-                      <DefaultAvatarIcon size={54} />
-                    </View>
-                  )}
-                  <View style={styles.cameraBadge}>
-                    <Text style={styles.cameraGlyph}>＋</Text>
-                  </View>
-                </Pressable>
+                />
                 <Text style={styles.photoHint}>Add a photo (optional)</Text>
                 {photoUri ? (
                   <Pressable onPress={removePhoto} accessibilityRole="button" accessibilityLabel="Remove dog photo">
@@ -197,14 +188,12 @@ export default function DogSetupScreen() {
 
               <View style={styles.card}>
                 {formError ? (
-                  <View style={styles.errorBanner}>
-                    <Text style={styles.errorBannerText}>{formError}</Text>
-                  </View>
+                  <FormError message={formError} />
                 ) : null}
 
                 <FormField label="Name" error={errors.name}>
                   <TextInput
-                    style={[styles.input, errors.name && styles.inputError]}
+                    style={[formStyles.input, errors.name && styles.inputError]}
                     value={form.name}
                     onChangeText={(v) => setField('name', cleanNameInput(v))}
                     placeholder="Dog's name"
@@ -216,7 +205,7 @@ export default function DogSetupScreen() {
 
                 <FormField label="Breed" error={errors.breedId}>
                   <Pressable
-                    style={[styles.input, errors.breedId && styles.inputError]}
+                    style={[formStyles.input, errors.breedId && styles.inputError]}
                     onPress={() => setPickerVisible(true)}
                     accessibilityRole="button"
                   >
@@ -230,14 +219,14 @@ export default function DogSetupScreen() {
                   <BirthdayField
                     value={form.birthday}
                     onChange={(v) => setField('birthday', v)}
-                    inputStyle={styles.input}
+                    inputStyle={formStyles.input}
                     error={!!errors.birthday}
                   />
                 </FormField>
 
                 <FormField label="Weight (kg)" error={errors.weightKg}>
                   <TextInput
-                    style={[styles.input, errors.weightKg && styles.inputError]}
+                    style={[formStyles.input, errors.weightKg && styles.inputError]}
                     value={form.weightKg}
                     onChangeText={(v) => setField('weightKg', cleanDecimalInput(v))}
                     keyboardType="decimal-pad"
@@ -248,7 +237,7 @@ export default function DogSetupScreen() {
 
                 <FormField label="Microchip ID (optional)" error={errors.microchip}>
                   <TextInput
-                    style={[styles.input, errors.microchip && styles.inputError]}
+                    style={[formStyles.input, errors.microchip && styles.inputError]}
                     value={formatMicrochip(form.microchip)}
                     onChangeText={(v) => setField('microchip', normalizeMicrochip(v))}
                     keyboardType="number-pad"
@@ -284,9 +273,7 @@ export default function DogSetupScreen() {
 
               <View style={styles.card}>
                 {formError ? (
-                  <View style={styles.errorBanner}>
-                    <Text style={styles.errorBannerText}>{formError}</Text>
-                  </View>
+                  <FormError message={formError} />
                 ) : null}
 
                 {goalRange && goalSuggestion ? (
@@ -364,23 +351,6 @@ const styles = StyleSheet.create({
   scrollContent: { flexGrow: 1, justifyContent: 'center', padding: 24 },
 
   header: { marginBottom: 20 },
-  photoWrap: { width: 100, height: 100, alignSelf: 'center', marginBottom: 8 },
-  photo: { width: 100, height: 100, borderRadius: 50, borderWidth: 3, borderColor: COLORS.card },
-  photoPlaceholder: { backgroundColor: DEFAULT_AVATAR_BG, alignItems: 'center', justifyContent: 'center' },
-  cameraBadge: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: COLORS.primary,
-    borderWidth: 2,
-    borderColor: COLORS.parchment,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cameraGlyph: { color: COLORS.white, fontSize: 16, fontWeight: '800', lineHeight: 18 },
   photoHint: { color: COLORS.muted, fontSize: 12, alignSelf: 'center', marginBottom: 14 },
   removePhotoText: { color: COLORS.copper, fontSize: 12, fontWeight: '700', alignSelf: 'center', marginTop: -8, marginBottom: 14 },
   eyebrow: { color: COLORS.copper, fontSize: 12, fontWeight: '800', letterSpacing: 1.4 },
@@ -399,26 +369,6 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
 
-  errorBanner: {
-    backgroundColor: COLORS.errorSoft,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.copper,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-  },
-  errorBannerText: { color: COLORS.copper, fontSize: 13, fontWeight: '700' },
-
-  input: {
-    backgroundColor: COLORS.parchment,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.track,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    fontSize: 15,
-    color: COLORS.ink,
-  },
   inputError: { borderColor: COLORS.copper },
   fieldHint: { color: COLORS.muted, fontSize: 12, lineHeight: 17 },
 

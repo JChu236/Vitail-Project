@@ -1,8 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import CafeImage from '../components/CafeImage';
+import { DirectionsButton, InfoRow, OpeningHours, PlaceHero, PlaceNotFound, StatusPills, placeStyles } from '../components/PlaceDetails';
 import CheckInStatus from '../components/CheckInStatus';
 import usePlaces from '../hooks/usePlaces';
 import useCafes from '../hooks/useCafes';
@@ -12,7 +11,6 @@ import { directionsUrl, placeOpenStatus, walkingTime, weekHours } from '../servi
 import { CHECKIN_POINTS, PLACE_TYPES, geofence, placeLabel, rewardsVenueFor } from '../services/places';
 import { formatDistance } from '../services/rewardDistance';
 import { COLORS } from '../theme/colors';
-import { openLink } from '../services/links';
 
 // One check-in place (dog park, restaurant or cafe): photo, details, hours,
 // directions, and its check-in. The timer starts by itself when the user is
@@ -20,7 +18,6 @@ import { openLink } from '../services/links';
 export default function PlaceScreen() {
   const navigation = useNavigation();
   const route = useRoute();
-  const { top } = useSafeAreaInsets();
   const { places } = usePlaces();
   const { cafes } = useCafes();
   const place = places.find((p) => p.id === route.params?.placeId) || null;
@@ -31,13 +28,7 @@ export default function PlaceScreen() {
 
   if (!place) {
     return (
-      <View style={[styles.screen, styles.missing, { paddingTop: top + 20 }]}>
-        <Text style={styles.missingTitle}>Place not found</Text>
-        <Text style={styles.missingText}>This place may no longer be listed.</Text>
-        <Pressable onPress={back} style={({ pressed }) => [styles.directions, pressed && styles.pressed]} accessibilityRole="button">
-          <Text style={styles.directionsText}>Back to check in</Text>
-        </Pressable>
-      </View>
+      <PlaceNotFound title="Place not found" text="This place may no longer be listed." backLabel="Back to check in" onBack={back} />
     );
   }
 
@@ -50,34 +41,16 @@ export default function PlaceScreen() {
   const venue = rewardsVenueFor(place, cafes);
 
   return (
-    <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <View>
-          <CafeImage uri={place.imageUrl} icon={type.icon} style={[styles.hero, { height: 230 + top }]} iconSize={46} label={`${placeLabel(place)} photo`} />
-          <Pressable
-            onPress={back}
-            style={({ pressed }) => [styles.backButton, { top: top + 10 }, pressed && styles.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel="Back to check in"
-            hitSlop={8}
-          >
-            <Ionicons name="chevron-back" size={24} color={COLORS.ink} />
-          </Pressable>
-        </View>
+    <View style={placeStyles.screen}>
+      <ScrollView contentContainerStyle={placeStyles.scroll} showsVerticalScrollIndicator={false}>
+        <PlaceHero imageUrl={place.imageUrl} icon={type.icon} photoLabel={`${placeLabel(place)} photo`} backLabel="Back to check in" onBack={back} />
 
-        <View style={styles.body}>
-          <View style={styles.infoCard}>
+        <View style={placeStyles.body}>
+          <View style={placeStyles.infoCard}>
             <Text style={styles.typeLabel}>{placeLabel(place).toUpperCase()}</Text>
-            <Text style={styles.name} accessibilityRole="header">{place.name}</Text>
-            <View style={styles.pills}>
-              <View style={[styles.pill, status.open ? styles.openPill : styles.closedPill]}>
-                <Text style={[styles.pillText, status.open ? styles.openText : styles.closedText]}>{status.label}</Text>
-              </View>
-              {fence?.inside ? (
-                <View style={[styles.pill, styles.herePill]}><Text style={[styles.pillText, styles.hereText]}>You're here</Text></View>
-              ) : null}
-            </View>
-            {place.description ? <Text style={styles.description}>{place.description}</Text> : null}
+            <Text style={placeStyles.name} accessibilityRole="header">{place.name}</Text>
+            <StatusPills status={status} here={fence?.inside} />
+            {place.description ? <Text style={placeStyles.description}>{place.description}</Text> : null}
 
             {place.address ? <InfoRow icon="location-outline" text={place.address} /> : null}
             <InfoRow
@@ -95,31 +68,15 @@ export default function PlaceScreen() {
             {place.alwaysOpen ? <InfoRow icon="time-outline" text="Open 24 hours" /> : (
               <>
                 <InfoRow icon="time-outline" text="Opening hours" />
-                {hours.length ? (
-                  <View style={styles.hours}>
-                    {hours.map((h) => (
-                      <View key={h.day} style={styles.hoursRow}>
-                        <Text style={[styles.hoursText, h.today && styles.hoursToday]}>{h.day}</Text>
-                        <Text style={[styles.hoursText, h.today && styles.hoursToday]}>{h.text}</Text>
-                      </View>
-                    ))}
-                  </View>
-                ) : <Text style={[styles.hoursText, styles.hours]}>Not listed yet</Text>}
+                <OpeningHours hours={hours} />
               </>
             )}
 
-            <Pressable
-              onPress={() => openLink(directionsUrl(place))}
-              style={({ pressed }) => [styles.directions, pressed && styles.pressed]}
-              accessibilityRole="button"
-            >
-              <Ionicons name="navigate-outline" size={18} color={COLORS.white} />
-              <Text style={styles.directionsText}>Get directions</Text>
-            </Pressable>
+            <DirectionsButton url={directionsUrl(place)} />
           </View>
 
-          <Text style={styles.sectionTitle}>Check in</Text>
-          <Text style={styles.sectionHint}>+{CHECKIN_POINTS} pts, once a day at any place.</Text>
+          <Text style={placeStyles.sectionTitle}>Check in</Text>
+          <Text style={placeStyles.sectionHint}>+{CHECKIN_POINTS} pts, once a day at any place.</Text>
           <View style={styles.checkInCard}>
             <CheckInStatus
               place={place}
@@ -150,51 +107,8 @@ export default function PlaceScreen() {
   );
 }
 
-function InfoRow({ icon, text }) {
-  return (
-    <View style={styles.infoRow}>
-      <Ionicons name={icon} size={18} color={COLORS.primary} />
-      <Text style={styles.infoText}>{text}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: COLORS.parchment },
-  scroll: { paddingBottom: 36 },
-  hero: { width: '100%' },
-  backButton: {
-    position: 'absolute', left: 16, width: 42, height: 42, borderRadius: 21,
-    backgroundColor: 'rgba(255, 252, 247, 0.92)', alignItems: 'center', justifyContent: 'center',
-    shadowColor: COLORS.ink, shadowOpacity: 0.15, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4,
-  },
-  body: { paddingHorizontal: 20, marginTop: -26 },
-  infoCard: { backgroundColor: COLORS.card, borderRadius: 22, padding: 20, gap: 4 },
   typeLabel: { color: COLORS.primary, fontSize: 12, fontWeight: '800', letterSpacing: 1.1 },
-  name: { color: COLORS.ink, fontSize: 26, fontWeight: '800' },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
-  pill: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 },
-  pillText: { fontSize: 12, fontWeight: '800' },
-  openPill: { backgroundColor: COLORS.successSoft },
-  openText: { color: COLORS.successText },
-  closedPill: { backgroundColor: COLORS.sand },
-  closedText: { color: COLORS.muted },
-  herePill: { backgroundColor: COLORS.secondarySoft },
-  hereText: { color: COLORS.secondary },
-  description: { color: COLORS.muted, fontSize: 14, lineHeight: 20, marginTop: 10 },
-  infoRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 },
-  infoText: { flex: 1, color: COLORS.ink, fontSize: 14, lineHeight: 19 },
-  hours: { marginTop: 6, marginLeft: 28, gap: 3 },
-  hoursRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  hoursText: { color: COLORS.muted, fontSize: 13 },
-  hoursToday: { color: COLORS.ink, fontWeight: '800' },
-  directions: {
-    marginTop: 16, minHeight: 46, borderRadius: 16, backgroundColor: COLORS.secondary,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 18,
-  },
-  directionsText: { color: COLORS.white, fontSize: 15, fontWeight: '800' },
-  sectionTitle: { marginTop: 26, fontSize: 20, fontWeight: '800', color: COLORS.ink },
-  sectionHint: { marginTop: 4, marginBottom: 12, color: COLORS.muted, fontSize: 13, lineHeight: 18 },
   checkInCard: { backgroundColor: COLORS.card, borderRadius: 18, padding: 14, gap: 10 },
   rewardsButton: {
     marginTop: 12, minHeight: 50, borderRadius: 16, borderWidth: 2, borderColor: COLORS.primary,
@@ -202,7 +116,4 @@ const styles = StyleSheet.create({
   },
   rewardsButtonText: { color: COLORS.primary, fontSize: 15, fontWeight: '800' },
   pressed: { opacity: 0.8 },
-  missing: { paddingHorizontal: 24, gap: 8 },
-  missingTitle: { color: COLORS.ink, fontSize: 24, fontWeight: '800' },
-  missingText: { color: COLORS.muted, fontSize: 15 },
 });
