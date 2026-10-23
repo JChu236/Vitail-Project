@@ -11,7 +11,7 @@ const {
   PLACE_TYPES, VISIT_GAP_MS, checkInPlaces, checkInState, formatRemaining, geofence, normalizePlace, placeLabel, placesFromMap, rewardsVenueFor, updateVisits,
 } = await import(toUrl(source));
 const { cafesByDistance, cafesFromMap } = await import(cafesUrl);
-const { pageOf } = await import(toUrl(await read('../src/services/historyGroups.js')));
+const { pageOf } = await import(toUrl(await read('../src/services/paging.js')));
 const venues = cafesFromMap(JSON.parse(await read('../src/data/cafes.json')).cafes);
 const bundled = JSON.parse(await read('../src/data/places.json'));
 

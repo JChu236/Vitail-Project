@@ -8,7 +8,7 @@ const mathUrl = toUrl(math);
 const rules = (await readFile(new URL('../src/services/pointsRules.js', import.meta.url), 'utf8')).replace("'./walkMath'", JSON.stringify(mathUrl));
 const rulesUrl = toUrl(rules);
 const codesUrl = toUrl(await readFile(new URL('../src/services/referenceCodes.js', import.meta.url), 'utf8'));
-const source = (await readFile(new URL('../src/services/checkins.js', import.meta.url), 'utf8'))
+const source = (await readFile(new URL('../src/services/vetCouncilCheckins.js', import.meta.url), 'utf8'))
   .replace("'./pointsRules'", JSON.stringify(rulesUrl)).replace("'./walkMath'", JSON.stringify(mathUrl))
   .replace("'./referenceCodes'", JSON.stringify(codesUrl));
 const {

@@ -11,7 +11,7 @@ const {
   openStatus, venueFiltersActive, walkingTime, weekHours,
 } = await import(toUrl(source));
 const bundled = JSON.parse(await read('../src/data/cafes.json'));
-const { pageOf } = await import(toUrl(await read('../src/services/historyGroups.js')));
+const { pageOf } = await import(toUrl(await read('../src/services/paging.js')));
 
 const weekdays = { open: '07:00', close: '16:00' };
 const hours = { mon: weekdays, tue: weekdays, wed: weekdays, thu: weekdays, fri: weekdays, sat: { open: '08:00', close: '14:00' }, sun: null };

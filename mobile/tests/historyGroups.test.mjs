@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-const source = await readFile(new URL('../src/services/historyGroups.js', import.meta.url), 'utf8');
-const { historyDay, groupHistoryRows, historyPage, PAGE_SIZE } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const toUrl = (code) => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
+const paging = toUrl(await readFile(new URL('../src/services/paging.js', import.meta.url), 'utf8'));
+const source = (await readFile(new URL('../src/services/historyGroups.js', import.meta.url), 'utf8')).replace("'./paging'", JSON.stringify(paging));
+const { historyDay, groupHistoryRows, historyPage } = await import(toUrl(source));
+const { PAGE_SIZE } = await import(paging);
 
 test('history groups mixed records newest first by local day without changing data', () => {
   const local = (day, hour) => new Date(2026, 9, day, hour).getTime();

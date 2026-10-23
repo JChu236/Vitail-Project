@@ -27,7 +27,7 @@ the application's trusted venue list: `{ id, latitude, longitude, radiusMeters }
 The same venue cannot award twice today; another venue cannot bypass the 12-point
 daily cap. Connect this API when implementing the venue check-in screen.
 
-Vet check-ups and council registration use check-ins (`src/services/checkins.js`,
+Vet check-ups and council registration use check-ins (`src/services/vetCouncilCheckins.js`,
 Home → Check in). The owner enters the reference number from their vet or
 council and swipes to send it; it's saved as a `pending` check-in. A team member
 checks the reference and approves it in the Firebase console (steps in

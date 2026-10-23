@@ -11,8 +11,9 @@ import HistoryCalendar from '../components/HistoryCalendar';
 import RangeSlider from '../components/RangeSlider';
 import { formatDateTyping, fromIsoDate, normalizeDateInput, toIsoDate } from '../services/historyCalendar';
 import { EMPTY_HISTORY_RANGE, compileHistoryRange, matchesHistoryRange, rangeIsActive, sliderMax } from '../services/historyFilters';
-import { PAGE_SIZE, groupHistoryRows, historyPage } from '../services/historyGroups';
-import { CHECKIN_LABELS, checkinStatusLabel } from '../services/checkins';
+import { groupHistoryRows, historyPage } from '../services/historyGroups';
+import { PAGE_SIZE } from '../services/paging';
+import { CHECKIN_LABELS, checkinStatusLabel } from '../services/vetCouncilCheckins';
 import { bonusLabel, buildHistoryEntries, formatDuration, formatHistoryTime, matchesHistoryTab } from '../services/historyEntries';
 import { COLORS } from '../theme/colors';
 

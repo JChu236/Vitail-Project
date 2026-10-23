@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useWalk } from '../context/WalkContext';
 import SwipeToConfirm from '../components/SwipeToConfirm';
-import { CHECKIN_TYPES, nextCheckinLabel, normalizeReference, validReference } from '../services/checkins';
+import { CHECKIN_TYPES, nextCheckinLabel, normalizeReference, validReference } from '../services/vetCouncilCheckins';
 import { COLORS } from '../theme/colors';
 
 // Vet check-up or council registration: the owner types the reference number

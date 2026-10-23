@@ -8,12 +8,12 @@ import { useWalk } from '../context/WalkContext';
 import usePlaces from '../hooks/usePlaces';
 import useCurrentFix from '../hooks/useCurrentFix';
 import usePlaceCheckIn, { checkInLocationHelp } from '../hooks/usePlaceCheckIn';
-import { CHECKIN_TYPES, nextCheckinLabel } from '../services/checkins';
+import { CHECKIN_TYPES, nextCheckinLabel } from '../services/vetCouncilCheckins';
 import { cafesByDistance } from '../services/cafes';
-import { pageOf } from '../services/historyGroups';
+import { pageOf } from '../services/paging';
 import { CHECKIN_POINTS, PLACE_TYPES, formatRemaining, placeLabel } from '../services/places';
 import { formatDistance } from '../services/rewardDistance';
-import { backgroundCheckinsAllowed, requestBackgroundCheckins } from '../services/checkinTracker';
+import { backgroundCheckinsAllowed, requestBackgroundCheckins } from '../services/placeCheckinTracker';
 import { backgroundSupported } from '../services/walkTracker';
 import { COLORS } from '../theme/colors';
 

@@ -12,7 +12,7 @@ const rulesUrl = 'data:text/javascript;base64,' + Buffer.from(rulesSource).toStr
 const rules = await import(rulesUrl);
 const codesUrl = 'data:text/javascript;base64,' + Buffer.from(await readFile(new URL('../src/services/referenceCodes.js', import.meta.url), 'utf8')).toString('base64');
 const codes = await import(codesUrl);
-const checkinsSource = (await readFile(new URL('../src/services/checkins.js', import.meta.url), 'utf8'))
+const checkinsSource = (await readFile(new URL('../src/services/vetCouncilCheckins.js', import.meta.url), 'utf8'))
   .replace("'./pointsRules'", JSON.stringify(rulesUrl)).replace("'./walkMath'", JSON.stringify(mathUrl))
   .replace("'./referenceCodes'", JSON.stringify(codesUrl));
 const checkins = await import('data:text/javascript;base64,' + Buffer.from(checkinsSource).toString('base64'));

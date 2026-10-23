@@ -74,7 +74,7 @@ page has a **Turn on** button for this).
   notification while it runs.
 - **When it stops:** after you check in, when you're no longer near a place,
   after 2 hours, or when the app is swiped away.
-- **Files:** `src/services/checkinTracker.js` and `src/tasks/checkinLocationTask.js`,
+- **Files:** `src/services/placeCheckinTracker.js` and `src/tasks/placeCheckinTask.js`,
   used by `src/context/PlaceVisitsContext.js`.
 
 ## Files

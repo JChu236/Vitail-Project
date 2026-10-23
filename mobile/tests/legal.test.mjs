@@ -15,12 +15,12 @@ const distance = toUrl((await read('../src/services/rewardDistance.js')).replace
 const cafes = toUrl((await read('../src/services/cafes.js')).replace("'./rewardDistance'", JSON.stringify(distance)));
 const places = toUrl((await read('../src/services/places.js')).replace("'./walkMath'", JSON.stringify(math)).replace("'./cafes'", JSON.stringify(cafes)));
 const codes = toUrl(await read('../src/services/referenceCodes.js'));
-const checkins = toUrl((await read('../src/services/checkins.js')).replace("'./pointsRules'", JSON.stringify(rules))
+const checkins = toUrl((await read('../src/services/vetCouncilCheckins.js')).replace("'./pointsRules'", JSON.stringify(rules))
   .replace("'./walkMath'", JSON.stringify(math)).replace("'./referenceCodes'", JSON.stringify(codes)));
 const helpSource = (await read('../src/data/help.js'))
   .replace("'../services/pointsRules'", JSON.stringify(rules)).replace("'../services/walkMath'", JSON.stringify(math))
   .replace("'../services/places'", JSON.stringify(places)).replace("'../services/rewardDistance'", JSON.stringify(distance))
-  .replace("'../services/checkins'", JSON.stringify(checkins)).replace("'../config/client'", JSON.stringify(client));
+  .replace("'../services/vetCouncilCheckins'", JSON.stringify(checkins)).replace("'../config/client'", JSON.stringify(client));
 const { helpTopics } = await import(toUrl(helpSource));
 
 const docText = (doc) => [doc.title, doc.intro, ...doc.sections.flatMap((s) => [s.heading, ...(s.paragraphs || []), ...(s.bullets || []), ...(s.paragraphs2 || [])])].join(' ');

@@ -5,7 +5,7 @@ import { AUTO_END_READINGS, dayKey, measureSegment, overSpeedCount, validCoordin
 import { awardPoints, dailyActivityPoints, STREAK_BONUSES, STREAK_BONUS_TYPES, streakBonusMessage } from '../services/pointsRules';
 import { mergeWalks } from '../services/pointsCloudState';
 import { backgroundUpdatesRunning, clearActiveWalk, drainQueuedFixes, isExpoGo, loadActiveWalk, locationProblem, reattachBackgroundTracking, saveActiveWalk, startWalkTracking } from '../services/walkTracker';
-import { CHECKIN_TYPES, checkinAwardId, checkinBlockReason, makeCheckinId, nextCheckinDate, normalizeReference, validReference } from '../services/checkins';
+import { CHECKIN_TYPES, checkinAwardId, checkinBlockReason, makeCheckinId, nextCheckinDate, normalizeReference, validReference } from '../services/vetCouncilCheckins';
 import { CODE_TAKEN } from '../services/referenceCodes';
 import { PLACE_TYPES, checkInState } from '../services/places';
 import { notifyWalkAutoEnded } from '../services/notifications';

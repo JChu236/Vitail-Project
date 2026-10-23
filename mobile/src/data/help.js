@@ -2,7 +2,7 @@ import { POINT_AMOUNTS, STREAK_BONUSES } from '../services/pointsRules';
 import { AUTO_END_KMH, DAILY_CAP_METERS } from '../services/walkMath';
 import { CHECKIN_POINTS, PLACE_TYPES } from '../services/places';
 import { CLAIM_RADIUS_M } from '../services/rewardDistance';
-import { CHECKIN_TYPES } from '../services/checkins';
+import { CHECKIN_TYPES } from '../services/vetCouncilCheckins';
 import { CLIENT } from '../config/client';
 
 // Help & FAQ, shown in the app (Settings → Help & FAQ). Built from the real
