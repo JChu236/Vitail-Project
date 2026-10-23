@@ -1,0 +1,129 @@
+# Runs on every merge to main: the same checks as checks.yml, then
+# - starts an EAS Android preview build (an APK for testers), without waiting
+#   for it to finish (EAS's free plan has a monthly build limit, so builds only
+#   run on merges, not on every pull request);
+# - deploys the Firestore security rules, only when firebase/firestore.rules
+#   changed and the rules tests passed.
+# Needs the EXPO_TOKEN and FIREBASE_SERVICE_ACCOUNT secrets. See HANDOVER.md
+# section 8 for how to create them.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+# One deploy at a time; a newer merge waits for the previous run to finish.
+concurrency: deploy-main
+
+jobs:
+  mobile:
+    name: App (lint, format, tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+
+  firestore-rules:
+    name: Firestore security rules
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firebase
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: firebase/package-lock.json
+      # The Firestore emulator used by the rules tests needs Java.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm test
+
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    outputs:
+      rules: ${{ steps.filter.outputs.rules }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            rules:
+              - 'firebase/firestore.rules'
+
+  android-build:
+    name: Android preview build (EAS)
+    needs: [mobile, firestore-rules]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      # EAS needs the project linked to an Expo account first (`npx eas-cli init`,
+      # which adds extra.eas.projectId to app.json). Until then, skip with a warning.
+      - name: Check the app is linked to EAS
+        id: linked
+        run: |
+          if node -e "process.exit(require('./app.json').expo?.extra?.eas?.projectId ? 0 : 1)"; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Skipping the Android build: the app isn't linked to EAS yet. See HANDOVER.md section 8."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.linked.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+        if: steps.linked.outputs.ok == 'true'
+      - uses: expo/expo-github-action@v8
+        if: steps.linked.outputs.ok == 'true'
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      # --no-wait: queue the build and finish; the APK link appears on expo.dev.
+      - run: eas build --platform android --profile preview --non-interactive --no-wait
+        if: steps.linked.outputs.ok == 'true'
+
+  deploy-rules:
+    name: Deploy Firestore rules
+    needs: [firestore-rules, changes]
+    if: needs.changes.outputs.rules == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firebase
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: firebase/package-lock.json
+      - run: npm ci
+      # Signs in as the service account; sets GOOGLE_APPLICATION_CREDENTIALS for the Firebase CLI.
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - run: npx firebase deploy --only firestore:rules --project vitail-5ca42 --non-interactive

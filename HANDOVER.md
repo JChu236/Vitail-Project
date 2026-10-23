@@ -68,9 +68,12 @@ over that project or use your own.
 3. **Publish the rules:** see below.
 4. **Load venues and dog parks:** see section 4.
 
-**Publishing the security rules:** whenever `firebase/firestore.rules` changes,
-copy the whole file into Firebase console → Firestore Database → **Rules** and
-press **Publish**. The app won't work properly with old rules.
+**Publishing the security rules:** once the `FIREBASE_SERVICE_ACCOUNT` secret
+is set up (section 8), the rules are published automatically when a change to
+`firebase/firestore.rules` is merged into `main`. Without it, or if you ever
+need to do it by hand: copy the whole file into Firebase console → Firestore
+Database → **Rules** and press **Publish**. The app won't work properly with
+old rules.
 
 The free (Spark) plan is enough. Nothing in the app needs the paid plan.
 
@@ -184,7 +187,36 @@ How the code is organised, named and checked is in
 
 **How changes are made:**
 - **`main` is the released app:** make each change on its own branch and merge it through a pull request once the checks pass.
-- **Checks on GitHub:** every pull request automatically runs the app's lint, formatting and unit tests, and the Firestore rules tests.
+- **Checks on GitHub:** every pull request automatically runs the app's lint, formatting and unit tests, and the Firestore rules tests (`.github/workflows/checks.yml`).
+- **After merging into `main`** (`.github/workflows/deploy.yml`): the same checks run again, then
+  - **an Android preview build** (an APK for testers) is started on EAS. It doesn't wait for the build; the download link appears on expo.dev under the project's builds. Builds only run on merges because EAS's free plan has a monthly build limit;
+  - **the security rules are published to Firebase**, but only if `firebase/firestore.rules` changed and the rules tests passed.
+
+**Secrets for the automatic build and rules publishing.** GitHub keeps these
+privately; set them in the repo under **Settings → Secrets and variables →
+Actions → New repository secret**. Never put their values in the code.
+
+| Secret | What it is | How to create it |
+|---|---|---|
+| `EXPO_TOKEN` | Lets GitHub start builds in the Expo account | expo.dev → **Account settings → Access tokens → Create**. Copy the token (it's only shown once) |
+| `FIREBASE_SERVICE_ACCOUNT` | A key for a Google account that can only publish the security rules | Google Cloud console for the Firebase project → **IAM & Admin → Service accounts → Create service account**, give it the roles **Firebase Rules Admin** and **Firebase Viewer** → open it → **Keys → Add key → Create new key → JSON**. Paste the whole contents of the downloaded file as the secret, then delete the file |
+
+If a key leaks, delete it where you created it and make a new one.
+
+**One-time set-up before the automatic Android build works.** Until this is
+done, the build step is skipped with a warning (the checks and rules publishing
+still work). Do it from the Expo account that will own the app (see "The
+signing key" in section 7):
+
+```bash
+cd mobile
+npx eas-cli login
+npx eas-cli init                                   # links the app; adds its projectId to app.json
+npx eas-cli build -p android --profile preview     # first build: say yes to creating the signing key
+```
+
+Then commit the `app.json` change through a pull request. From then on every
+merge into `main` starts a preview build.
 
 **Running the checks yourself:**
 

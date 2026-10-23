@@ -171,13 +171,16 @@ in streets well beyond the park. Dog beaches span the beach's length.
 
 ## Publishing changes
 
-The rules aren't deployed automatically. After changing `firestore.rules`:
+Once the `FIREBASE_SERVICE_ACCOUNT` secret is set (see HANDOVER.md section 8),
+a change to `firestore.rules` merged into `main` is published automatically,
+after the tests pass (`.github/workflows/deploy.yml`). To publish by hand:
 
 1. Run the tests (below).
 2. Firebase console → **Firestore Database → Rules** → paste the whole file → **Publish**.
 
-The reward prices in `rewardPrice()` must match `CAFES` in
-`mobile/src/screens/RewardClaimScreen.js`; update both together.
+Reward prices aren't in the rules: claims are checked against each venue's
+rewards in `cafes/` (`cafeRewardOk`), so a price changed in the console applies
+straight away.
 
 ## Testing
 
