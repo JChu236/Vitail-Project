@@ -15,6 +15,7 @@ import {
   BREED_SIZE_TO_CLASS,
   SIZE_WEIGHT_CUTOFFS_KG,
   GOAL_STEP_KM,
+  SUMMER_MONTHS,
 } from './walkGoalConfig';
 import breeds from '../data/breeds.json';
 
@@ -107,6 +108,7 @@ export function walkGoalFromTraits({
   ageMonths,
   exerciseLevel,
   isDefault = false,
+  date = new Date(),
 }) {
   const size = BASE_MINUTES_BY_SIZE[sizeClass] ? sizeClass : 'medium';
   const energyLevel = ENERGY_FACTOR[energy] ? energy : 3;
@@ -157,6 +159,9 @@ export function walkGoalFromTraits({
   if (isDefault) {
     notes.push("General suggestion based on your dog's weight and age.");
   }
+  if (isSummer(date)) {
+    notes.push("It's summer: walk early in the morning or in the evening, and shorten walks on hot days.");
+  }
 
   return {
     km,
@@ -172,14 +177,20 @@ export function walkGoalFromTraits({
   };
 }
 
+// Whether `date` is in the Australian summer (SUMMER_MONTHS), by the phone's calendar.
+export function isSummer(date = new Date()) {
+  return SUMMER_MONTHS.includes(date.getMonth() + 1);
+}
+
 // The app-facing entry point: resolves breed data, then runs the formula.
-export function suggestWalkGoal({ breedId, isBrachycephalic, ageMonths, weightKg, exerciseLevel } = {}) {
+// `date` (default today) only decides whether the summer note is added.
+export function suggestWalkGoal({ breedId, isBrachycephalic, ageMonths, weightKg, exerciseLevel, date } = {}) {
   const { sizeClass, energy, brachycephalic, isDefault } = resolveBreedTraits({
     breedId,
     weightKg,
     isBrachycephalic,
   });
-  return walkGoalFromTraits({ sizeClass, energy, brachycephalic, ageMonths, exerciseLevel, isDefault });
+  return walkGoalFromTraits({ sizeClass, energy, brachycephalic, ageMonths, exerciseLevel, isDefault, date });
 }
 
 // Slider bounds. The minimum is a floor of roughly 10 minutes of walking at

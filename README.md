@@ -17,6 +17,7 @@ and claims on Google's servers.
 
 More detail:
 - **Points system:** [mobile/POINTS_RULES.md](mobile/POINTS_RULES.md)
+- **Suggested daily walk goal:** [mobile/WALK_GOAL.md](mobile/WALK_GOAL.md)
 - **Maps, walk tracking and background location:** [mobile/MAP_WALK_SETUP.md](mobile/MAP_WALK_SETUP.md)
 - **Reviewing users, venues and parks:** [firebase/README.md](firebase/README.md)
 - **How the code is written and checked:** [CODING_STANDARDS.md](CODING_STANDARDS.md)
