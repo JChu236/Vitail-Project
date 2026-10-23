@@ -61,7 +61,16 @@ test('calendar grids contain only valid month days with correct weekday position
 });
 
 test('date controls use the in-app calendar and selection edits only the draft until Apply', async () => {
-  const screen = await readFile(new URL('../src/screens/HistoryScreen.js', import.meta.url), 'utf8');
+  // The History feature: the screen, its rows and its filter.
+  const screen = (
+    await Promise.all(
+      [
+        '../src/screens/HistoryScreen.js',
+        '../src/components/history/HistoryRow.js',
+        '../src/components/history/HistoryFilterSheet.js',
+      ].map((path) => readFile(new URL(path, import.meta.url), 'utf8')),
+    )
+  ).join('\n');
   assert.match(screen, /<HistoryCalendar/);
   assert.match(
     screen,

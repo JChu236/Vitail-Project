@@ -91,7 +91,16 @@ test('date and points conditions combine and the filter icon sits in the title r
   const range = compile(input({ from: '01/10/2026', to: '02/10/2026', kind: 'earned', min: 8, max: 16 }));
   assert.equal(matches({ type: 'walk', points: 8, atMs: new Date(2026, 9, 2, 23).getTime() }, range), true);
   assert.equal(matches({ type: 'walk', points: 7, atMs: range.from }, range), false);
-  const screen = await readFile(new URL('../src/screens/HistoryScreen.js', import.meta.url), 'utf8');
+  // The History feature: the screen, its rows and its filter.
+  const screen = (
+    await Promise.all(
+      [
+        '../src/screens/HistoryScreen.js',
+        '../src/components/history/HistoryRow.js',
+        '../src/components/history/HistoryFilterSheet.js',
+      ].map((path) => readFile(new URL(path, import.meta.url), 'utf8')),
+    )
+  ).join('\n');
   assert.match(screen, /filter\(\(entry\) => matchesHistoryRange\(entry, range\)\)/);
   assert.match(screen, /accessibilityLabel="Filter history by date and points"/);
   const titleRow = screen.slice(
