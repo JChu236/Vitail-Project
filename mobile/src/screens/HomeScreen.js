@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
 import { useWalk } from '../context/WalkContext';
 import { useDogProfile } from '../context/DogProfileContext';
 import { useRewards } from '../context/RewardContext';
 import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
-import DailyGoalSlider from '../components/DailyGoalSlider';
 import DogAvatarButton from '../components/DogAvatarButton';
 import { Ionicons } from '@expo/vector-icons';
 import { nameFontSize } from '../services/names';
 import { COLORS } from '../theme/colors';
-import { suggestWalkGoal, suggestWalkGoalRange } from '../services/walkGoal';
+import ProgressBar from '../components/ProgressBar';
+import DailyGoalCard from '../components/home/DailyGoalCard';
+import TodayProgress from '../components/home/TodayProgress';
 
 // Only claim "saved to your account" once Firestore has confirmed the upload.
 const SYNC_MESSAGES = {
@@ -17,20 +17,6 @@ const SYNC_MESSAGES = {
   synced: 'Saved to your account.',
   error: 'Can’t reach the cloud. Walks are saved on this device and will upload automatically.',
 };
-
-function ProgressBar({ value, color = COLORS.primary }) {
-  const percentage = `${Math.min(Math.max(value, 0), 1) * 100}%`;
-
-  return (
-    <View
-      style={styles.progressTrack}
-      accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(Math.min(Math.max(value, 0), 1) * 100) }}
-    >
-      <View style={[styles.progressFill, { width: percentage, backgroundColor: color }]} />
-    </View>
-  );
-}
 
 function greetingSize(name) {
   const fontSize = nameFontSize(name, 28, 10, 18);
@@ -46,15 +32,10 @@ export default function HomeScreen({ navigation }) {
     error,
     streak,
     todayActive,
-    dailyGoalKm: dailyGoal,
-    setDailyGoalKm,
-    goalLocked,
     syncStatus,
     syncNow,
     dailyActivityPoints,
     dailyVerificationPoints,
-    dailyGoalPoints,
-    dailyCheckInPoints,
     dailyStreakBonusPoints,
     streakMessage,
     checkins,
@@ -63,59 +44,7 @@ export default function HomeScreen({ navigation }) {
   const { dog } = useDogProfile();
   const { balance, heldPoints } = useRewards();
 
-  const [editingGoal, setEditingGoal] = useState(false);
-  const [goalDraft, setGoalDraft] = useState(dailyGoal);
-
-  // The dog's traits for the goal suggestion, worked out again only when one changes.
-  const { breedId, isBrachycephalic, ageMonths, weightKg, exerciseLevel } = dog;
-  const goalTraits = useMemo(
-    () => ({
-      breedId,
-      isBrachycephalic: breedId === 'other' ? isBrachycephalic : undefined,
-      ageMonths,
-      weightKg,
-      exerciseLevel,
-    }),
-    [breedId, isBrachycephalic, ageMonths, weightKg, exerciseLevel],
-  );
-  const suggestion = useMemo(() => suggestWalkGoal(goalTraits), [goalTraits]);
-  const goalRange = useMemo(() => suggestWalkGoalRange(goalTraits), [goalTraits]);
-
-  // Tapping the lock (or edit, if it just got locked) explains why it can't change.
-  const [goalLockedNote, setGoalLockedNote] = useState(false);
-  const lockedNoteTimer = useRef(null);
-  function showGoalLockedNote() {
-    setGoalLockedNote(true);
-    clearTimeout(lockedNoteTimer.current);
-    lockedNoteTimer.current = setTimeout(() => setGoalLockedNote(false), 5000);
-  }
-  useEffect(() => () => clearTimeout(lockedNoteTimer.current), []);
-
-  function startEditingGoal() {
-    if (goalLocked) {
-      showGoalLockedNote();
-      return;
-    }
-    setGoalDraft(Math.min(goalRange.max, Math.max(goalRange.min, dailyGoal)));
-    setEditingGoal(true);
-  }
-
-  function cancelEditingGoal() {
-    setEditingGoal(false);
-  }
-
-  function saveGoal() {
-    setDailyGoalKm(goalDraft);
-    setEditingGoal(false);
-  }
-
   const walkingProgress = dailyMeters / 5000;
-  const walkedKm = dailyMeters / 1000;
-  // The goal card stops counting at the goal (Today's Walk shows the full distance).
-  const goalKmShown = Math.min(walkedKm, dailyGoal);
-  const goalProgress = walkedKm / dailyGoal;
-  const distanceRemaining = Math.max(dailyGoal - walkedKm, 0);
-  const goalComplete = todayActive;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -164,94 +93,7 @@ export default function HomeScreen({ navigation }) {
           ) : null}
         </View>
 
-        <View style={styles.sectionCard}>
-          <View style={styles.sectionHeader}>
-            <View style={styles.goalInfo}>
-              <Text style={styles.sectionTitle}>Daily Goal</Text>
-              {!editingGoal ? (
-                <Text style={styles.goalValue}>
-                  {goalKmShown.toFixed(1)} <Text style={styles.goalTotal}>/ {dailyGoal} km</Text>
-                </Text>
-              ) : null}
-            </View>
-            {editingGoal ? (
-              <View style={styles.editActions}>
-                <Pressable
-                  onPress={cancelEditingGoal}
-                  style={({ pressed }) => [styles.ghostBtn, pressed && styles.pressed]}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.ghostBtnText}>Cancel</Text>
-                </Pressable>
-                <Pressable
-                  onPress={saveGoal}
-                  style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.primaryBtnText}>Save</Text>
-                </Pressable>
-              </View>
-            ) : (
-              <View style={styles.goalHeaderActions}>
-                {/* Met today: the goal is locked until tomorrow. */}
-                {goalLocked ? (
-                  <Pressable
-                    onPress={showGoalLockedNote}
-                    style={({ pressed }) => [styles.editPill, styles.lockedPill, pressed && styles.pressed]}
-                    accessibilityRole="button"
-                    accessibilityLabel="Daily goal locked until tomorrow"
-                  >
-                    <Ionicons name="lock-closed" size={14} color={COLORS.successText} />
-                  </Pressable>
-                ) : (
-                  <Pressable
-                    onPress={startEditingGoal}
-                    style={({ pressed }) => [styles.editPill, pressed && styles.pressed]}
-                    accessibilityRole="button"
-                    accessibilityLabel="Edit daily goal"
-                  >
-                    <Ionicons name="pencil" size={15} color={COLORS.primary} />
-                  </Pressable>
-                )}
-                <View style={[styles.goalBadge, goalComplete && styles.goalBadgeComplete]}>
-                  {goalComplete ? <Ionicons name="checkmark" size={14} color={COLORS.successText} /> : null}
-                  <Text style={[styles.goalBadgeText, goalComplete && styles.goalBadgeTextComplete]}>
-                    {goalComplete ? 'Complete' : `${Math.round(distanceRemaining * 1000)} m to go`}
-                  </Text>
-                </View>
-              </View>
-            )}
-          </View>
-          {editingGoal ? (
-            <View style={styles.goalSliderWrap}>
-              <DailyGoalSlider
-                minKm={goalRange.min}
-                maxKm={goalRange.max}
-                suggestedKm={suggestion.km}
-                valueKm={goalDraft}
-                onChange={setGoalDraft}
-                step={0.125}
-              />
-            </View>
-          ) : (
-            <>
-              <ProgressBar value={goalProgress} color={goalComplete ? COLORS.success : COLORS.primary} />
-              <Text style={styles.helperText}>
-                {goalLocked
-                  ? 'Goal met: +20 pts. You can change your goal again tomorrow.'
-                  : 'Hit your goal for +20 pts'}
-              </Text>
-              {goalLockedNote ? (
-                <View style={styles.lockedNote} accessibilityRole="alert" accessibilityLiveRegion="polite">
-                  <Ionicons name="lock-closed" size={16} color={COLORS.secondary} />
-                  <Text style={styles.lockedNoteText}>
-                    You've hit today's goal, so it's locked for the rest of the day. You can change it again tomorrow.
-                  </Text>
-                </View>
-              ) : null}
-            </>
-          )}
-        </View>
+        <DailyGoalCard />
 
         {/* Lights up once today's goal is met. */}
         <View style={[styles.streakCard, todayActive && styles.streakCardHit]}>
@@ -326,54 +168,7 @@ export default function HomeScreen({ navigation }) {
           <Ionicons name="chevron-forward" size={18} color={COLORS.muted} />
         </Pressable>
 
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Today's Progress</Text>
-          <Text style={styles.helperText}>Daily Activity: {dailyActivityPoints} / 72 pts</Text>
-          {dailyVerificationPoints > 0 ? (
-            <Text style={styles.helperText}>Verification rewards: +{dailyVerificationPoints} pts (separate)</Text>
-          ) : null}
-          {dailyStreakBonusPoints > 0 ? (
-            <Text style={styles.helperText}>Streak bonus: +{dailyStreakBonusPoints} pts (separate)</Text>
-          ) : null}
-          <View style={styles.activityRow}>
-            <View style={[styles.activityIcon, styles.activityIconPrimary]}>
-              <Ionicons name="paw" size={20} color={COLORS.primary} />
-            </View>
-            <View style={styles.activityCopy}>
-              <Text style={styles.activityTitle}>Walking</Text>
-              <Text style={styles.activityCaption}>{Math.floor(dailyMeters).toLocaleString()} m recorded</Text>
-            </View>
-            <Text style={styles.activityPoints}>{dailyPoints} / 40 pts</Text>
-          </View>
-          <View style={styles.divider} />
-          <View style={styles.activityRow}>
-            <View style={[styles.activityIcon, styles.activityIconPrimary]}>
-              <Ionicons name="flag" size={20} color={COLORS.primary} />
-            </View>
-            <View style={styles.activityCopy}>
-              <Text style={styles.activityTitle}>Daily Goal</Text>
-              <Text style={styles.activityCaption}>
-                {goalComplete
-                  ? 'Goal complete'
-                  : `${walkedKm.toFixed(2)} / ${Number(dailyGoal.toFixed(2))} km · +20 pts when done`}
-              </Text>
-            </View>
-            <Text style={[styles.activityPoints, !dailyGoalPoints && styles.activityPending]}>
-              {dailyGoalPoints ? '+20 pts' : `${Math.min(100, Math.round(goalProgress * 100))}%`}
-            </Text>
-          </View>
-          <View style={styles.divider} />
-          <View style={styles.activityRow}>
-            <View style={[styles.activityIcon, styles.activityIconSecondary]}>
-              <Ionicons name="location" size={20} color={COLORS.secondary} />
-            </View>
-            <View style={styles.activityCopy}>
-              <Text style={styles.activityTitle}>Venue Check-in</Text>
-              <Text style={styles.activityCaption}>Verified geofence · once per day</Text>
-            </View>
-            <Text style={styles.activityPoints}>{dailyCheckInPoints} / 12 pts</Text>
-          </View>
-        </View>
+        <TodayProgress />
       </ScrollView>
     </SafeAreaView>
   );
@@ -402,8 +197,6 @@ const styles = StyleSheet.create({
   distanceRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 3, marginBottom: 12 },
   distance: { color: COLORS.ink, fontSize: 48, fontWeight: '800', letterSpacing: -1.5 },
   distanceUnit: { color: COLORS.muted, fontSize: 21, fontWeight: '700' },
-  progressTrack: { height: 10, borderRadius: 10, backgroundColor: COLORS.track, overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 10 },
   progressMeta: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
   walkMeta: { flex: 1, color: COLORS.muted, fontSize: 13 },
   pointsPill: { backgroundColor: COLORS.primarySoft, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
@@ -425,51 +218,6 @@ const styles = StyleSheet.create({
   startButtonPressed: { opacity: 0.86, transform: [{ scale: 0.99 }] },
   startIcon: { marginRight: 9 },
   startButtonText: { color: COLORS.white, fontSize: 18, fontWeight: '800' },
-  sectionCard: { backgroundColor: COLORS.card, borderRadius: 22, padding: 19 },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 13 },
-  sectionTitle: { color: COLORS.ink, fontSize: 18, fontWeight: '800' },
-  goalInfo: { flex: 1 },
-  goalValue: { color: COLORS.ink, fontSize: 24, fontWeight: '800', marginTop: 3 },
-  goalTotal: { color: COLORS.muted, fontSize: 15, fontWeight: '600' },
-  goalHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  goalBadge: {
-    backgroundColor: COLORS.primarySoft,
-    borderRadius: 16,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  goalBadgeComplete: { backgroundColor: COLORS.successSoft },
-  goalBadgeText: { color: COLORS.primary, fontSize: 12, fontWeight: '800' },
-  goalBadgeTextComplete: { color: COLORS.successText },
-  goalSliderWrap: { marginTop: 4, marginBottom: 2 },
-  editPill: {
-    backgroundColor: COLORS.primarySoft,
-    borderRadius: 16,
-    width: 32,
-    height: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  lockedPill: { backgroundColor: COLORS.successSoft },
-  lockedNote: {
-    flexDirection: 'row',
-    gap: 8,
-    alignItems: 'flex-start',
-    marginTop: 10,
-    backgroundColor: COLORS.secondarySoft,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  lockedNoteText: { flex: 1, color: COLORS.ink, fontSize: 13, lineHeight: 18 },
-  editActions: { flexDirection: 'row', gap: 8 },
-  ghostBtn: { borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7, backgroundColor: COLORS.sand },
-  ghostBtnText: { color: COLORS.muted, fontSize: 13, fontWeight: '800' },
-  primaryBtn: { borderRadius: 16, paddingHorizontal: 15, paddingVertical: 7, backgroundColor: COLORS.primary },
-  primaryBtnText: { color: COLORS.white, fontSize: 13, fontWeight: '800' },
   pressed: { opacity: 0.75 },
   helperText: { color: COLORS.muted, fontSize: 12, marginTop: 9 },
   pointsCard: {
@@ -506,7 +254,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
   },
   redeemText: { color: COLORS.primary, fontSize: 15, fontWeight: '800' },
-  activityRow: { flexDirection: 'row', alignItems: 'center', marginTop: 15 },
   activityIcon: {
     width: 40,
     height: 40,
@@ -516,13 +263,9 @@ const styles = StyleSheet.create({
     marginRight: 11,
   },
   activityIconPrimary: { backgroundColor: COLORS.primarySoft },
-  activityIconSecondary: { backgroundColor: COLORS.secondarySoft },
   activityCopy: { flex: 1 },
   activityTitle: { color: COLORS.ink, fontSize: 15, fontWeight: '700' },
   activityCaption: { color: COLORS.muted, fontSize: 12, marginTop: 2 },
-  activityPoints: { color: COLORS.secondary, fontSize: 13, fontWeight: '800' },
-  activityPending: { color: COLORS.primary },
-  divider: { height: 1, backgroundColor: COLORS.divider, marginTop: 15, marginLeft: 51 },
   streakCard: {
     borderRadius: 26,
     backgroundColor: COLORS.card,
