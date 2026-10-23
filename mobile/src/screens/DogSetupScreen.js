@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -13,7 +12,6 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useDogProfile } from '../context/DogProfileContext';
 import { useAuth } from '../context/AuthContext';
@@ -26,6 +24,9 @@ import { ageInMonths, birthdayError } from '../services/dogAge';
 import { formatMicrochip, normalizeMicrochip, validMicrochip } from '../services/microchip';
 import { toIsoDate } from '../services/historyCalendar';
 import { MAX_DOG_NAME } from '../services/names';
+import { cleanNameInput, cleanDecimalInput } from '../services/dogForm';
+import { pickSquarePhoto } from '../services/photoPicker';
+import FormField from '../components/FormField';
 import { COLORS } from '../theme/colors';
 
 
@@ -40,18 +41,6 @@ const EMPTY_FORM = {
   microchip: '', // optional, 15 digits
   exerciseLevel: 'moderate',
 };
-
-// Letters, spaces, apostrophes and hyphens only — no digits or other symbols.
-function sanitizeAlpha(text) {
-  return text.replace(/[^a-zA-Z\s'-]/g, '');
-}
-// Digits with at most one decimal point.
-function sanitizeDecimal(text) {
-  const cleaned = text.replace(/[^0-9.]/g, '');
-  const firstDot = cleaned.indexOf('.');
-  if (firstDot === -1) return cleaned;
-  return cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
-}
 
 function validate(form) {
   const errors = {};
@@ -87,23 +76,8 @@ export default function DogSetupScreen() {
   }
 
   async function changePhoto() {
-    try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert('Permission needed', 'Allow photo access to set a picture for your dog.');
-        return;
-      }
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
-      });
-      if (result.canceled) return;
-      setPhotoUri(result.assets[0].uri);
-    } catch (err) {
-      Alert.alert('Could not open photos', 'Something went wrong picking an image.');
-    }
+    const uri = await pickSquarePhoto('set a picture for your dog');
+    if (uri) setPhotoUri(uri);
   }
 
   function removePhoto() {
@@ -228,19 +202,19 @@ export default function DogSetupScreen() {
                   </View>
                 ) : null}
 
-                <Field label="Name" error={errors.name}>
+                <FormField label="Name" error={errors.name}>
                   <TextInput
                     style={[styles.input, errors.name && styles.inputError]}
                     value={form.name}
-                    onChangeText={(v) => setField('name', sanitizeAlpha(v))}
+                    onChangeText={(v) => setField('name', cleanNameInput(v))}
                     placeholder="Dog's name"
                   maxLength={MAX_DOG_NAME}
                     placeholderTextColor={COLORS.muted}
                     autoCapitalize="words"
                   />
-                </Field>
+                </FormField>
 
-                <Field label="Breed" error={errors.breedId}>
+                <FormField label="Breed" error={errors.breedId}>
                   <Pressable
                     style={[styles.input, errors.breedId && styles.inputError]}
                     onPress={() => setPickerVisible(true)}
@@ -250,29 +224,29 @@ export default function DogSetupScreen() {
                       {breedFieldLabel}
                     </Text>
                   </Pressable>
-                </Field>
+                </FormField>
 
-                <Field label="Birthday" error={errors.birthday}>
+                <FormField label="Birthday" error={errors.birthday}>
                   <BirthdayField
                     value={form.birthday}
                     onChange={(v) => setField('birthday', v)}
                     inputStyle={styles.input}
                     error={!!errors.birthday}
                   />
-                </Field>
+                </FormField>
 
-                <Field label="Weight (kg)" error={errors.weightKg}>
+                <FormField label="Weight (kg)" error={errors.weightKg}>
                   <TextInput
                     style={[styles.input, errors.weightKg && styles.inputError]}
                     value={form.weightKg}
-                    onChangeText={(v) => setField('weightKg', sanitizeDecimal(v))}
+                    onChangeText={(v) => setField('weightKg', cleanDecimalInput(v))}
                     keyboardType="decimal-pad"
                     placeholder="e.g. 18.5"
                     placeholderTextColor={COLORS.muted}
                   />
-                </Field>
+                </FormField>
 
-                <Field label="Microchip ID (optional)" error={errors.microchip}>
+                <FormField label="Microchip ID (optional)" error={errors.microchip}>
                   <TextInput
                     style={[styles.input, errors.microchip && styles.inputError]}
                     value={formatMicrochip(form.microchip)}
@@ -285,7 +259,7 @@ export default function DogSetupScreen() {
                   <Text style={styles.fieldHint}>
                     Needed to claim rewards. It's on your dog's registration papers or from your vet. You can add it later in Dog Profile.
                   </Text>
-                </Field>
+                </FormField>
 
                 <Pressable
                   style={({ pressed }) => [styles.submitButton, pressed && styles.submitButtonPressed]}
@@ -385,15 +359,6 @@ export default function DogSetupScreen() {
   );
 }
 
-function Field({ label, error, children }) {
-  return (
-    <View style={styles.field}>
-      <Text style={[styles.fieldLabel, error && styles.fieldLabelError]}>{label}</Text>
-      {children}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: COLORS.parchment },
   scrollContent: { flexGrow: 1, justifyContent: 'center', padding: 24 },
@@ -444,9 +409,6 @@ const styles = StyleSheet.create({
   },
   errorBannerText: { color: COLORS.copper, fontSize: 13, fontWeight: '700' },
 
-  field: { gap: 6 },
-  fieldLabel: { color: COLORS.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase' },
-  fieldLabelError: { color: COLORS.copper },
   input: {
     backgroundColor: COLORS.parchment,
     borderRadius: 14,
