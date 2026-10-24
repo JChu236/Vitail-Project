@@ -2,6 +2,7 @@
   "expo": {
     "name": "Vitail",
     "slug": "vitail",
+    "owner": "jchu236s-team",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -42,6 +43,11 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/brand/adaptive-icon.png",
         "backgroundColor": "#F0EEE9"
+      }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "a7c61698-245d-44d7-be51-db028d7e1733"
       }
     }
   }
