@@ -12,7 +12,7 @@ or a business account she controls. Step-by-step instructions are in the
 | Account | What it holds | Current owner |
 |---|---|---|
 | **GitHub** repository `IT-project-team1/project` | All the code, documentation, history and the automatic checks and builds | The student team's GitHub organisation |
-| **Firebase** project `vitail-5ca42` | User accounts, the database (Melbourne), the security rules | TODO: the team member's Google account that created it |
+| **Firebase** project `vitail-5ca42` | User accounts, the database (Melbourne), the security rules | Jeremy Chu (Product Owner). At handover he adds the client as Owner, then removes himself and the team |
 | **Expo** organisation `jchu236s-team`, project `vitail` | App builds (APKs) and the **Android signing key** | Jeremy Chu |
 | **Google Play** developer account | The store listing (if the app goes on Google Play) | Not created yet |
 

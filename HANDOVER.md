@@ -254,7 +254,7 @@ whether it's **Required before launch** or **Recommended**, why, and how.
 - [ ] h. Weather service terms checked for commercial use (**Required** if Vitail is a commercial service)
 - [ ] i. Latest `firestore.rules` published (**Required**; automatic once item d's GitHub set-up is in place)
 - [ ] j. App name, icon and colours checked (**Recommended**)
-- [ ] k. Test accounts created during development deleted (**Recommended**)
+- [x] k. Test accounts created during development deleted (**Done**: none left)
 
 ### a. Business details (Required before launch)
 
@@ -319,9 +319,9 @@ updates. The signing key matters most: Google Play only accepts updates signed w
 same key, so losing access to the Expo organisation means you can't update the app.
 
 **Firebase project (`vitail-5ca42`):**
-1. The current owner opens Firebase console -> ⚙️ **Project settings** -> **Users and permissions** -> **Add member**, enters your Google account and chooses **Owner**.
+1. The current owner, Jeremy Chu (Product Owner), opens Firebase console -> ⚙️ **Project settings** -> **Users and permissions** -> **Add member**, enters your Google account and chooses **Owner**.
 2. Accept the email invitation.
-3. Remove the previous owners from the same page, and delete any old service account keys (section 3).
+3. Jeremy then removes himself and the rest of the development team from the same page. Check that only your own accounts are left, and delete any old service account keys (section 3).
 
 **Expo organisation (`jchu236s-team`, holds the app and its signing key):**
 1. The current owner invites your Expo account to the organisation as **Owner** (expo.dev -> the organisation -> **Members**).
@@ -343,7 +343,7 @@ See Expo's [account types](https://docs.expo.dev/accounts/account-types/).
 them, users can't claim rewards or get those points.
 
 1. Decide who reviews, and how often (for example daily).
-2. Give each reviewer access with the lowest role that works. They need to read and edit Firestore data, nothing else. In the Google Cloud console for the project -> **IAM & Admin** -> **IAM** -> **Grant access**, add their Google account with the roles **Cloud Datastore User** (read and edit the database) and **Firebase Viewer** (open the Firebase console). TODO: test these two roles with the first reviewer; if they can't edit, use **Editor** (broader) in Firebase console -> Users and permissions. See Firebase's [roles](https://firebase.google.com/docs/projects/iam/roles-predefined-product).
+2. Give each reviewer the **Editor** role: Firebase console -> ⚙️ **Project settings** -> **Users and permissions** -> **Add member**, enter their Google account, choose **Editor**. It's the simplest role that lets them open the console and edit the database. Editor can change most of the project (not billing or people), so give it only to people you trust, and remove them when they leave. A narrower custom role (only reading and editing the database) can be set up later in the Google Cloud console; see Firebase's [roles](https://firebase.google.com/docs/projects/iam/roles-predefined-product).
 3. Give them the [admin manual, f and g](docs/handover/admin-manual.md#f-microchip-ids).
 
 ### f. Google Play (Required if you publish on Google Play)
@@ -397,8 +397,8 @@ Check `mobile/app.json` (`name`, and `android.package`, which can't change after
 first Google Play upload), `mobile/assets/brand/` and `mobile/src/theme/colors.js`
 (section 2). Changes need a developer and a new build.
 
-### k. Remove test accounts (Recommended)
+### k. Remove test accounts (Done)
 
-Firebase console -> **Authentication** -> **Users**: delete accounts created during
-development and testing (ask the development team which ones). Deleting there removes the
-login; their data under `users` in Firestore should be deleted too.
+The development team's test accounts have already been deleted, so there are no test
+accounts left to delete. If you create test accounts yourself later, delete them in the
+app (Settings -> Delete account), which removes the login and all of its data.
