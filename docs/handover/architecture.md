@@ -99,14 +99,40 @@ servers. How the code is written and checked: [CODING_STANDARDS.md](../../CODING
 | App name, icon, Android package | `mobile/app.json`, `mobile/assets/brand/` |
 | Build and deploy automation | `.github/workflows/`, `mobile/eas.json` ([operations](operations.md)) |
 
+## Architecture goals and constraints
+
+| Goal or constraint | How the architecture meets it |
+|---|---|
+| Background GPS tracking and geofencing | Expo background location task (tasks) keeps tracking with the screen off; check-in services measure time inside each place's area |
+| Fair points that can't be faked | Firestore Security Rules re-check every write on Google's servers: points, daily caps, check-in times and claims |
+| Australian data hosting | Cloud Firestore runs in Firebase's Melbourne region |
+| Low cost | Firebase free plan, free OpenFreeMap tiles and Open-Meteo weather, and no server to run |
+| Android only | Built with Expo/EAS for Android; iOS is out of scope |
+| Works offline | Walks are saved on the phone first and synced to Firestore when back online |
+| Maintainable handover | Coding standard, 168 unit tests, 50 rules tests and CI checks on every pull request |
+| Privacy | Security Rules let each user read and write only their own data; login required |
+
+Open-Meteo's free service is for non-commercial use; see the
+[Before launch checklist, item h](../../HANDOVER.md#before-launch-checklist).
+
 ## Diagrams
 
-The diagrams are in [`docs/handover/diagrams/`](diagrams/):
+The diagrams are in [`docs/handover/diagrams/`](diagrams/). Number 3 is the
+[architecture goals and constraints](#architecture-goals-and-constraints) table above.
 
 1. [Package diagram](diagrams/1_package_diagram.png)
 2. [System diagram](diagrams/2_system_diagram.png)
-3. [Deployment diagram](diagrams/4_deployment_diagram.png)
-4. [Use case diagram](diagrams/5_use_case_diagram.png)
-5. [Domain class diagram](diagrams/6_domain_class_diagram.pdf)
+3. [Architecture goals and constraints](#architecture-goals-and-constraints) (table)
+4. [Deployment diagram](diagrams/4_deployment_diagram.png)
+5. [Use case diagram](diagrams/5_use_case_diagram.png)
+6. [Domain class diagram](diagrams/6_domain_class_diagram.pdf) (PDF)
 
-The database diagram is in [database.md](database.md#diagram).
+The database diagram is drawn by GitHub in [database.md](database.md#diagram).
+
+![Package diagram](diagrams/1_package_diagram.png)
+
+![System diagram](diagrams/2_system_diagram.png)
+
+![Deployment diagram](diagrams/4_deployment_diagram.png)
+
+![Use case diagram](diagrams/5_use_case_diagram.png)
