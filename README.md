@@ -19,6 +19,7 @@ council registration earn bonus points once your team has checked them.
 - [Before launch checklist](HANDOVER.md#before-launch-checklist)
 - [Admin manual: venues, rewards, microchips, check-ins](docs/handover/admin-manual.md)
 - [User manual (PDF)](docs/handover/user-manual.pdf)
+- [Walkthrough video (MP4, on the v1.0.0 release)](https://github.com/IT-project-team1/project/releases/download/v1.0.0/vitail_walkthrough.mp4)
 - [Release 1.0.0 on GitHub](https://github.com/IT-project-team1/project/releases/tag/v1.0.0)
 - [Changelog](CHANGELOG.md)
 
@@ -46,7 +47,7 @@ council registration earn bonus points once your team has checked them.
 
 ## How to get the latest app (APK)
 
-Every change merged into `main` builds a new APK automatically.
+Every app change merged into `main` builds a new APK automatically.
 
 1. Log in to <https://expo.dev> with an account in the **jchu236s-team** organisation (ownership of this organisation is part of the handover).
 2. Open the project **vitail -> Builds**.

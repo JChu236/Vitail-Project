@@ -195,7 +195,7 @@ How the code is organised, named and checked is in
 - **`main` is the released app:** make each change on its own branch and merge it through a pull request once the checks pass.
 - **Checks on GitHub:** every pull request automatically runs the app's lint, formatting and unit tests, and the Firestore rules tests (`.github/workflows/checks.yml`).
 - **After merging into `main`** (`.github/workflows/deploy.yml`): the same checks run again, then
-  - **an Android preview build** (an APK for testers) is started on EAS. It doesn't wait for the build; the download link appears on expo.dev under the project's builds. Builds only run on merges because EAS's free plan has a monthly build limit;
+  - **an Android preview build** (an APK for testers) is started on EAS, but only when app files in `mobile/` changed (documentation-only merges are skipped). It doesn't wait for the build; the download link appears on expo.dev under the project's builds. Builds only run on merges because EAS's free plan has a monthly build limit;
   - **the security rules are published to Firebase**, but only if `firebase/firestore.rules` changed and the rules tests passed.
 
 **Secrets for the automatic build and rules publishing.** GitHub keeps these

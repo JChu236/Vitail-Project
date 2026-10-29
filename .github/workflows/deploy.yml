@@ -1,7 +1,7 @@
 # Runs on every merge to main: the same checks as checks.yml, then
 # - starts an EAS Android preview build (an APK for testers), without waiting
-#   for it to finish (EAS's free plan has a monthly build limit, so builds only
-#   run on merges, not on every pull request);
+#   for it to finish, only when app files in mobile/ changed (EAS's free plan
+#   has a monthly build limit, so documentation-only merges don't use a build);
 # - deploys the Firestore security rules, only when firebase/firestore.rules
 #   changed and the rules tests passed.
 # Needs the EXPO_TOKEN and FIREBASE_SERVICE_ACCOUNT secrets. See HANDOVER.md
@@ -60,18 +60,26 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       rules: ${{ steps.filter.outputs.rules }}
+      app: ${{ steps.filter.outputs.app }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
         id: filter
         with:
+          # A file counts only if it matches every pattern in its group, so `app`
+          # is any file in mobile/ except Markdown docs.
+          predicate-quantifier: every
           filters: |
             rules:
               - 'firebase/firestore.rules'
+            app:
+              - 'mobile/**'
+              - '!mobile/**/*.md'
 
   android-build:
     name: Android preview build (EAS)
-    needs: [mobile, firestore-rules]
+    needs: [mobile, firestore-rules, changes]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:

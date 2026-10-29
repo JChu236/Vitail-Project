@@ -8,11 +8,17 @@ real date. PR numbers link to the merged pull requests on GitHub.
 ## Release 1.0.0 (handover), 24 October 2026
 
 The first complete version, built by EAS from `main` and tested on an Android 15
-emulator. See the [v1.0.0 release](https://github.com/IT-project-team1/project/releases/tag/v1.0.0).
+emulator. The release has the APK (`Vitail-1.0.0.apk`) and a walkthrough video
+(`vitail_walkthrough.mp4`) attached. See the [v1.0.0 release](https://github.com/IT-project-team1/project/releases/tag/v1.0.0).
 
 ## Sprint 3 (7-25 October 2026)
 
 **Build, release and documentation**
+- Chore: APK builds run only when app files change, not on documentation merges - NFR-30 - this pull request (30 Oct)
+- Docs: user manual (PDF) added - PR #61 (30 Oct)
+- Docs: Firebase owner, test accounts and reviewer role filled in - PR #60 (30 Oct)
+- Docs: architecture diagrams and goals and constraints table - PR #59 (30 Oct)
+- Docs: handover documentation (README, admin manual, database, architecture, algorithms, operations, traceability, changelog, licences) - NFR-27 - PR #58 (30 Oct)
 - Feature: app linked to EAS, so every merge builds an APK - NFR-30 - PR #57 (24 Oct)
 - Feature: continuous delivery (automatic APK build, security rules published on merge) - NFR-29, NFR-30 - PR #56 (24 Oct)
 - Bugfix: Privacy Policy states where data is stored; heat warning label "30°C or more" - NFR-11, NFR-12, US 34 - PR #55 (24 Oct)
