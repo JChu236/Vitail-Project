@@ -72,15 +72,15 @@ Firebase's free plan (Spark) has no charges to pause.
 | Workflow | When it runs | What it does |
 |---|---|---|
 | `.github/workflows/checks.yml` | Every pull request, and every change to `main` | App lint, formatting check, 168 unit tests; 50 security-rules tests |
-| `.github/workflows/deploy.yml` | Every merge into `main` | The same checks, then: **starts an Android preview build (APK)** on EAS; and **publishes the security rules** if `firebase/firestore.rules` changed |
+| `.github/workflows/deploy.yml` | Every merge into `main` | The same checks, then: **starts an Android preview build (APK)** on EAS if app files in `mobile/` changed; and **publishes the security rules** if `firebase/firestore.rules` changed |
 
 See them in the repository's **Actions** tab. A green tick means it passed.
 
 ### Getting a new APK
 
-1. Merge a pull request into `main`. `deploy.yml` starts a build automatically.
+1. Merge a pull request that changes the app (files in `mobile/`) into `main`. `deploy.yml` starts a build automatically. Merges that only change documentation don't start a build.
 2. About 15 minutes later, the APK is on **expo.dev -> organisation jchu236s-team -> project vitail -> Builds**. Open the newest build and use **Install** or the download link.
-3. EAS's free plan has a monthly build limit, which is why builds only run on merges, not on every pull request.
+3. EAS's free plan has a monthly build limit, which is why builds only run on merges that change the app, not on every pull request.
 
 To build by hand **(developer)**, from `mobile/`:
 
