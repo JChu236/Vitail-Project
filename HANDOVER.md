@@ -4,6 +4,12 @@ This guide is for whoever takes over Vitail. It explains what to change to make
 the app yours and how to run it day to day. You don't need to be a developer
 for most of it. Steps that need a developer are marked **(developer)**.
 
+**More detailed guides** (in `docs/handover/`):
+- [Admin manual](docs/handover/admin-manual.md): step by step for venues, rewards, dog parks, microchips, vet and council check-ins, legal text and support details.
+- [Operations](docs/handover/operations.md): accounts to take over, running, deploying, pausing and rolling back.
+- [Database](docs/handover/database.md), [architecture](docs/handover/architecture.md), [key algorithms](docs/handover/algorithms.md) and [traceability](docs/handover/traceability.md) (developer).
+- [Before launch checklist](#before-launch-checklist), at the end of this guide.
+
 ## 1. What Vitail does
 
 Dog owners track walks and earn points:
@@ -42,7 +48,7 @@ These feed the Terms and Conditions, Privacy Policy, Help & FAQ and Settings.
 **Terms and Privacy Policy:** the text is in `mobile/src/data/legal.js`.
 - **Legal review:** have both documents reviewed by someone with legal training before launch. They're a starting point written for the Privacy Act 1988 and the Australian Consumer Law, not legal advice.
 - **Website copies:** after changing anything, run `node scripts/export-legal.mjs` from `mobile/` **(developer)** to update `docs/legal/`. Put those pages on your website; the app stores need a privacy policy link.
-- **Asking users to agree again:** if a change needs existing users to agree again, increase `LEGAL_VERSION` in `legal.js`. Each account records the version it agreed to.
+- **Asking users to agree again:** each account records the version it agreed to (`LEGAL_VERSION` in `legal.js`), but the app doesn't yet ask existing users to agree to a new version. If a change needs that, a developer has to add the step ([admin manual, h](docs/handover/admin-manual.md#h-terms-and-conditions)).
 
 **Help & FAQ** text is in `mobile/src/data/help.js`. The numbers in it (points,
 stay times, distances) come from the app's real rules, so they stay correct.
@@ -198,15 +204,19 @@ Actions → New repository secret**. Never put their values in the code.
 
 | Secret | What it is | How to create it |
 |---|---|---|
-| `EXPO_TOKEN` | Lets GitHub start builds in the Expo account | expo.dev → **Account settings → Access tokens → Create**. Copy the token (it's only shown once) |
+| `EXPO_TOKEN` | Lets GitHub start builds in the Expo organisation | Currently a **robot** in the `jchu236s-team` organisation: expo.dev → the organisation → settings → **Robots** (or **Access tokens**) → create a token with the **Developer** role. Copy the token (it's only shown once) |
 | `FIREBASE_SERVICE_ACCOUNT` | A key for a Google account that can only publish the security rules | Google Cloud console for the Firebase project → **IAM & Admin → Service accounts → Create service account**, give it the roles **Firebase Rules Admin** and **Firebase Viewer** → open it → **Keys → Add key → Create new key → JSON**. Paste the whole contents of the downloaded file as the secret, then delete the file |
 
 If a key leaks, delete it where you created it and make a new one.
 
-**One-time set-up before the automatic Android build works.** Until this is
-done, the build step is skipped with a warning (the checks and rules publishing
-still work). Do it from the Expo account that will own the app (see "The
-signing key" in section 7):
+**One-time set-up before the automatic Android build works.** This was done on
+24 October 2026: the app is linked to the Expo project `jchu236s-team/vitail`
+(`owner` and `extra.eas.projectId` in `mobile/app.json`), and the signing key was
+created there. Only repeat it if the app moves to a different Expo account
+(which creates a new signing key, so do it before any Google Play upload).
+Until it's done, the build step is skipped with a warning (the checks and rules
+publishing still work). Do it from the Expo account that will own the app (see
+"The signing key" in section 7):
 
 ```bash
 cd mobile
@@ -229,14 +239,166 @@ Run both after any change to points, rules, venues data or legal text.
 
 ## Before launch checklist
 
-- [ ] `mobile/src/config/client.js` has your business name, contact email and website
-- [ ] Terms and Privacy Policy reviewed; `docs/legal/` regenerated and on your website
-- [ ] Firebase project ownership transferred (or your own project connected)
-- [ ] Latest `firestore.rules` published
-- [ ] Real partner venues and rewards added; "(Mock Data)" venues removed
-- [ ] Someone on your team ready to review microchips and vet/council check-ins
-- [ ] App name, icon and colours checked in `app.json`, `assets/brand/` and `theme/colors.js`
-- [ ] Expo account owned by the business; first production build run from it (it holds the signing key)
-- [ ] Google Play listing: privacy policy link, background location declaration and video, data safety form, content rating
-- [ ] Closed test done if the Play account needs it (12 testers, 14 days)
-- [ ] Release build tested on a couple of real Android phones
+For you (the business) to work through before Vitail goes to the public. Each item says
+whether it's **Required before launch** or **Recommended**, why, and how.
+
+**Summary**
+
+- [ ] a. Business details in `mobile/src/config/client.js` (**Required**)
+- [ ] b. Terms and Privacy Policy reviewed by someone with legal training; website copies updated and online (**Required**)
+- [ ] c. Real partner venues and rewards added; "(Mock Data)" venues removed (**Required**)
+- [ ] d. Ownership of the Firebase project, the Expo organisation (signing key) and the GitHub repository taken over (**Required**)
+- [ ] e. Reviewers chosen for microchips and vet/council check-ins, with console access (**Required**)
+- [ ] f. Google Play listing, if you publish on Google Play (**Required for Google Play**)
+- [ ] g. Release tested on a couple of real Android phones (**Required**)
+- [ ] h. Weather service terms checked for commercial use (**Required** if Vitail is a commercial service)
+- [ ] i. Latest `firestore.rules` published (**Required**; automatic once item d's GitHub set-up is in place)
+- [ ] j. App name, icon and colours checked (**Recommended**)
+- [ ] k. Test accounts created during development deleted (**Recommended**)
+
+### a. Business details (Required before launch)
+
+**Why:** these appear in the app. The contact email currently shows the placeholder
+**`[contact email]`**, which users will see.
+
+| Setting in `mobile/src/config/client.js` | Currently | Where it appears |
+|---|---|---|
+| `contactEmail` | `[contact email]` | Help & FAQ ("Still need help? Email us at ..."), Terms and Conditions, Privacy Policy (how to contact you, ask for data, complain) |
+| `businessName` | `Vitail` | Terms and Privacy Policy, as "we". Use your registered legal name, e.g. `Vitail Pty Ltd` |
+| `website` | `https://vitail.online/` | Settings -> About Vitail |
+| `governingState` | `Victoria` | Terms: which state's laws apply |
+| `legalUpdated` | `24 October 2026` | "Last updated" on the Terms and Privacy Policy |
+
+**How to change them on the GitHub website (no developer needed):**
+1. Log in to github.com and open the Vitail repository.
+2. Click `mobile` -> `src` -> `config` -> `client.js`.
+3. Click the **pencil** icon ("Edit this file"), top right of the file.
+4. Change **only the text between the quote marks**. For example, change
+   `contactEmail: '[contact email]',` to `contactEmail: 'hello@vitail.online',`.
+   Don't touch the field name before the colon, the quote marks, the comma at the end, or the lines starting with `//`.
+5. Click **Commit changes...**. Choose **Create a new branch for this commit and start a pull request**, then **Propose changes**, then **Create pull request**.
+6. Wait a few minutes until the pull request shows a **green tick** (the automatic checks passed). A red cross means something was typed wrongly (often a missing quote mark); click **Details** or ask a developer.
+7. Click **Merge pull request**, then **Confirm merge**.
+8. The `deploy.yml` workflow then builds a new APK automatically. About 15 minutes later it's on expo.dev -> jchu236s-team -> vitail -> **Builds** ([operations](docs/handover/operations.md#getting-a-new-apk)).
+
+**For a developer:** edit `mobile/src/config/client.js` on a branch, run
+`npm run lint && npm run format:check && npm test` in `mobile/`, open a pull request and merge it.
+
+**Then update the website copies of the legal documents (developer):** in `mobile/`, run
+`node scripts/export-legal.mjs`. It rewrites `docs/legal/TERMS.md` and
+`docs/legal/PRIVACY_POLICY.md` with the new details; commit them through a pull request
+and put the pages on your website. Do this every time the details or the legal text change.
+
+**Check it worked:** install the new APK and open **Settings -> Help & FAQ** (scroll to
+"Still need help?"), **Settings -> Terms and conditions** and **Settings -> Privacy policy**
+(look for your email and business name), and **Settings -> About Vitail** (opens your website).
+
+### b. Legal review (Required before launch)
+
+**Why:** the Terms and Privacy Policy are a starting point written for the Privacy Act
+1988 and the Australian Consumer Law, not legal advice. Google Play also needs a privacy
+policy link.
+
+1. Send `docs/legal/TERMS.md` and `docs/legal/PRIVACY_POLICY.md` to someone with legal training.
+2. Make their changes as in [admin manual h and i](docs/handover/admin-manual.md#h-terms-and-conditions).
+3. Update the website copies (item a) and publish the Privacy Policy on your website.
+
+### c. Real venues and rewards (Required before launch)
+
+**Why:** the app comes with 16 placeholder cafes and restaurants named "(Mock Data)".
+Users would try to claim rewards at venues that don't exist.
+
+1. Add your real partner venues and their rewards: [admin manual b-d](docs/handover/admin-manual.md#b-cafes).
+2. Remove the placeholders: [admin manual](docs/handover/admin-manual.md#removing-the-mock-data-placeholders).
+3. Check the dog parks list: [admin manual e](docs/handover/admin-manual.md#e-current-data).
+
+### d. Ownership (Required before launch)
+
+**Why:** whoever owns these accounts controls the app, its users' data and future
+updates. The signing key matters most: Google Play only accepts updates signed with the
+same key, so losing access to the Expo organisation means you can't update the app.
+
+**Firebase project (`vitail-5ca42`):**
+1. The current owner opens Firebase console -> ⚙️ **Project settings** -> **Users and permissions** -> **Add member**, enters your Google account and chooses **Owner**.
+2. Accept the email invitation.
+3. Remove the previous owners from the same page, and delete any old service account keys (section 3).
+
+**Expo organisation (`jchu236s-team`, holds the app and its signing key):**
+1. The current owner invites your Expo account to the organisation as **Owner** (expo.dev -> the organisation -> **Members**).
+2. Accept the invitation. You can then remove the previous members, or ask for the organisation to be renamed.
+3. Don't create a new Expo project for Vitail; that would create a new signing key.
+4. Create a new robot token and replace the `EXPO_TOKEN` GitHub secret (section 8).
+See Expo's [account types](https://docs.expo.dev/accounts/account-types/).
+
+**GitHub repository (`IT-project-team1/project`):**
+1. Create a GitHub account (and organisation if you like) for the business.
+2. The current owner opens the repository -> **Settings** -> **General** -> **Danger Zone** -> **Transfer ownership**, and enters your account. See GitHub's [transferring a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository).
+3. Accept the transfer. The secrets in section 8 move with it; replace them with keys you created (item d Expo step 4, and a new `FIREBASE_SERVICE_ACCOUNT`).
+
+**Google Play:** created by you (item f).
+
+### e. Reviewers (Required before launch)
+
+**Why:** microchips and vet/council check-ins wait for your team. Until someone reviews
+them, users can't claim rewards or get those points.
+
+1. Decide who reviews, and how often (for example daily).
+2. Give each reviewer access with the lowest role that works. They need to read and edit Firestore data, nothing else. In the Google Cloud console for the project -> **IAM & Admin** -> **IAM** -> **Grant access**, add their Google account with the roles **Cloud Datastore User** (read and edit the database) and **Firebase Viewer** (open the Firebase console). TODO: test these two roles with the first reviewer; if they can't edit, use **Editor** (broader) in Firebase console -> Users and permissions. See Firebase's [roles](https://firebase.google.com/docs/projects/iam/roles-predefined-product).
+3. Give them the [admin manual, f and g](docs/handover/admin-manual.md#f-microchip-ids).
+
+### f. Google Play (Required if you publish on Google Play)
+
+**Why:** an APK link is fine for a pilot; Google Play is needed for the public. Steps for
+building and the first upload are in [section 7](#building-for-google-play).
+
+1. **Developer account:** sign up at [play.google.com/console/signup](https://play.google.com/console/signup) (one-off fee). An organisation account avoids the testing rule in step 6. [Get started with Play Console](https://support.google.com/googleplay/android-developer/answer/6112435).
+2. **Create the app** and upload the first production build (`.aab`) by hand.
+3. **Store listing:** name, description, screenshots, and the privacy policy link (item b).
+4. **Background location declaration and video:** Vitail uses location in the background. Explain that it tracks walks and keeps check-in timers running near dog parks, cafes and restaurants, with a notification. Record a short video of starting a walk, the "Use location in the background?" message, and the notification. [Google's guidance](https://support.google.com/googleplay/android-developer/answer/9799150).
+5. **Data safety form:** fill it in from the Privacy Policy (location, account details, dog details; photos stay on the phone). [Google's guidance](https://support.google.com/googleplay/android-developer/answer/10787469).
+6. **Content rating questionnaire:** [Google's guidance](https://support.google.com/googleplay/android-developer/answer/9898843).
+7. **Testing:** new personal developer accounts must run a closed test with at least **12 testers for 14 days** before publishing to everyone. [Google's rules](https://support.google.com/googleplay/android-developer/answer/14151465), [setting up tests](https://support.google.com/googleplay/android-developer/answer/9845334).
+
+### g. Test on real phones (Required before launch)
+
+**Why:** release 1.0.0 was tested on an Android 15 emulator with simulated GPS, not yet on
+a real phone, so real-world GPS, battery use and background tracking haven't been checked.
+
+Install the latest APK on two different Android phones and check:
+1. The Vitail icon appears; the app opens on Log in.
+2. Sign up with the Terms and Privacy box ticked.
+3. The app tour shows, and Skip works.
+4. Dog setup suggests a goal, and Home shows it.
+5. Walk outside for about 10 minutes with the phone locked: distance and points go up; the route shows on the Map.
+6. Home, Today's Progress and History show the walk.
+7. Check in and Claim a Reward load their lists.
+8. Settings: Help & FAQ, Terms and Privacy Policy open; turn notifications on.
+9. Log out and back in; the walk is still there.
+10. Delete the test account (Settings -> Delete account).
+
+Write down the date, phone model, Android version and result of each step.
+
+### h. Weather service terms (Required if Vitail is commercial)
+
+**Why:** heat warnings use the Open-Meteo forecast. Open-Meteo's free service is for
+**non-commercial use** ([terms](https://open-meteo.com/en/terms)). For a commercial
+service, take Open-Meteo's paid plan or ask a developer to switch providers in
+`mobile/src/services/weather.js`. See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+### i. Security rules published (Required before launch)
+
+Merging into `main` publishes `firebase/firestore.rules` automatically when it changes
+(section 8). To check: Firebase console -> Firestore Database -> **Rules** shows the same
+text as the file in GitHub.
+
+### j. App name, icon and colours (Recommended)
+
+Check `mobile/app.json` (`name`, and `android.package`, which can't change after the
+first Google Play upload), `mobile/assets/brand/` and `mobile/src/theme/colors.js`
+(section 2). Changes need a developer and a new build.
+
+### k. Remove test accounts (Recommended)
+
+Firebase console -> **Authentication** -> **Users**: delete accounts created during
+development and testing (ask the development team which ones). Deleting there removes the
+login; their data under `users` in Firestore should be deleted too.
