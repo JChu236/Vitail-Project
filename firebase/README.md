@@ -127,7 +127,7 @@ uploads need the paid plan.
 ## Check-in places (dog parks, restaurants, cafes)
 
 **Check in** (from Home) lists the places in the `places` collection, open ones
-first, then nearest (5 at a time). As soon as the app sees the user inside a
+first, then nearest (10 at a time). As soon as the app sees the user inside a
 place's area (while Vitail is open on any screen, or during a walk) it starts a
 timer; after the minimum stay they can check in for +12 pts (one check-in a day
 across all places):
@@ -163,7 +163,7 @@ in streets well beyond the park. Dog beaches span the beach's length.
 | `type` | `"dog_park"`, `"restaurant"` or `"cafe"` |
 | `address`, `description` | Shown on the list |
 | `latitude`, `longitude` (numbers) | The centre of the place |
-| `radius` (number, metres) | Dog parks only: how far from the centre counts as in the park (20–1000). Restaurants and cafes always use 80 m |
+| `radius` (number, metres) | Dog parks only: how far from the centre counts as in the park (20-1000). Restaurants and cafes always use 80 m |
 | `hours` | Same as venues: `mon` … `sun`, `{ open, close }` or `null`; check-ins only while open |
 | `alwaysOpen` | `true` for a restaurant or cafe that never closes. Dog parks are open all the time unless `hours` is set (e.g. a gated park) |
 | `venueId` (optional) | The partner venue in `cafes` whose rewards to show on this place's page. Not needed when both have the same ID (like the mock restaurants). Dog parks never show rewards |

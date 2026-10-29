@@ -1,0 +1,363 @@
+# Admin manual
+
+How to run Vitail day to day. Almost everything is done in the **Firebase console**
+in a web browser; no coding is needed unless a section says otherwise.
+
+**Opening the database:** go to <https://console.firebase.google.com>, sign in, open the
+project **vitail-5ca42**, then **Firestore Database -> Data**. The left column lists the
+collections (`cafes`, `places`, `users` and so on); click one to see its documents, and a
+document to see its fields.
+
+[Screenshot: Firestore Database -> Data, with the cafes, places and users collections]
+
+**Editing a field:** hover over the field, click the **pencil** icon, change the value,
+click **Update**. **Adding a field:** click **+ Add field**, type the field name, choose
+the type (string, number, boolean, map, timestamp...), enter the value, click **Add**.
+Field names must be typed exactly as shown in this manual (they're case-sensitive).
+
+Changes appear in everyone's app straight away (or the next time they open that screen).
+There's no undo, so note the old value before changing anything important.
+
+Contents:
+[a. Dog parks](#a-dog-parks) -
+[b. Cafes](#b-cafes) -
+[c. Restaurants](#c-restaurants) -
+[d. Rewards](#d-rewards) -
+[e. Current data](#e-current-data) -
+[f. Microchip IDs](#f-microchip-ids) -
+[g. Vet and council codes](#g-vet-and-council-codes) -
+[h. Terms and Conditions](#h-terms-and-conditions) -
+[i. Privacy Policy](#i-privacy-policy) -
+[j. Support details](#j-support-details) -
+[k. Points values and limits](#k-points-values-and-limits)
+
+## Place types the app supports
+
+| `type` | Stored in | Minimum stay for a check-in | Check-in area | Can have rewards |
+|---|---|---|---|---|
+| `dog_park` (also used for dog beaches) | `places` | 5 minutes | Its own `radius`, 20-1000 m (150 m if not set) | No |
+| `cafe` | `cafes` | 10 minutes | 80 m (fixed) | Yes |
+| `restaurant` | `cafes` | 20 minutes | 80 m (fixed) | Yes |
+
+Every cafe and restaurant in `cafes` is automatically a check-in place too. Stay times and
+the 80 m area are fixed in the app and the security rules; changing them, or adding a
+new type (for example vet clinics), needs a developer.
+
+**Getting coordinates:** open Google Maps on a computer, right-click the exact spot (for a
+dog park, the middle of the park), and click the first line of the menu, which shows two
+numbers like `-37.79826, 144.99653`. That copies them. The first number is `latitude`
+(negative in Australia), the second is `longitude`.
+
+[Screenshot: Google Maps right-click menu showing the coordinates]
+
+**Opening hours** (`hours`, a map): one field per day, `mon`, `tue`, `wed`, `thu`, `fri`,
+`sat`, `sun`. Each is a map with `open` and `close` as 24-hour text, e.g. `open: "07:00"`,
+`close: "16:00"`. For a closed day, set the day to `null`. Check-ins only work while a
+place is open.
+
+## a. Dog parks
+
+Collection: **`places`**.
+
+### Fields
+
+| Field | Type | Required | Example | Notes |
+|---|---|---|---|---|
+| `name` | string | Yes | `Footscray Park` | Shown in the app |
+| `type` | string | Yes | `dog_park` | Always `dog_park` for parks and beaches |
+| `label` | string | No | `Dog beach` | Shown instead of "Dog park" |
+| `description` | string | No | `Off-leash dog beach on Port Phillip Bay.` | Shown on the list and the page |
+| `address` | string | Yes | `Footscray VIC 3011` | Shown on the page |
+| `latitude` | number | Yes | `-37.7936` | The centre of the park |
+| `longitude` | number | Yes | `144.904982` | |
+| `radius` | number | Recommended | `400` | Metres from the centre that count as "in the park", 20-1000. Make it reach the park's furthest edge |
+| `hours` | map | No | see above | Leave it out if the park is always open (most are) |
+| `imageUrl` | string | No | `https://...jpg` | A link to a photo hosted online (uploading photos to Firebase needs the paid plan), or leave `null` |
+| `active` | boolean | Yes | `true` | `false` hides it |
+
+### Add a dog park
+
+1. **Firestore Database -> Data -> `places` -> + Add document.**
+2. **Document ID:** click in the box and type a short ID with lowercase letters and hyphens, e.g. `princes-park-carlton`. (Don't use **Auto-ID**; a readable ID is easier to find later.)
+3. Add each field from the table above with **+ Add field**, choosing the right type (string, number, boolean).
+4. Click **Save**.
+5. Open the app -> Home -> **Check in** and check the park appears (nearest places are listed first).
+
+[Screenshot: the Add document dialog with a dog park's fields]
+
+### Edit a dog park
+
+Open `places` -> the park -> click the pencil next to the field -> change it -> **Update**.
+
+### Remove a dog park
+
+- **To hide it** (recommended): set `active` to `false`. Its history stays intact.
+- **To delete it:** open it -> the three-dot menu at the top of the document -> **Delete document**. Past check-ins in users' History keep their points.
+
+## b. Cafes
+
+Collection: **`cafes`**.
+
+### Fields
+
+| Field | Type | Required | Example | Notes |
+|---|---|---|---|---|
+| `name` | string | Yes | `Paws & Brew` | Shown everywhere; staff see it on claims |
+| `type` | string | Yes | `cafe` | `cafe` or `restaurant` |
+| `description` | string | No | `Dog-friendly cafe with outdoor seating.` | |
+| `address` | string | Yes | `12 Lygon St, Carlton VIC 3053` | |
+| `latitude`, `longitude` | number | Yes | `-37.7983`, `144.961` | The venue's entrance. Rewards can only be claimed within 150 m of this point, and check-ins within 80 m |
+| `phone` | string | No | `03 9000 0000` | |
+| `hours` | map | Recommended | see above | Shown on the venue page; check-ins only while open |
+| `alwaysOpen` | boolean | No | `true` | For a venue that never closes |
+| `imageUrl` | string | No | `https://...jpg` | Photo link, or `null` (the app shows a cafe icon) |
+| `rewards` | map | Yes, for rewards | see [d. Rewards](#d-rewards) | |
+| `active` | boolean | Yes | `true` | `false` hides it and stops new claims and check-ins |
+
+### Add a cafe
+
+1. **Firestore Database -> Data -> `cafes` -> + Add document.**
+2. **Document ID:** a short ID, e.g. `paws-and-brew`.
+3. Add the fields from the table with **+ Add field**. For `hours`, choose type **map**, then add `mon`...`sun` inside it (each a map with `open` and `close`).
+4. Add the rewards (see [d. Rewards](#d-rewards)).
+5. Click **Save**.
+6. In the app: Home -> **Redeem**, and check the cafe appears with its rewards; Home -> **Check in** shows it as a check-in place.
+
+### Edit or remove a cafe
+
+As for dog parks: pencil to edit; set `active` to `false` to hide; or **Delete document**.
+Claims already made keep their code and points.
+
+## c. Restaurants
+
+Exactly the same as cafes, in the `cafes` collection, with `type` set to **`restaurant`**.
+The only differences: a check-in needs a **20-minute** stay instead of 10, and the app
+shows a restaurant icon until there's a photo.
+
+No other venue types are supported. Adding one (for example vet clinics or pet shops)
+needs a developer, because each type has its own stay time in the app and in the
+security rules.
+
+### Hiding a place without deleting it
+
+Set **`active`** to **`false`** (a boolean, not the text "false"). The place disappears
+from the app, and no one can check in or claim rewards there. Set it back to `true` to
+show it again.
+
+### Removing the "(Mock Data)" placeholders
+
+The app comes with 16 placeholder venues named "Cafe1 (Mock Data)" ... "Restaurant F (Mock
+Data)" (listed in [e. Current data](#e-current-data)). Before launch:
+
+1. Add your real partner venues (above).
+2. For each placeholder in `cafes`: open it -> three-dot menu -> **Delete document** (or set `active` to `false`).
+3. Ask a developer to remove them from `mobile/src/data/cafes.json` too (the app shows that built-in copy for a moment while the live list loads). See [database.md](database.md#removing-or-replacing-the-mock-data-venues).
+
+## d. Rewards
+
+Rewards live **inside each venue**, in its `rewards` field (a map). Each reward is one
+entry in that map: the entry's name is the reward's ID, and its value is a map with:
+
+| Field | Type | Required | Example | Notes |
+|---|---|---|---|---|
+| `name` | string | Yes | `Regular Coffee` | Shown to the user and on the claim |
+| `points` | number (whole) | Yes | `300` | The cost in points |
+| `description` | string | No | `Any size, dine in or takeaway` | |
+| `imageUrl` | string | No | `https://...jpg` | Photo link |
+| `order` | number | No | `1` | Order on the venue page (lowest first) |
+
+### Add a reward
+
+1. `cafes` -> the venue -> the `rewards` field -> **+** (add field inside the map).
+2. **Field name:** a short ID, e.g. `flat-white`. **Type:** map.
+3. Inside it, add `name` (string), `points` (number), and optionally `description`, `imageUrl`, `order`.
+4. Click **Add**.
+
+[Screenshot: the rewards map of a venue with one reward expanded]
+
+### Edit a reward
+
+Change `name` or `points` with the pencil. A new price applies to the **next** claim;
+claims already made keep the price they were made at.
+
+### Remove a reward
+
+Hover over the reward entry inside `rewards` -> the bin icon. Claims already made can
+still be collected.
+
+### Not supported
+
+- **Daily redemption limits** (e.g. "20 a day"): not supported. To pause a reward, delete it, or hide the whole venue (`active: false`).
+- **Expiry dates:** not supported. Remove the reward when the offer ends.
+- **Active/inactive for a single reward:** not supported; only whole venues have `active`.
+
+## e. Current data
+
+From `mobile/src/data/places.json` and `cafes.json` (loaded into Firestore with the seed
+script). Check-ins earn **+12 points**, once a day across all places.
+
+### Dog parks and dog beaches (real places)
+
+| ID | Name | Address | Latitude, longitude | Radius | Stay |
+|---|---|---|---|---|---|
+| `altona-dog-beach` | Altona Dog Beach (Dog beach) | Seaholme VIC 3018 | -37.863901, 144.851129 | 250 m | 5 min |
+| `brighton-dog-beach` | Brighton Dog Beach (Dog beach) | Sandown Street, Brighton VIC 3186 | -37.90621, 144.98409 | 250 m | 5 min |
+| `footscray-park` | Footscray Park | Footscray VIC 3011 | -37.7936, 144.904982 | 400 m | 5 min |
+| `ruffey-lake-park` | Ruffey Lake Park | Templestowe VIC 3106 | -37.775691, 145.138278 | 740 m | 5 min |
+| `fritsch-holzer-park` | Fritsch Holzer Park | Rose Street, Hawthorn East VIC 3123 | -37.828419, 145.050025 | 280 m | 5 min |
+| `victoria-park-abbotsford` | Victoria Park | Abbotsford VIC 3067 | -37.798264, 144.996536 | 150 m | 5 min |
+| `princes-park-caulfield` | Princes Park | Caulfield South VIC 3162 | -37.89393, 145.025157 | 310 m | 5 min |
+| `green-gully-reserve` | Green Gully Reserve | Keilor Downs VIC 3038 | -37.721162, 144.817971 | 740 m | 5 min |
+| `gardiners-reserve` | Gardiners Reserve | Burwood VIC 3125 | -37.857021, 145.102697 | 320 m | 5 min |
+| `egan-reserve` | Egan Reserve | Coburg VIC 3058 | -37.752274, 144.980433 | 180 m | 5 min |
+
+### Partner venues (all placeholders, "(Mock Data)")
+
+Check-in area 80 m; rewards can be claimed within 150 m. No daily limits or expiry.
+
+| ID | Name | Type (stay) | Address | Latitude, longitude | Rewards (points) |
+|---|---|---|---|---|---|
+| `paws-and-brew` | Cafe1 (Mock Data) | Cafe (10 min) | Union House, University of Melbourne, Parkville VIC 3010 | -37.7983, 144.961 | Regular Coffee 300; Dog Treat 180 |
+| `green-leaf` | Cafe2 (Mock Data) | Cafe (10 min) | Lygon St, Carlton VIC 3053 | -37.8001, 144.9668 | Green Tea 250; Snack 200 |
+| `corner-cafe` | Cafe3 (Mock Data) | Cafe (10 min) | Swanston St, Carlton VIC 3053 | -37.8045, 144.9631 | Latte 350; Cookie 150 |
+| `cafe-4` | Cafe4 (Mock Data) | Cafe (10 min) | Royal Pde, Parkville VIC 3052 | -37.796, 144.959 | Flat White 300; Puppuccino 120 |
+| `cafe-5` | Cafe5 (Mock Data) | Cafe (10 min) | Barry St, Carlton VIC 3053 | -37.802, 144.96 | Croissant 220; Long Black 280 |
+| `cafe-6` | Cafe6 (Mock Data) | Cafe (10 min) | Rathdowne St, Carlton VIC 3053 | -37.799, 144.9705 | Cappuccino 300; Banana Bread 240; Dog Biscuit 100 |
+| `cafe-7` | Cafe7 (Mock Data) | Cafe (10 min) | Queensberry St, Carlton VIC 3053 | -37.807, 144.966 | Espresso 200; Biscotti 130 |
+| `cafe-8` | Cafe8 (Mock Data) | Cafe (10 min) | Princes St, Carlton North VIC 3054 | -37.793, 144.965 | Iced Coffee 320; Muffin 200 |
+| `cafe-9` | Cafe9 (Mock Data) | Cafe (10 min) | La Trobe St, Melbourne VIC 3000 | -37.81, 144.962 | Chai Latte 300; Brownie 180 |
+| `cafe-10` | Cafe10 (Mock Data) | Cafe (10 min) | Gatehouse St, Parkville VIC 3052 | -37.789, 144.956 | Hot Chocolate 280; Dog Water & Treat 90 |
+| `restaurant-a` | Restaurant A (Mock Data) | Restaurant (20 min) | Union House, University of Melbourne, Parkville VIC 3010 | -37.7985, 144.9608 | Garlic Bread 220; Dog Bowl Meal 260 |
+| `restaurant-b` | Restaurant B (Mock Data) | Restaurant (20 min) | Lygon St, Carlton VIC 3053 | -37.799, 144.9668 | Pasta Entree 450; Dog Gelato 150 |
+| `restaurant-c` | Restaurant C (Mock Data) | Restaurant (20 min) | Lygon St, Carlton VIC 3053 | -37.802, 144.9668 | Margherita Slice 300; Pup Pizza Crust 120 |
+| `restaurant-d` | Restaurant D (Mock Data) | Restaurant (20 min) | Lygon St, Carlton VIC 3053 | -37.805, 144.9665 | Bowl of Chips 250; Dog Treat Plate 160 |
+| `restaurant-e` | Restaurant E (Mock Data) | Restaurant (20 min) | Elgin St, Carlton VIC 3053 | -37.7985, 144.968 | Spring Rolls 280; Chicken Bites for Dogs 170 |
+| `restaurant-f` | Restaurant F (Mock Data) | Restaurant (20 min) | Swanston St, Carlton VIC 3053 | -37.8075, 144.963 | Kids Burger 400; Dog Patty 220 |
+
+TODO: the live Firestore lists may have been edited in the console since they were
+loaded; check `cafes` and `places` in the console for the current values.
+
+## f. Microchip IDs
+
+Rewards stay locked until the dog's microchip ID is confirmed by your team.
+
+**Where it's saved:** `users` -> the user -> `verification` -> `microchip`, with fields
+`number` (15 digits), `status` and `submittedAt`. The owner adds it during dog setup
+(optional) or later in Dog profile. The app says the ID is on the dog's registration
+papers or available from their vet.
+
+**Finding pending ones:**
+1. Firestore Database -> Data -> switch from **Panel view** to **Query builder** (at the top of the Data tab).
+2. Choose **Collection group** `verification`, add the condition `status` **==** `pending`, and run it.
+3. Each result shows the path, which includes the user's ID.
+
+TODO: confirm the exact labels of the Query builder in the current Firebase console.
+
+[Screenshot: Query builder showing pending microchip records]
+
+**Checking it:** look the number up on an Australian pet microchip registry (for
+example, the registry named on the dog's papers or the council registration), or ask the
+owner for proof. TODO: the client to choose which registry or check her team will use.
+
+**Marking it:**
+1. Open the user's `verification` -> `microchip` document.
+2. Pencil on `status` -> type `verified` (rewards unlock straight away) or `rejected` -> **Update**.
+3. Optional: **+ Add field** `reviewNote` (string) with a short reason; the owner sees it.
+
+Allowed `status` values: `pending`, `verified`, `rejected` (lowercase, exactly).
+
+What the owner sees: "Pending", "Confirmed" (verified) or "Not confirmed" (rejected).
+Once verified, the owner can't change the ID; if it needs changing, edit `number` here
+and also the matching document in the `microchips` collection.
+
+## g. Vet and council codes
+
+Owners earn **+200 points** for a vet check-up (at most 2 a year, 60 days apart) and
+**+300 points** for council registration (once a year).
+
+**Where they appear:** `users` -> the user -> `checkins`. Each document is one request:
+
+| Field | Meaning |
+|---|---|
+| `type` | `vet_check` or `council_registration` |
+| `reference` | What the owner typed: the vet invoice, transaction or consult number, or the council registration number |
+| `code` | Vitail's own code for the request (`VC...` vet, `CR...` council), which the owner can quote |
+| `status` | `pending`, then `approved` or `rejected` |
+| `submittedAt` | When it was sent |
+
+To find all pending ones, use the Query builder as in section f, with **Collection
+group** `checkins` and `status == pending`. Given only a code from the owner, open
+`codes` -> that code to see the user ID (`uid`).
+
+**Checking it:** contact the vet clinic or council and confirm the reference matches a
+real visit or registration for this owner's dog. Reject obvious repeats (the app checks
+the yearly limits, but the database doesn't).
+
+**Approving or rejecting:**
+1. Open the check-in document.
+2. Pencil on `status` -> `approved` or `rejected` -> **Update**.
+3. Optional: add `reviewNote` (string, a short reason) and `reviewedAt` (timestamp, today); the owner sees both in History.
+
+**When points are given:** the next time the owner opens the app after approval, it adds
+the points automatically (+200 or +300) and shows them in History -> Check-ins. Nothing
+else is needed.
+
+## h. Terms and Conditions
+
+**Where the text is:** `mobile/src/data/legal.js` (the part starting `TERMS_AND_CONDITIONS`).
+Your business name, contact email, website, state and "Last updated" date come from
+`mobile/src/config/client.js`.
+
+**Editing it on the GitHub website:**
+1. Open the repository on github.com -> `mobile` -> `src` -> `data` -> `legal.js`.
+2. Click the **pencil** icon (Edit this file).
+3. Change only the words between quote marks. Keep every `'`, `` ` ``, `,`, `[` and `]` exactly where they are.
+4. In `mobile/src/config/client.js`, change `legalUpdated` to today's date (same steps).
+5. Click **Commit changes...**, choose **Create a new branch for this commit and start a pull request**, then **Propose changes** -> **Create pull request**.
+6. Wait for the checks to show a green tick, then **Merge pull request**. A new APK is built automatically (see [operations](operations.md#getting-a-new-apk)).
+
+**Website copies:** a developer then runs `node scripts/export-legal.mjs` in the `mobile`
+folder, which updates `docs/legal/TERMS.md` and `PRIVACY_POLICY.md`, and puts them on your
+website.
+
+**Do users have to accept again?** No. Each account records the version it accepted at
+sign-up (`legalAcceptedVersion`, compared with `LEGAL_VERSION` in `legal.js`), but the
+app doesn't ask existing users to accept a changed version. If a change needs everyone
+to agree again, a developer has to add that step (increase `LEGAL_VERSION` and show the
+agreement screen to accounts with a lower version). Until then, tell users about
+important changes another way, as the Terms and Privacy Policy say you will.
+
+## i. Privacy Policy
+
+Same as [h](#h-terms-and-conditions): the text is the `PRIVACY_POLICY` part of
+`mobile/src/data/legal.js`, the contact details come from `config/client.js`, and the
+website copy is `docs/legal/PRIVACY_POLICY.md`. Keep it in step with what the app
+actually collects, and with the Google Play data safety form.
+
+## j. Support details
+
+All set in **`mobile/src/config/client.js`**:
+
+| Setting | Currently | Shown in |
+|---|---|---|
+| `contactEmail` | `[contact email]` (a placeholder) | Help & FAQ ("Still need help? Email us at ..."), Terms, Privacy Policy |
+| `businessName` | `Vitail` | Terms and Privacy Policy ("we") |
+| `website` | `https://vitail.online/` | Settings -> About Vitail |
+| `governingState` | `Victoria` | Terms (which state's laws apply) |
+
+How to change them: [Before launch checklist, item a](../../HANDOVER.md#before-launch-checklist).
+
+## k. Points values and limits
+
+**Developer task.** The values are in two places that **must match**:
+
+1. `mobile/src/services/pointsRules.js` (the app): `DAILY_ACTIVITY_CAP` (72), the amounts (`daily_goal` 20, `venue_checkin` 12, `vet_check` 200, `council_registration` 300, `streak_7` 20, `streak_30` 100) and the yearly limits.
+2. `firebase/firestore.rules` (the server): the same amounts, and the walking points rule (8 per km, max 40).
+
+Walking points per km are also in `mobile/src/services/walkMath.js`; check-in stay times
+in `mobile/src/services/places.js` and the rules. Help & FAQ and the app tour read the
+numbers from the code, so they update by themselves.
+
+After a change: run both test suites, merge through a pull request (a new APK is built
+and the rules are published automatically), and send users the new APK. Old app versions
+will be refused by the new rules for anything that changed.
