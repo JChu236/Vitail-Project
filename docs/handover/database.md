@@ -23,8 +23,9 @@ The security rules that protect it are in [`firebase/firestore.rules`](../../fir
 
 No passwords or keys are stored in this repository. Access is given by adding a
 person's Google account in the Firebase console (Project settings -> **Users and
-permissions**). TODO: confirm which Google account(s) currently own the project
-(the development team's account) so ownership can be handed over.
+permissions**). The project is currently owned by **Jeremy Chu (Product Owner)**. At
+handover, Jeremy adds the client as an Owner, then removes himself and the rest of the
+development team (see the [Before launch checklist](../../HANDOVER.md#before-launch-checklist), item d).
 
 ## Collections and fields
 
@@ -384,7 +385,7 @@ a GPS reading is real.
 | 10 dog parks and dog beaches (`places`) | **Real** Melbourne places | `mobile/src/data/places.json`, loaded with `firebase/seed-venues.mjs` |
 | 16 cafes and restaurants (`cafes`) named "... (Mock Data)" | **Placeholders** near the University of Melbourne | `mobile/src/data/cafes.json`, loaded with `firebase/seed-venues.mjs` |
 | 288 dog breeds | Real (AKC data, with some estimates) | `mobile/src/data/breeds.json`, inside the app (not in Firestore) |
-| `users` and everything under it | Real accounts. TODO: any accounts created by the development team for testing should be deleted before launch (check **Authentication -> Users** with the team) | Created by the app |
+| `users` and everything under it | Real accounts. The development team's test accounts have already been deleted, so there are no test accounts left to delete | Created by the app |
 
 The app also contains a copy of the venue and place lists, shown only until the
 live list has loaded from Firestore.
