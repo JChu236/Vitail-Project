@@ -45,12 +45,15 @@ Every cafe and restaurant in `cafes` is automatically a check-in place too. Stay
 the 80 m area are fixed in the app and the security rules; changing them, or adding a
 new type (for example vet clinics), needs a developer.
 
-**Getting coordinates:** open Google Maps on a computer, right-click the exact spot (for a
-dog park, the middle of the park), and click the first line of the menu, which shows two
-numbers like `-37.79826, 144.99653`. That copies them. The first number is `latitude`
-(negative in Australia), the second is `longitude`.
+**Getting coordinates:** open Google Maps on a computer and click the exact spot (for a
+dog park, the middle of the park). A card appears at the bottom with two numbers, like
+`-37.798213, 144.996692`. The first number is `latitude` (negative in Australia), the
+second is `longitude`. (Right-clicking the spot also shows them, as the first line of the
+menu; clicking that line copies them.)
 
-[Screenshot: Google Maps right-click menu showing the coordinates]
+![Google Maps with the middle of Victoria Park, Abbotsford clicked: the card at the bottom shows the coordinates -37.798213, 144.996692](screenshots/google-maps-coordinates.png)
+
+*Victoria Park, Abbotsford: latitude `-37.798213`, longitude `144.996692` (the numbers at the bottom of the card).*
 
 **Opening hours** (`hours`, a map): one field per day, `mon`, `tue`, `wed`, `thu`, `fri`,
 `sat`, `sun`. Each is a map with `open` and `close` as 24-hour text, e.g. `open: "07:00"`,
