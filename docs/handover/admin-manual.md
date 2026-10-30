@@ -85,7 +85,9 @@ Collection: **`places`**.
 4. Click **Save**.
 5. Open the app -> Home -> **Check in** and check the park appears (nearest places are listed first).
 
-[Screenshot: the Add document dialog with a dog park's fields]
+![The Add a document dialog for places: Document ID example-park, then the fields name (string) = Example Park and type (string) = dog_park](screenshots/add-dog-park.png)
+
+*The "Add a document" dialog with the first two fields. Keep adding the rest of the fields from the table (scroll down in the dialog), then click **Save**.*
 
 ### Edit a dog park
 
