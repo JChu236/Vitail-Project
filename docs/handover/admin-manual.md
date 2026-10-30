@@ -256,13 +256,26 @@ Rewards stay locked until the dog's microchip ID is confirmed by your team.
 papers or available from their vet.
 
 **Finding pending ones:**
-1. Firestore Database -> Data -> switch from **Panel view** to **Query builder** (at the top of the Data tab).
-2. Choose **Collection group** `verification`, add the condition `status` **==** `pending`, and run it.
-3. Each result shows the path, which includes the user's ID.
+1. Firestore Database -> **Data** -> switch from **Panel view** to **Query builder** (top right of the Data tab).
+2. **Query scope:** choose **Collection group**. **Collection group:** type `verification`.
+3. Click **Run query**. The results appear below the form: every microchip from every user, with its `status`. Look for the ones that say `pending`. Each result's path includes the user's ID.
 
-TODO: confirm the exact labels of the Query builder in the current Firebase console.
+**To show only the pending ones,** add a condition before running it: under **Where**, field
+`status`, operator `==`, type **string**, value `pending` (no quotation marks). This filter
+needs a one-time index (below); without it the filtered query shows no results.
 
-[Screenshot: Query builder showing pending microchip records]
+![The Query builder: Query scope Collection group, Collection group verification, and the condition status == string pending, with the Run query button](screenshots/query-builder-pending.png)
+
+*The Query builder set up to show only pending microchips. Click **Run query**; the results appear below the form.*
+
+**One-time set-up for the pending filter (an index):**
+1. Firestore Database -> **Indexes** -> **Automatic** (top right) -> **Add exemption**. If asked for the index type, choose **Structured**.
+2. **Collection ID:** `verification`. **Field path:** `status`. Click **Next**.
+3. Under **Collection group** scope, set **Ascending** to **Enabled**. Leave the rest. **Save**.
+4. Do the same for **Collection ID** `checkins`, **Field path** `status`, for vet and council check-ins.
+5. Wait until the spinners are gone (a few minutes). The filter then works.
+
+The index is free and doesn't affect the app. Without it, use the unfiltered query above.
 
 **Checking it:** look the number up on an Australian pet microchip registry (for
 example, the registry named on the dog's papers or the council registration), or ask the
@@ -295,7 +308,8 @@ Owners earn **+200 points** for a vet check-up (at most 2 a year, 60 days apart)
 | `submittedAt` | When it was sent |
 
 To find all pending ones, use the Query builder as in section f, with **Collection
-group** `checkins` and `status == pending`. Given only a code from the owner, open
+group** `checkins` (add `status == pending` to show only those waiting, once the index
+for `checkins` is set up). Given only a code from the owner, open
 `codes` -> that code to see the user ID (`uid`).
 
 **Checking it:** contact the vet clinic or council and confirm the reference matches a
