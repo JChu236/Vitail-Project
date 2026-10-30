@@ -450,11 +450,14 @@ The owner's request code starts with `VC` (vet check-up) or `CR` (council regist
 User accounts (email and password) are in **Firebase Authentication**, separate from the
 data in Firestore. Open the Firebase console -> **Authentication** -> **Users**.
 
-[Screenshot: Authentication -> Users list with the menu of one user open]
+![Authentication -> Users: the search box (Search by email address, phone number, or user UID), one account's row with its User UID, and the row menu open showing Reset password, Disable account and Delete account](screenshots/authentication-users.png)
+
+*Authentication -> Users. The search box finds an account by email or User UID; the menu at the end of a row has **Reset password**, **Disable account** and **Delete account**.*
 
 ### Find a user by email
 
-Type the email address in the search box above the list. The row shows the account's
+Type the email address in the search box above the list ("Search by email address, phone
+number, or user UID"). The row shows the account's
 **User UID**, which is the same as its document ID in `users` in Firestore.
 
 ### Send a password reset
@@ -464,8 +467,6 @@ Users can do this themselves: on the log in screen, "Forgot password?". To send 
 1. Authentication -> Users -> find the user.
 2. Open the menu at the end of their row -> **Reset password**.
 3. Firebase emails them a link to choose a new password.
-
-TODO: confirm the exact menu labels in the current Firebase console.
 
 ### Disable an account
 
