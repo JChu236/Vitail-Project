@@ -8,7 +8,9 @@ project **vitail-5ca42**, then **Firestore Database -> Data**. The left column l
 collections (`cafes`, `places`, `users` and so on); click one to see its documents, and a
 document to see its fields.
 
-[Screenshot: Firestore Database -> Data, with the cafes, places and users collections]
+![Firestore Database -> Data: the collections on the left (cafes, codes, microchips, places, users), the documents in cafes in the middle, and the fields of one venue on the right](screenshots/firestore-data.png)
+
+*Left: the collections. Middle: the documents in the selected collection (here `cafes`). Right: the fields of the selected document (here the venue `paws-and-brew`).*
 
 **Editing a field:** hover over the field, click the **pencil** icon, change the value,
 click **Update**. **Adding a field:** click **+ Add field**, type the field name, choose
@@ -43,12 +45,15 @@ Every cafe and restaurant in `cafes` is automatically a check-in place too. Stay
 the 80 m area are fixed in the app and the security rules; changing them, or adding a
 new type (for example vet clinics), needs a developer.
 
-**Getting coordinates:** open Google Maps on a computer, right-click the exact spot (for a
-dog park, the middle of the park), and click the first line of the menu, which shows two
-numbers like `-37.79826, 144.99653`. That copies them. The first number is `latitude`
-(negative in Australia), the second is `longitude`.
+**Getting coordinates:** open Google Maps on a computer and click the exact spot (for a
+dog park, the middle of the park). A card appears at the bottom with two numbers, like
+`-37.798213, 144.996692`. The first number is `latitude` (negative in Australia), the
+second is `longitude`. (Right-clicking the spot also shows them, as the first line of the
+menu; clicking that line copies them.)
 
-[Screenshot: Google Maps right-click menu showing the coordinates]
+![Google Maps with the middle of Victoria Park, Abbotsford clicked: the card at the bottom shows the coordinates -37.798213, 144.996692](screenshots/google-maps-coordinates.png)
+
+*Victoria Park, Abbotsford: latitude `-37.798213`, longitude `144.996692` (the numbers at the bottom of the card).*
 
 **Opening hours** (`hours`, a map): one field per day, `mon`, `tue`, `wed`, `thu`, `fri`,
 `sat`, `sun`. Each is a map with `open` and `close` as 24-hour text, e.g. `open: "07:00"`,
@@ -83,7 +88,9 @@ Collection: **`places`**.
 4. Click **Save**.
 5. Open the app -> Home -> **Check in** and check the park appears (nearest places are listed first).
 
-[Screenshot: the Add document dialog with a dog park's fields]
+![The Add a document dialog for places: Document ID example-park, then the fields name (string) = Example Park and type (string) = dog_park](screenshots/add-dog-park.png)
+
+*The "Add a document" dialog with the first two fields. Keep adding the rest of the fields from the table (scroll down in the dialog), then click **Save**.*
 
 ### Edit a dog park
 
@@ -173,7 +180,9 @@ entry in that map: the entry's name is the reward's ID, and its value is a map w
 3. Inside it, add `name` (string), `points` (number), and optionally `description`, `imageUrl`, `order`.
 4. Click **Add**.
 
-[Screenshot: the rewards map of a venue with one reward expanded]
+![A venue's rewards map in the Firebase console: the venue paws-and-brew with rewards coffee (Regular Coffee, 300 points, order 1) and dog-treat (Dog Treat, order 2), each with description, imageUrl, name, order and points](screenshots/venue-rewards.png)
+
+*The `rewards` map of a venue. Each reward (`coffee`, `dog-treat`) is a map with `description`, `imageUrl`, `name`, `order` and `points`.*
 
 ### Edit a reward
 
@@ -247,13 +256,26 @@ Rewards stay locked until the dog's microchip ID is confirmed by your team.
 papers or available from their vet.
 
 **Finding pending ones:**
-1. Firestore Database -> Data -> switch from **Panel view** to **Query builder** (at the top of the Data tab).
-2. Choose **Collection group** `verification`, add the condition `status` **==** `pending`, and run it.
-3. Each result shows the path, which includes the user's ID.
+1. Firestore Database -> **Data** -> switch from **Panel view** to **Query builder** (top right of the Data tab).
+2. **Query scope:** choose **Collection group**. **Collection group:** type `verification`.
+3. Click **Run query**. The results appear below the form: every microchip from every user, with its `status`. Look for the ones that say `pending`. Each result's path includes the user's ID.
 
-TODO: confirm the exact labels of the Query builder in the current Firebase console.
+**To show only the pending ones,** add a condition before running it: under **Where**, field
+`status`, operator `==`, type **string**, value `pending` (no quotation marks). This filter
+needs a one-time index (below); without it the filtered query shows no results.
 
-[Screenshot: Query builder showing pending microchip records]
+![The Query builder: Query scope Collection group, Collection group verification, and the condition status == string pending, with the Run query button](screenshots/query-builder-pending.png)
+
+*The Query builder set up to show only pending microchips. Click **Run query**; the results appear below the form.*
+
+**One-time set-up for the pending filter (an index):**
+1. Firestore Database -> **Indexes** -> **Automatic** (top right) -> **Add exemption**. If asked for the index type, choose **Structured**.
+2. **Collection ID:** `verification`. **Field path:** `status`. Click **Next**.
+3. Under **Collection group** scope, set **Ascending** to **Enabled**. Leave the rest. **Save**.
+4. Do the same for **Collection ID** `checkins`, **Field path** `status`, for vet and council check-ins.
+5. Wait until the spinners are gone (a few minutes). The filter then works.
+
+The index is free and doesn't affect the app. Without it, use the unfiltered query above.
 
 **Checking it:** look the number up on an Australian pet microchip registry (for
 example, the registry named on the dog's papers or the council registration), or ask the
@@ -286,7 +308,8 @@ Owners earn **+200 points** for a vet check-up (at most 2 a year, 60 days apart)
 | `submittedAt` | When it was sent |
 
 To find all pending ones, use the Query builder as in section f, with **Collection
-group** `checkins` and `status == pending`. Given only a code from the owner, open
+group** `checkins` (add `status == pending` to show only those waiting, once the index
+for `checkins` is set up). Given only a code from the owner, open
 `codes` -> that code to see the user ID (`uid`).
 
 **Checking it:** contact the vet clinic or council and confirm the reference matches a

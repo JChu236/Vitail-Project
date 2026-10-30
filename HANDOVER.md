@@ -293,6 +293,12 @@ and put the pages on your website. Do this every time the details or the legal t
 "Still need help?"), **Settings -> Terms and conditions** and **Settings -> Privacy policy**
 (look for your email and business name), and **Settings -> About Vitail** (opens your website).
 
+**Also update the user manual:** `docs/handover/user-manual.pdf` shows the contact email
+in section 15 ("Still need help? Email [contact email]…"). It's a PDF, so change it in the
+manual's source document, export a new PDF, and replace the file in the repository (on
+GitHub: open `docs/handover/` -> **Add file** -> **Upload files**, choose the new PDF named
+`user-manual.pdf`, then **Create a new branch and start a pull request** and merge it as above).
+
 ### b. Legal review (Required before launch)
 
 **Why:** the Terms and Privacy Policy are a starting point written for the Privacy Act
