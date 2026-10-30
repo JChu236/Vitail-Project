@@ -408,7 +408,9 @@ Every reward claim has a **claim ID**: `VT` followed by 12 letters and numbers, 
 
 3. Copy the `uid`. Go to **`users`** -> the document with that ID -> **`claims`** -> the document with the claim ID.
 
-[Screenshot: a document in codes showing kind, uid and createdAt]
+![A document in codes: CRAT2RMJA3XK97 with createdAt, kind checkin and uid](screenshots/codes-document.png)
+
+*A code in `codes`. This one is a council registration request (`CR...`, so `kind` is `checkin`); a reward claim's code starts with `VT` and has `kind` `claim`. Copy the `uid` to find the account in `users`.*
 
 ### The claim's fields
 
