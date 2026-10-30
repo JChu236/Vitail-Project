@@ -545,7 +545,9 @@ the console instead (for example if they can't log in):
 4. Delete the **`users`** document itself, then check that no collections are left under it.
 5. Authentication -> Users -> their account -> **Delete account** (if not already done).
 
-[Screenshot: the menu of a collection under a user, showing Delete collection]
+![A user's document in Data with the menu of one of its collections open, showing Delete collection](screenshots/delete-collection.png)
+
+*Under a user, open the menu next to a collection to find **Delete collection**. Do this for each collection listed in step 1.*
 
 ## o. Fixing mistakes
 
