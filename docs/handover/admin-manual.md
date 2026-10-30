@@ -435,8 +435,6 @@ Every reward claim has a **claim ID**: `VT` followed by 12 letters and numbers, 
 A claim can only go from `ready` to `collected` or `cancelled`, once (the security rules
 refuse anything else from the app).
 
-[Screenshot: a claim document under users -> claims showing its fields]
-
 ### From a vet or council code to the request
 
 The owner's request code starts with `VC` (vet check-up) or `CR` (council registration).
