@@ -177,7 +177,9 @@ entry in that map: the entry's name is the reward's ID, and its value is a map w
 3. Inside it, add `name` (string), `points` (number), and optionally `description`, `imageUrl`, `order`.
 4. Click **Add**.
 
-[Screenshot: the rewards map of a venue with one reward expanded]
+![A venue's rewards map in the Firebase console: the venue paws-and-brew with rewards coffee (Regular Coffee, 300 points, order 1) and dog-treat (Dog Treat, order 2), each with description, imageUrl, name, order and points](screenshots/venue-rewards.png)
+
+*The `rewards` map of a venue. Each reward (`coffee`, `dog-treat`) is a map with `description`, `imageUrl`, `name`, `order` and `points`.*
 
 ### Edit a reward
 
