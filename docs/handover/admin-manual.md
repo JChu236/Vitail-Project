@@ -31,7 +31,12 @@ Contents:
 [h. Terms and Conditions](#h-terms-and-conditions) -
 [i. Privacy Policy](#i-privacy-policy) -
 [j. Support details](#j-support-details) -
-[k. Points values and limits](#k-points-values-and-limits)
+[k. Points values and limits](#k-points-values-and-limits) -
+[l. Looking up a reward claim](#l-looking-up-a-reward-claim) -
+[m. Helping users with their account](#m-helping-users-with-their-account) -
+[n. Privacy requests](#n-privacy-requests) -
+[o. Fixing mistakes](#o-fixing-mistakes) -
+[p. Reviewer routine](#p-reviewer-routine)
 
 ## Place types the app supports
 
@@ -384,3 +389,247 @@ numbers from the code, so they update by themselves.
 After a change: run both test suites, merge through a pull request (a new APK is built
 and the rules are published automatically), and send users the new APK. Old app versions
 will be refused by the new rules for anything that changed.
+
+## l. Looking up a reward claim
+
+Every reward claim has a **claim ID**: `VT` followed by 12 letters and numbers, for example
+`VTU4OT4JKRTX26`. It's on the owner's claim screen ("CLAIM ID") and in their History.
+
+### From a claim ID to the claim
+
+1. Firestore Database -> Data -> **`codes`** -> open the document whose ID is the claim ID.
+2. It has three fields:
+
+| Field | Meaning |
+|---|---|
+| `kind` | `claim` for a reward claim (`checkin` for a vet or council request) |
+| `uid` | The ID of the account that made it |
+| `createdAt` | When the code was created |
+
+3. Copy the `uid`. Go to **`users`** -> the document with that ID -> **`claims`** -> the document with the claim ID.
+
+![A document in codes: CRAT2RMJA3XK97 with createdAt, kind checkin and uid](screenshots/codes-document.png)
+
+*A code in `codes`. This one is a council registration request (`CR...`, so `kind` is `checkin`); a reward claim's code starts with `VT` and has `kind` `claim`. Copy the `uid` to find the account in `users`.*
+
+### The claim's fields
+
+| Field | Meaning |
+|---|---|
+| `claimId` | The claim ID (same as the document name) |
+| `cafeId`, `cafeName` | The venue (its ID in `cafes`, and its name at the time of the claim) |
+| `rewardId`, `rewardName` | The reward (its ID in the venue's `rewards`, and its name) |
+| `points` | The price paid, in points |
+| `status` | Where the claim is up to (below) |
+| `held` | `true`: the points were put on hold when claiming (all claims from the current app). Claims made before holds existed don't have this field; their points were spent straight away |
+| `createdAt` | When it was claimed |
+| `collectedAt` | When it was swiped as collected (only once collected) |
+| `cancelledAt` | When it was cancelled (only once cancelled) |
+
+| `status` | Meaning | Points |
+|---|---|---|
+| `ready` | Claimed, not yet collected. The owner can still show it to staff, swipe to collect, or cancel | On hold: taken out of the owner's free points, not yet spent |
+| `collected` | Swiped at the venue. The reward has been handed over | Spent |
+| `cancelled` | The owner cancelled it before collecting. The claim ID no longer works | Given back |
+
+A claim can only go from `ready` to `collected` or `cancelled`, once (the security rules
+refuse anything else from the app).
+
+### From a vet or council code to the request
+
+The owner's request code starts with `VC` (vet check-up) or `CR` (council registration).
+
+1. **`codes`** -> the document with that code. `kind` is `checkin`; copy the `uid`.
+2. **`users`** -> that ID -> **`checkins`** -> the document with the same code.
+3. Its fields are explained in [section g](#g-vet-and-council-codes).
+
+## m. Helping users with their account
+
+User accounts (email and password) are in **Firebase Authentication**, separate from the
+data in Firestore. Open the Firebase console -> **Authentication** -> **Users**.
+
+![Authentication -> Users: the search box (Search by email address, phone number, or user UID), one account's row with its User UID, and the row menu open showing Reset password, Disable account and Delete account](screenshots/authentication-users.png)
+
+*Authentication -> Users. The search box finds an account by email or User UID; the menu at the end of a row has **Reset password**, **Disable account** and **Delete account**.*
+
+### Find a user by email
+
+Type the email address in the search box above the list ("Search by email address, phone
+number, or user UID"). The row shows the account's
+**User UID**, which is the same as its document ID in `users` in Firestore.
+
+### Send a password reset
+
+Users can do this themselves: on the log in screen, "Forgot password?". To send it for them:
+
+1. Authentication -> Users -> find the user.
+2. Open the menu at the end of their row -> **Reset password**.
+3. Firebase emails them a link to choose a new password.
+
+### Disable an account
+
+Stops someone logging in, without deleting anything:
+
+1. Authentication -> Users -> find the user -> row menu -> **Disable account**.
+2. To let them back in: the same menu -> **Enable account**.
+
+Their data in Firestore stays as it is. TODO: test how soon someone who is already
+logged in is signed out after their account is disabled.
+
+### Delete an account for someone who can't log in
+
+The best way to delete an account is in the app (Settings -> Delete account), which removes
+the login and all its data. If the user can't log in (for example they lost access to their
+email), delete it in the console:
+
+1. Authentication -> Users -> find the user and **copy their User UID**.
+2. Row menu -> **Delete account**. This removes **only the login** (email and password).
+   **It does not delete anything in Firestore.**
+3. Then delete their data in Firestore, as in [section n, "Delete all of it"](#delete-all-of-it).
+
+## n. Privacy requests
+
+Users can ask to see or delete the information Vitail holds about them (the Privacy
+Policy says how). This section lists where it is.
+
+### Where one user's data is stored
+
+With their **User UID** (from Authentication, [section m](#find-a-user-by-email)):
+
+| Where | What |
+|---|---|
+| Authentication -> Users | Email address, password (stored by Google, never visible), name, sign-up and last sign-in dates |
+| `users/{uid}` | Name, email, sign-up date, Terms accepted (version and date), dog details (`dog`), set-up and tour flags |
+| `users/{uid}/walkState/summary` | Distance and walking points for each day, daily goal |
+| `users/{uid}/walkState/wallet` | Points totals: awarded, held, spent |
+| `users/{uid}/walkState/points` and `walkState/claims` | Older lists from earlier app versions (may not exist) |
+| `users/{uid}/walks` | Each walk: date, start and end time, active time, distance, steps (not the route) |
+| `users/{uid}/awards` | Each bonus: daily goal, streaks, check-ins, vet and council points |
+| `users/{uid}/claims` | Each reward claim |
+| `users/{uid}/checkins` | Vet and council requests, with the reference numbers they entered |
+| `users/{uid}/visits` | When they arrived at check-in places (one document per place) |
+| `users/{uid}/verification/microchip` | The dog's microchip number and its status |
+| `codes` | One document per claim or request code, with `uid` = their ID |
+| `microchips` | One document named after their dog's microchip number, with `uid` = their ID |
+
+Not in Firebase: the dog's photo, their profile photo and their notification settings
+stay **on their phone only** and are removed when they delete the app or the account.
+
+### Give them a copy
+
+1. Open each place in the table above and copy the fields (or take screenshots) into a document.
+2. Send it to them using the email address on their account, after checking the request
+   really comes from them.
+
+TODO: there is no export tool in the project. For frequent requests, a developer can
+write a small script using `firebase-admin` (already in `firebase/package.json`) to collect
+one user's documents into a file.
+
+### Delete all of it
+
+The easiest way is for the user to delete the account in the app (Settings -> Delete
+account): it removes everything in the table above, including the old lists, the `codes` and
+`microchips` entries and the login, and clears the data saved on their phone. To do it in
+the console instead (for example if they can't log in):
+
+1. **`users`** -> their User UID. Open each of these and delete every document in it:
+   `awards`, `claims`, `walks`, `checkins`, `visits`, `verification`, `walkState`.
+   (A collection's menu has **Delete collection**.)
+2. **`microchips`** -> the document named after their microchip number -> **Delete document**.
+   This frees the number for another account.
+3. **`codes`** -> delete each document whose ID is one of their claim or request codes
+   (the document names you saw in `claims` and `checkins`). These only hold the ID and date,
+   but deleting them removes the link to the account.
+4. Delete the **`users`** document itself, then check that no collections are left under it.
+5. Authentication -> Users -> their account -> **Delete account** (if not already done).
+
+![A user's document in Data with the menu of one of its collections open, showing Delete collection](screenshots/delete-collection.png)
+
+*Under a user, open the menu next to a collection to find **Delete collection**. Do this for each collection listed in step 1.*
+
+## o. Fixing mistakes
+
+The Firebase console isn't bound by the security rules, so your team can change anything.
+That also means nothing stops a change that breaks the numbers, so follow these steps
+exactly and note the old values first.
+
+**How points add up.** The app works out the owner's balance from their records: walking
+points (`walkState/summary`) plus their `awards`, minus claims that are `collected` (spent)
+or `ready` (on hold). Separately, `walkState/wallet` keeps running totals (`awarded`,
+`held`, `spent`) that the security rules use to check new claims don't go over the
+balance. **When you change an award or a claim, update the wallet to match**, or the app and
+the server will disagree.
+
+### A microchip confirmed by mistake
+
+1. `users/{uid}/verification/microchip` -> change `status` from `verified` to `rejected`
+   (or `pending`). Rewards lock again straight away.
+2. Optional: add `reviewNote` with a short reason; the owner sees it.
+3. Claims already made while it was confirmed stay valid. Cancel them if needed (below).
+
+### A vet or council check-in approved by mistake
+
+**Order matters.** The app adds the points for any approved check-in that doesn't have its
+award yet, so the check-in must stop being approved before the award is removed.
+
+1. `users/{uid}/checkins/{code}` -> change `status` from `approved` to `rejected`.
+   Optional: add a `reviewNote`.
+2. If the points were already added: open `users/{uid}/awards` and find the document
+   `checkin:{code}` (for example `checkin:VC7FWW3AGMVXWF`). Note its `points` (200 or 300),
+   then **Delete document**.
+3. `users/{uid}/walkState/wallet` -> reduce `awarded` by the same number of points.
+4. If the owner has already spent those points, their balance can't go below zero in the app,
+   and the security rules will refuse new claims until they've earned enough again.
+
+If you only do step 1 before the owner next opens the app, the points are never added.
+
+### Reversing a claim
+
+**A claim that hasn't been collected yet (`status: ready`):** the owner can cancel it
+themselves in the app (History -> Unclaimed -> the claim -> Cancel claim). To do it for them:
+1. `users/{uid}/claims/{claimId}`: change `status` to `cancelled`, and add a timestamp field
+   `cancelledAt` with the current time.
+2. `users/{uid}/walkState/wallet`: reduce `held` by the claim's `points`.
+
+**A collected claim that should be refunded (`status: collected`):**
+1. Change `status` to `cancelled` and add `cancelledAt` (as above). The app then gives the
+   points back to the owner, and History shows the claim as cancelled.
+2. `walkState/wallet`: reduce `spent` by the claim's `points`.
+
+Don't delete claim documents: the owner's History and the claim ID would disappear with no
+record of what happened.
+
+TODO: these claim and check-in reversals follow the code but haven't been tested end to end.
+Try them on a demo account first (the demo account's claims and check-ins are safe to change).
+
+### What needs a developer
+
+- Changing point amounts or limits for everyone ([section k](#k-points-values-and-limits)).
+- Changing how many points a walk earned: walking points must match the day's distance
+  (8 per km, checked by the security rules), and the day's total feeds the balance. TODO: no
+  tested procedure for correcting a day's walking points in the console; ask a developer.
+- Anything that has to apply to many users at once.
+
+## p. Reviewer routine
+
+**How often:** at least every working day or two. The app tells owners their vet or council
+check-in is "usually" checked "within a few days", and rewards stay locked until the
+microchip is confirmed, so quick reviews matter.
+
+**Each time:**
+1. Firestore -> Data -> **Query builder** -> Collection group `verification`, run it, and
+   note the ones with `status` `pending` ([section f](#f-microchip-ids)).
+2. For each pending microchip: check the number (for example on a microchip registry or the
+   dog's council registration), then set `status` to `verified` or `rejected`, with a
+   `reviewNote` if rejected.
+3. Query builder -> Collection group `checkins`, run it, and note the `pending` ones
+   ([section g](#g-vet-and-council-codes)).
+4. For each pending check-in: confirm the `reference` with the vet clinic or council, check
+   the owner hasn't already had the yearly maximum (vet: 2 a year, 60 days apart; council:
+   once a year), then set `status` to `approved` or `rejected`. Add `reviewNote` and
+   `reviewedAt` if you like; the owner sees both.
+5. Keep a simple log (date, user ID, what was checked, decision) in case a decision is
+   questioned later. TODO: the client to decide where the team keeps this log.
+
+**Spelling matters:** status values are lowercase and exact (`verified`, `rejected`,
+`approved`, `pending`). Change the existing `status` field; don't add a second one.
