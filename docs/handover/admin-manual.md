@@ -8,7 +8,9 @@ project **vitail-5ca42**, then **Firestore Database -> Data**. The left column l
 collections (`cafes`, `places`, `users` and so on); click one to see its documents, and a
 document to see its fields.
 
-[Screenshot: Firestore Database -> Data, with the cafes, places and users collections]
+![Firestore Database -> Data: the collections on the left (cafes, codes, microchips, places, users), the documents in cafes in the middle, and the fields of one venue on the right](screenshots/firestore-data.png)
+
+*Left: the collections. Middle: the documents in the selected collection (here `cafes`). Right: the fields of the selected document (here the venue `paws-and-brew`).*
 
 **Editing a field:** hover over the field, click the **pencil** icon, change the value,
 click **Update**. **Adding a field:** click **+ Add field**, type the field name, choose
